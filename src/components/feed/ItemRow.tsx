@@ -1,7 +1,7 @@
 import { memo } from "react";
 import { Badge } from "@/components/ui/badge";
 import { sourceLabel } from "@/lib/data";
-import { formatFull, formatShort, heatText, relativeTime } from "@/lib/format";
+import { decodeHtmlEntities, formatFull, formatShort, heatText, relativeTime } from "@/lib/format";
 import type { FeedItem } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -35,7 +35,13 @@ export const ItemRow = memo(function ItemRow({
   nowIso,
 }: ItemRowProps) {
   const heat = heatText(item);
+  const heatTitle =
+    item.heatScore == null
+      ? "无源内名次分（累计型指标或该源不提供名次分），仅展示原始热度"
+      : "各源原始热度指标，量纲不同不可跨源比较";
   const time = nowIso ? relativeTime(item.publishedAt, nowIso) : item.publishedAt ? formatShort(item.publishedAt) : null;
+  const displayTitle = decodeHtmlEntities(item.title);
+  const displaySummary = item.summary ? decodeHtmlEntities(item.summary) : null;
   const matchedSources = (item.matchedSources ?? []).filter(Boolean);
   const matchedLabels = matchedSources.map((sourceId) => sourceLabel(sourceId));
 
@@ -95,13 +101,26 @@ export const ItemRow = memo(function ItemRow({
               </span>
             )}
             {heat && (
-              <Badge variant="heat" className="num ml-auto shrink-0 font-semibold">
+              <Badge variant="heat" className="num ml-auto shrink-0 font-semibold" title={heatTitle}>
                 {heat}
               </Badge>
             )}
           </div>
           <h3 className="mt-1 line-clamp-2 text-sm leading-snug font-medium text-foreground transition-colors group-hover:text-heat">
-            {item.title}
+            {displayTitle}
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden
+              className="ms-0.5 inline-block size-3 -translate-y-px align-baseline text-muted-foreground/50 transition-colors group-hover:text-heat"
+            >
+              <path d="M7 17 17 7" />
+              <path d="M7 7h10v10" />
+            </svg>
           </h3>
           {item.summary && (
             <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-muted-foreground">
@@ -113,8 +132,8 @@ export const ItemRow = memo(function ItemRow({
                   AI
                 </span>
               )}
-              {item.summary}
-            </p>
+              {displaySummary}
+                </p>
           )}
         </div>
       </div>

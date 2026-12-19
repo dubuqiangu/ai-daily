@@ -25,6 +25,8 @@ export interface FieldMap {
   heatLabel?: string;
 }
 
+export type HeatMode = "rank" | "cumulative";
+
 export interface SourceConfig {
   id: string;
   label: string;
@@ -37,6 +39,8 @@ export interface SourceConfig {
   /** 源级过滤配置，覆盖 filterPreset 同名键 */
   filter?: FilterConfig;
   fieldMap?: FieldMap;
+  /** cumulative = 累计型热度（累计点击/被引等），条目保留 heat/heatLabel 但 heatScore=null */
+  heatMode?: HeatMode;
 }
 
 export interface SourcesFile {
@@ -79,6 +83,8 @@ export interface SourceStatus {
   error?: string;
   /** 本轮抓取失败，沿用上一轮该源的条目 */
   stale?: boolean;
+  /** 仅当源声明了 heatMode 时输出（契约 v2：cumulative 表示热度为累计型，不参与名次分） */
+  heatMode?: HeatMode;
 }
 
 export interface LatestData {

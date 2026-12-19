@@ -1,0 +1,140 @@
+---
+import { sourceLabel, sourceColor } from "@/lib/data";
+import type { DailyEntry } from "@/lib/daily-document";
+import { formatFull, relativeTime } from "@/lib/format";
+import { isSafeExternalUrl } from "@/lib/url";
+
+interface Props {
+  entry: DailyEntry;
+  rank?: number;
+  /** 今日要点的前 3 名用彩色名次徽章；组内列表用素色名次 */
+  rankHighlight?: boolean;
+  /** 相对时间基准（feed.generatedAt） */
+  nowIso?: string;
+  featured?: boolean;
+}
+
+const { entry, rank, rankHighlight = false, nowIso, featured = false } = Astro.props;
+
+const time = nowIso ? relativeTime(entry.publishedAt, nowIso) : null;
+/** 匹配到 feed 条目但没有发布时间（趋势榜类源）：用「实时榜」小标保持布局稳定 */
+const showRealtimeTag = entry.matchedFeed && !entry.publishedAt;
+const safeUrl = isSafeExternalUrl(entry.url);
+const dotColor = entry.sourceId ? sourceColor(entry.sourceId) : "var(--muted-foreground)";
+const matchedLabels = entry.matchedSources.map((sourceId) => sourceLabel(sourceId));
+const heatTitle =
+  entry.heatScore === null
+    ? "无源内名次分（累计型指标或该源不提供名次分），仅展示原始热度"
+    : "各源原始热度指标，量纲不同不可跨源比较";
+
+function rankBadgeClass(rankValue: number): string {
+  if (rankValue === 1) return "bg-heat text-primary-foreground";
+  if (rankValue === 2) return "bg-heat/70 text-primary-foreground";
+  if (rankValue === 3) return "bg-heat/40 text-foreground";
+  return "bg-muted text-muted-foreground";
+}
+---
+
+<div class:list={["group/row relative", featured && "bg-heat/[0.035]"]}>
+  <div class="flex items-baseline gap-2.5 px-3 py-2.5">
+    {
+      rank !== undefined && (
+        <span
+          class:list={[
+            "num inline-flex size-5 shrink-0 translate-y-0.5 items-center justify-center rounded text-[11px] font-bold",
+            rankHighlight ? rankBadgeClass(rank) : "bg-muted text-muted-foreground",
+          ]}
+        >
+          {rank}
+        </span>
+      )
+    }
+    <div class="min-w-0 flex-1">
+      <div class="flex min-w-0 items-center gap-2 text-[11px] text-muted-foreground">
+        {
+          entry.sourceName && (
+            <span class="inline-flex min-w-0 items-center gap-1.5" title={`来源：${entry.sourceName}`}>
+              <span aria-hidden class="size-1.5 shrink-0 rounded-full" style={`background-color:${dotColor}`} />
+              <span class="truncate">{entry.sourceName}</span>
+            </span>
+          )
+        }
+        {
+          entry.matchedSources.length > 0 && (
+            <span
+              class="shrink-0 text-[11px] text-muted-foreground/80"
+              title={`同时被这些源收录：${matchedLabels.join("、")}`}
+            >
+              +{entry.matchedSources.length} 源
+            </span>
+          )
+        }
+        {
+          time && entry.publishedAt && (
+            <span class="num shrink-0" title={`发布于 ${formatFull(entry.publishedAt)}（UTC+8）`}>
+              {time}
+            </span>
+          )
+        }
+        {
+          showRealtimeTag && (
+            <span
+              class="shrink-0 rounded bg-muted/70 px-1 py-px text-[10px] text-muted-foreground/80"
+              title="该源未提供发布时间"
+            >
+              实时榜
+            </span>
+          )
+        }
+        {
+          entry.heatLabel && (
+            <span
+              class="num ml-auto shrink-0 rounded-md bg-heat/12 px-1.5 py-0.5 text-[11px] font-semibold text-heat"
+              title={heatTitle}
+            >
+              {entry.heatLabel}
+            </span>
+          )
+        }
+      </div>
+
+      {
+        safeUrl ? (
+          <a
+            href={entry.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="mt-1 block rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+            title={`在新窗口打开原文：${entry.title}`}
+          >
+            <h3
+              class:list={[
+                "line-clamp-2 leading-snug font-medium text-foreground transition-colors group-hover/row:text-heat",
+                featured ? "text-[15px]" : "text-sm",
+              ]}
+            >
+              {entry.title}
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                class="ms-0.5 inline-block size-3 -translate-y-px align-baseline text-muted-foreground/50 transition-colors group-hover/row:text-heat"
+                aria-hidden
+              >
+                <path d="M7 17 17 7" />
+                <path d="M7 7h10v10" />
+              </svg>
+            </h3>
+          </a>
+        ) : (
+          <h3 class="mt-1 line-clamp-2 text-sm leading-snug font-medium text-foreground">{entry.title}</h3>
+        )
+      }
+
+      {entry.summary && <p class="mt-1 line-clamp-2 text-xs leading-relaxed text-muted-foreground">{entry.summary}</p>}
+    </div>
+  </div>
+</div>

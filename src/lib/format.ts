@@ -61,6 +61,30 @@ export function heatText(item: { heat?: number | null; heatLabel?: string | null
   return null;
 }
 
+/** 还原 RSS 摘要 / 标题里残留的常见 HTML 实体（如 `&amp;`），避免页面上原样显示 */
+export function decodeHtmlEntities(text: string): string {
+  return text.replace(/&(amp|lt|gt|quot|apos|nbsp|#39|#x27);/gi, (entity) => {
+    switch (entity.toLowerCase()) {
+      case "&amp;":
+        return "&";
+      case "&lt;":
+        return "<";
+      case "&gt;":
+        return ">";
+      case "&quot;":
+        return '"';
+      case "&apos;":
+      case "&#39;":
+      case "&#x27;":
+        return "'";
+      case "&nbsp;":
+        return " ";
+      default:
+        return entity;
+    }
+  });
+}
+
 /** 抓取时间距今是否已超过 6 小时（用于客户端提示数据可能过期） */
 export function isDataStale(generatedAt: string, nowMs: number = Date.now()): boolean {
   const generatedMs = Date.parse(generatedAt);

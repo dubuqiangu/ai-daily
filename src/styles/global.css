@@ -17,13 +17,13 @@
   --card-foreground: oklch(0.23 0.015 260);
   --popover: oklch(1 0 0);
   --muted: oklch(0.955 0.006 260);
-  --muted-foreground: oklch(0.52 0.015 260);
+  --muted-foreground: oklch(0.47 0.015 260);
   --border: oklch(0.90 0.008 260);
   --input: oklch(0.90 0.008 260);
-  --primary: oklch(0.53 0.13 160);
+  --primary: oklch(0.47 0.125 160);
   --primary-foreground: oklch(0.98 0.01 160);
-  --heat: oklch(0.53 0.13 160);
-  --ring: oklch(0.53 0.13 160);
+  --heat: oklch(0.47 0.125 160);
+  --ring: oklch(0.47 0.125 160);
   --radius: 0.5rem;
   color-scheme: light;
 }
@@ -109,6 +109,25 @@
     border-radius: 8px;
   }
   .scroll-thin::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  /* 侧栏 / 右栏的内部滚动：滑块更明显一点，提示还有内容可滚 */
+  .scroll-side {
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in oklab, var(--muted-foreground) 45%, transparent) transparent;
+  }
+  .scroll-side::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  .scroll-side::-webkit-scrollbar-thumb {
+    background: color-mix(in oklab, var(--muted-foreground) 40%, transparent);
+    border-radius: 999px;
+  }
+  .scroll-side:hover::-webkit-scrollbar-thumb {
+    background: color-mix(in oklab, var(--muted-foreground) 70%, transparent);
+  }
+  .scroll-side::-webkit-scrollbar-track {
     background: transparent;
   }
 }

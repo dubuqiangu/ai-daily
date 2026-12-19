@@ -16,9 +16,10 @@ function compareText(first: string, second: string): number {
 /**
  * 源内名次分：同源内按 heat 降序排名 r（1-based，heat 相同按 publishedAt 降序，再按 id 升序保证确定性），
  * heatScore = max(0, 100 - (r - 1) * 10)。无 heat 的条目 heatScore 显式为 null。
- * 返回新对象数组，不修改入参。
+ * cumulativeSourceIds 中的源（累计型热度，如累计点击/被引）保留 heat/heatLabel 但 heatScore 一律 null，
+ * 不参与名次分。返回新对象数组，不修改入参。
  */
-export function computeHeatScores(items: FeedItem[]): FeedItem[] {
+export function computeHeatScores(items: FeedItem[], cumulativeSourceIds: ReadonlySet<string> = new Set()): FeedItem[] {
   const itemsBySource = new Map<string, FeedItem[]>();
   for (const item of items) {
     const list = itemsBySource.get(item.sourceId) ?? [];
@@ -27,7 +28,13 @@ export function computeHeatScores(items: FeedItem[]): FeedItem[] {
   }
 
   const scoreByItem = new Map<FeedItem, number | null>();
-  for (const sourceItems of itemsBySource.values()) {
+  for (const [sourceId, sourceItems] of itemsBySource) {
+    for (const item of sourceItems) {
+      if (cumulativeSourceIds.has(sourceId) || item.heat == null) {
+        scoreByItem.set(item, null);
+      }
+    }
+    if (cumulativeSourceIds.has(sourceId)) continue;
     const rankedItems = sourceItems.filter((item) => item.heat != null);
     rankedItems.sort((first, second) => {
       const heatDiff = (second.heat as number) - (first.heat as number);
@@ -40,9 +47,6 @@ export function computeHeatScores(items: FeedItem[]): FeedItem[] {
       const rank = index + 1;
       scoreByItem.set(item, Math.max(0, 100 - (rank - 1) * 10));
     });
-    for (const item of sourceItems) {
-      if (item.heat == null) scoreByItem.set(item, null);
-    }
   }
 
   return items.map((item) => ({

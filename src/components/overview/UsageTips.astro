@@ -1,0 +1,26 @@
+---
+/** 怎么用：三条最常用的操作提示，帮助第一次来的读者快速上手 */
+const tips = [
+  { title: "点条目直达原文", detail: "新窗口打开；读过的条目会淡化，方便回头分辨" },
+  { title: "左侧「源开关」按源隐藏", detail: "偏好只保存在本机浏览器，可一键恢复全部" },
+  { title: "进入分组深度筛选", detail: "支持搜索、只看未读，以及热度 / 最新排序切换" },
+  { title: "每日摘要每天归档", detail: "按日期回看当日要点与各组条目" },
+];
+---
+
+<section aria-label="怎么用" class="rounded-xl border bg-card/60 p-3">
+  <h2 class="text-xs font-semibold tracking-widest text-muted-foreground uppercase">怎么用</h2>
+  <ul class="mt-2.5 space-y-2 text-xs leading-relaxed">
+    {
+      tips.map((tip) => (
+        <li class="flex items-start gap-2">
+          <span aria-hidden class="mt-1.5 size-1 shrink-0 rounded-full bg-heat/70" />
+          <span class="min-w-0">
+            <span class="font-medium text-foreground">{tip.title}</span>
+            <span class="block text-muted-foreground">{tip.detail}</span>
+          </span>
+        </li>
+      ))
+    }
+  </ul>
+</section>

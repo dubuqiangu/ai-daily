@@ -22,8 +22,18 @@ export function prepareItems(items: FeedItem[]): FeedItem[] {
   return prepared;
 }
 
-/** 保留优先级：有 heat 优先；都有 heat 取更高；否则 publishedAt 较新者；仍相同保留先出现者 */
-export function isPreferredOver(candidate: FeedItem, existing: FeedItem): boolean {
+/**
+ * 保留优先级：非累计源优先于累计源（累计型热度不可比，合并后按正常源的 heat 逻辑处理）；
+ * 其余按原有规则：有 heat 优先；都有 heat 取更高；否则 publishedAt 较新者；仍相同保留先出现者。
+ */
+export function isPreferredOver(
+  candidate: FeedItem,
+  existing: FeedItem,
+  cumulativeSourceIds: ReadonlySet<string> = new Set(),
+): boolean {
+  const candidateIsCumulative = cumulativeSourceIds.has(candidate.sourceId);
+  const existingIsCumulative = cumulativeSourceIds.has(existing.sourceId);
+  if (candidateIsCumulative !== existingIsCumulative) return existingIsCumulative;
   const candidateHasHeat = candidate.heat != null;
   const existingHasHeat = existing.heat != null;
   if (candidateHasHeat !== existingHasHeat) return candidateHasHeat;
@@ -36,7 +46,10 @@ export function isPreferredOver(candidate: FeedItem, existing: FeedItem): boolea
 /**
  * 同规范化 URL 合并为一条：保留主来源条目，被合并来源写入 matchedSources（去重、不含主 sourceId）。
  */
-export function mergeDuplicateSources(items: FeedItem[]): FeedItem[] {
+export function mergeDuplicateSources(
+  items: FeedItem[],
+  cumulativeSourceIds: ReadonlySet<string> = new Set(),
+): FeedItem[] {
   const byUrl = new Map<string, FeedItem>();
   for (const item of items) {
     if (!item.url || !isHttpUrl(item.url)) continue;
@@ -52,7 +65,7 @@ export function mergeDuplicateSources(items: FeedItem[]): FeedItem[] {
       });
       continue;
     }
-    const candidateWins = isPreferredOver(item, existing);
+    const candidateWins = isPreferredOver(item, existing, cumulativeSourceIds);
     const winner = candidateWins ? item : existing;
     const loser = candidateWins ? existing : item;
     const mergedSources = new Set<string>([

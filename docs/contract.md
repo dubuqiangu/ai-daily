@@ -17,7 +17,8 @@
       "itemCount": 20,          // 最终 items[] 中归属于该源的条目数：主来源 sourceId 命中 + matchedSources 命中（去重/截断之后）
       "fetchedCount": 20,       // 本轮抓到的原始条目数（0 表示抓取失败或 0 条）
       "error": "HTTP 403 ...",  // 仅 ok:false 时出现
-      "stale": true             // 可选：本轮抓取失败，沿用上一轮该源的条目
+      "stale": true,            // 可选：本轮抓取失败，沿用上一轮该源的条目
+      "heatMode": "cumulative"  // 可选：该源热度是累计型指标（累计点击/被引等），条目保留 heat/heatLabel 但 heatScore=null，不参与名次分与榜单排序
     }
   ],
   "items": [
@@ -45,6 +46,9 @@
 - **heatScore 定义（源内名次分）**：同源内按 `heat` 降序排名 `r`（1-based，`heat` 相同按 `publishedAt` 降序），
   `heatScore = Math.max(0, 100 - (r - 1) * 10)`（第 1 名 100、第 2 名 90 … 第 10 名 10、第 11 名起 0）。
   - 无 `heat` 的条目 `heatScore = null`；无 `heat` 的源全部 null。
+  - **累计型指标不参与名次分**：`sources[]` 可声明 `heatMode: "cumulative"`（累计点击、被引次数等随时间只增不减的量）。
+    该类源的条目保留 `heat` / `heatLabel` 供展示，但 `heatScore = null`，因此不会进入跨源榜/每日要点的名次排序（按 `publishedAt` 参与时间排序），
+    避免几周前的旧条目凭累计数字霸占「今日热度」。目前 `hellogithub`（累计点击）与关闭中的 `semantic-scholar`（被引）属于此类。
   - 跨源排序统一用 **heatScore 降序 → publishedAt 降序 → id**；无 heatScore 的条目排在带分数条目之后、按 publishedAt 降序。
   - 这样各源第 1 名同为 100 分，跨源榜单天然近似轮转，不会单源霸榜；原始指标仍通过 `heatLabel` 展示。
   - **必须在去重与 per-source cap 之后计算**（保证名次只针对最终保留的条目）。
@@ -52,7 +56,7 @@
 - `itemCount` 是最终归属条数（主来源 `sourceId` 命中 + 其余条目 `matchedSources` 命中的数量之和，合并条目对双方都计入贡献）；`fetchedCount` 是抓取原始条数。页面展示/图表统一用 `itemCount`。
 - 抓取结果 0 条的启用源视为 `ok:false`（防止解析器失效被静默当成功）。
 - 去重：先做 URL 规范化（去 `utm_*`/`ref` 等跟踪参数、统一小写 host、去末尾斜杠、arXiv 去 `vN`），同 URL 跨源合并为一条，
-  保留规则：有 heat 的优先，其次发布时间较新者；被合并来源写入 `matchedSources`。
+  保留规则：非累计源（`heatMode` 非 cumulative）优先于累计源；同为非累计源时有 heat 的优先，其次发布时间较新者；被合并来源写入 `matchedSources`。
 - 归档 `data/YYYY-MM-DD.json`：**每次成功抓取都覆盖写当天归档**（反映当天最新快照）；日期按 **Asia/Shanghai** 计算。
 - 全源失败时**不得写入** latest.json / 归档，保持上一轮文件不变并非零退出。
 - 部分源失败时沿用上一轮该源的 items（source 标 `ok:false, stale:true, error`）。
@@ -85,6 +89,7 @@
 
 - 来源写 `label`（不是 `sourceId`）。
 - 今日要点取法：每组按其排序取前 2 条，且优先不同源（某组前两条若同源，则第 2 条改为该组下一个不同源的条目）。
+- 日报里的条目摘要（`—` 后文本）需截断到约 150 字以内（超长抓取导语不整段贴入），`items[].summary` 保持原样（前端列表自行 clamp，AI 摘要防编造上限 60 字）。
 
 ## AI 摘要（可选）
 

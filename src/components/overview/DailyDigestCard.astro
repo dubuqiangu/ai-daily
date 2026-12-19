@@ -2,7 +2,7 @@
 import { latestDailyDigest } from "@/lib/daily-summary";
 import { withBase } from "@/lib/url";
 
-/** 总览页顶部的「今日日报」入口卡：日期 + 今日概要 / 要点前 3 条 + 完整日报链接 */
+/** 总览页顶部的「今日日报」入口卡：日期 + 今日概要 / 要点前 3 条 + 完整日报链接（移动端精简） */
 const digest = await latestDailyDigest();
 ---
 
@@ -20,8 +20,10 @@ const digest = await latestDailyDigest();
       <div class="flex flex-wrap items-center gap-2">
         <span class="font-display text-[15px] font-semibold">今日日报</span>
         <span class="num rounded-full bg-heat/12 px-2 py-0.5 text-xs font-medium text-heat">{digest.date}</span>
-        {digest.statsLine && <span class="num text-xs text-muted-foreground">{digest.statsLine}</span>}
-        <span class="ml-auto inline-flex items-center gap-1 text-xs font-medium text-heat opacity-70 transition-opacity group-hover:opacity-100">
+        {digest.statsLine && (
+          <span class="num hidden text-xs text-muted-foreground sm:inline">{digest.statsLine}</span>
+        )}
+        <span class="ml-auto hidden items-center gap-1 text-xs font-medium text-heat opacity-70 transition-opacity group-hover:opacity-100 sm:inline-flex">
           查看完整日报
           <span aria-hidden>→</span>
         </span>
@@ -35,16 +37,18 @@ const digest = await latestDailyDigest();
 
       <ol class="mt-3 space-y-2">
         {digest.highlights.map((highlight, index) => (
-          <li class="flex min-w-0 items-baseline gap-2.5 text-sm">
+          <li class:list={["min-w-0 items-baseline gap-2.5 text-sm", index >= 2 ? "hidden sm:flex" : "flex"]}>
             <span class="num shrink-0 text-xs font-bold text-heat/80">{index + 1}.</span>
-            <div class="min-w-0">
+            <div class="min-w-0 flex-1">
               <span class="line-clamp-1 font-medium">{highlight.title}</span>
               {highlight.summary && (
                 <span class="line-clamp-1 block text-xs text-muted-foreground">{highlight.summary}</span>
               )}
             </div>
             {highlight.source && (
-              <span class="ml-auto shrink-0 text-[11px] text-muted-foreground">来源：{highlight.source}</span>
+              <span class="ml-auto hidden shrink-0 text-[11px] text-muted-foreground sm:inline">
+                来源：{highlight.source}
+              </span>
             )}
           </li>
         ))}

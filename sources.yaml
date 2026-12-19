@@ -5,6 +5,7 @@
 # filterPreset: 引用顶部 filterPresets 预设；filter: 源级覆盖（同名键覆盖预设）
 #   filter 支持的键：maxAgeDays / includeKeywords / excludeKeywords / skipUndated
 # fieldMap: 仅 genericJsonAdapter（未写专属 adapter 的 json 源）使用，点号路径取字段
+# heatMode: cumulative = 累计型热度（累计点击/被引等），保留 heat/heatLabel 但 heatScore=null，不参与榜单排序
 # 日期均为 Asia/Shanghai；archive/data 与日报日期按该时区计算
 
 # 通用过滤预设
@@ -84,9 +85,39 @@ sources:
     type: json
     url: https://api.hellogithub.com/v1/   # 2026-12-19 实测：带查询参数会 400，裸端点 200
     enabled: true
-    # HelloGitHub 的 updated_at 是仓库更新时间，可能几周前，用 60 天窗口避免把榜单条目误丢
+    # 热度是累计点击（随时间只增不减），不参与源内名次分与跨源榜（heatScore 恒为 null）
+    heatMode: cumulative
+    # updated_at 是仓库更新时间；只保留 AI 相关项目（2026-12-20 实测：抓取 20 条 → 时间 30 天 + 关键词白名单后保留 5 条）
+    # 保留样例：轻量易用的大模型强化学习框架 / 集成 AI 助手的远程连接工具 / 让 AI 帮你做产品宣传片 / DSH 的 AI 绘图插件 / 把课本变成会讲解的互动网页
     filter:
-      maxAgeDays: 60
+      maxAgeDays: 30
+      includeKeywords:
+        - AI
+        - 大模型
+        - 模型
+        - 机器学习
+        - 深度学习
+        - 神经网络
+        - 强化学习
+        - 智能体
+        - agent
+        - LLM
+        - GPT
+        - OpenAI
+        - Claude
+        - ChatGPT
+        - Gemini
+        - DeepSeek
+        - Qwen
+        - 通义
+        - Kimi
+        - 开源模型
+        - 算力
+        - 芯片
+        - 具身
+        - 机器人
+        - 生成式
+        - 多模态
 
   - id: hotrepo
     label: HotRepo
@@ -100,6 +131,7 @@ sources:
     label: Hacker News
     group: ai-news
     type: json
+    # 2026-12-20 实测：加 hitsPerPage=50 后抓取 30 条（原 20 条），经 ai-news-keywords 过滤后仍为 6 条，无效果，保持原 URL
     url: https://hn.algolia.com/api/v1/search?tags=front_page
     enabled: true
     filterPreset: ai-news-keywords   # 综合科技源，只留 AI 相关
@@ -242,6 +274,8 @@ sources:
     type: json
     url: https://api.semanticscholar.org/graph/v1/paper/search?query=large+language+model&limit=20&fields=title,url,abstract,citationCount,publicationDate
     enabled: false
+    # 被引次数是累计型指标：保留 heat/heatLabel 展示，但 heatScore=null，不参与名次分
+    heatMode: cumulative
     # 2026-12-19 实测：无 S2_API_KEY 连续 3 次 429 Too Many Requests（/paper/search 与 /paper/search/bulk 均限流）
     # adapter 已就绪：genericJsonAdapter + 下方 fieldMap（citationCount → heat，heatLabel "被引 N"），有 S2_API_KEY 时自动带 x-api-key
     # 申请免费 key 并配置 S2_API_KEY 后可把 enabled 改为 true

@@ -81,7 +81,7 @@ function readExistingLatest(): LatestData | null {
   }
 }
 
-function normalizeFinalItem(item: FeedItem): FeedItem {
+function normalizeFinalItem(item: FeedItem, cumulativeSourceIds: ReadonlySet<string>): FeedItem {
   const summary = item.summary?.trim() || null;
   return {
     id: item.id,
@@ -91,7 +91,8 @@ function normalizeFinalItem(item: FeedItem): FeedItem {
     group: item.group,
     heat: item.heat ?? null,
     heatLabel: item.heatLabel ?? null,
-    heatScore: item.heatScore ?? null,
+    // 累计型热度源不参与名次分（含 stale 回填）
+    heatScore: cumulativeSourceIds.has(item.sourceId) ? null : (item.heatScore ?? null),
     matchedSources: item.matchedSources ?? [],
     publishedAt: item.publishedAt ?? null,
     summary,
@@ -99,25 +100,36 @@ function normalizeFinalItem(item: FeedItem): FeedItem {
   };
 }
 
-function buildStaleItem(previousItem: FeedItem, source: SourceConfig, normalizedUrl: string): FeedItem {
+function buildStaleItem(
+  previousItem: FeedItem,
+  source: SourceConfig,
+  normalizedUrl: string,
+  cumulativeSourceIds: ReadonlySet<string>,
+): FeedItem {
   const summary = previousItem.summary?.trim() || null;
-  return normalizeFinalItem({
-    ...previousItem,
-    id: previousItem.id || makeItemId(source.id, normalizedUrl),
-    url: normalizedUrl,
-    sourceId: source.id,
-    group: previousItem.group ?? source.group,
-    heatScore: previousItem.heatScore ?? null,
-    matchedSources: previousItem.matchedSources ?? [],
-    summary,
-    summarySource: previousItem.summarySource ?? (summary ? "feed" : null),
-  });
+  return normalizeFinalItem(
+    {
+      ...previousItem,
+      id: previousItem.id || makeItemId(source.id, normalizedUrl),
+      url: normalizedUrl,
+      sourceId: source.id,
+      group: previousItem.group ?? source.group,
+      heatScore: previousItem.heatScore ?? null,
+      matchedSources: previousItem.matchedSources ?? [],
+      summary,
+      summarySource: previousItem.summarySource ?? (summary ? "feed" : null),
+    },
+    cumulativeSourceIds,
+  );
 }
 
 async function main() {
   loadDotEnv(projectRoot);
   const configFile = loadSourcesFile(sourcesPath);
   const enabledSources = configFile.sources.filter((source) => source.enabled);
+  const cumulativeSourceIds = new Set(
+    configFile.sources.filter((source) => source.heatMode === "cumulative").map((source) => source.id),
+  );
 
   const outcomes = await fetchAllSources(enabledSources);
 
@@ -135,9 +147,9 @@ async function main() {
 
   // 规范化 URL → 跨源去重合并 → 单源上限 → 计算 heatScore
   const preparedItems = prepareItems(filteredItems);
-  const mergedItems = mergeDuplicateSources(preparedItems);
+  const mergedItems = mergeDuplicateSources(preparedItems, cumulativeSourceIds);
   const cappedItems = applyPerSourceCap(mergedItems, PER_SOURCE_CAP);
-  const scoredItems = computeHeatScores(cappedItems);
+  const scoredItems = computeHeatScores(cappedItems, cumulativeSourceIds);
 
   const failedOutcomes = outcomes.filter((outcome) => !outcome.ok);
   const successOutcomes = outcomes.filter((outcome) => outcome.ok);
@@ -166,7 +178,7 @@ async function main() {
         const normalizedUrl = normalizeUrl(previousItem.url);
         if (usedUrls.has(normalizedUrl)) continue;
         usedUrls.add(normalizedUrl);
-        finalItems.push(buildStaleItem(previousItem, outcome.source, normalizedUrl));
+        finalItems.push(buildStaleItem(previousItem, outcome.source, normalizedUrl, cumulativeSourceIds));
         backfilledCount += 1;
       }
       staleBackfills.set(outcome.source.id, { stale: backfilledCount > 0, count: backfilledCount });
@@ -176,7 +188,7 @@ async function main() {
     }
   }
 
-  const normalizedItems = finalItems.map((item) => normalizeFinalItem(item));
+  const normalizedItems = finalItems.map((item) => normalizeFinalItem(item, cumulativeSourceIds));
 
   // itemCount 口径：该源在最终 items 中的归属贡献数（主来源命中 + matchedSources 命中）
   const itemCountBySource = countSourceContributions(normalizedItems);
@@ -187,6 +199,7 @@ async function main() {
       label: outcome.source.label,
       group: outcome.source.group,
       enabled: outcome.source.enabled,
+      ...(outcome.source.heatMode ? { heatMode: outcome.source.heatMode } : {}),
     };
     if (outcome.ok) {
       return {

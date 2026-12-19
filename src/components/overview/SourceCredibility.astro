@@ -1,0 +1,75 @@
+---
+import { feed } from "@/lib/data";
+
+/** 数据来源与口径卡：把「数据可信」这件事说清楚，替代原先占满右栏的重复图表 */
+const totalSources = feed.sources.length;
+const okSources = feed.sources.filter((source) => source.ok).length;
+const allOk = okSources === totalSources;
+const staleSources = feed.sources.filter((source) => !source.ok && source.stale).length;
+const mergedItems = feed.items.filter((item) => (item.matchedSources?.length ?? 0) > 0).length;
+---
+
+<section aria-label="数据来源与口径" class="rounded-xl border bg-card/60 p-3">
+  <h2 class="text-xs font-semibold tracking-widest text-muted-foreground uppercase">数据来源与口径</h2>
+  <ul class="mt-2.5 space-y-2 text-xs leading-relaxed text-muted-foreground">
+    <li class="flex items-start gap-2">
+      <span
+        aria-hidden
+        class:list={["mt-1.5 size-1.5 shrink-0 rounded-full", allOk ? "bg-emerald-400" : "bg-amber-400"]}
+      ></span>
+      <span>
+        <span class="font-medium text-foreground">
+          {allOk ? `${totalSources} 个源全部正常` : `${okSources}/${totalSources} 个源正常`}
+        </span>
+        {staleSources > 0 && `，其中 ${staleSources} 个沿用上一轮内容并标注「沿用」`}
+        {!allOk && staleSources === 0 && "；失败源已标灰"}
+      </span>
+    </li>
+    <li class="flex items-start gap-2">
+      <span aria-hidden class="mt-1.5 size-1.5 shrink-0 rounded-full bg-sky-400"></span>
+      <span>
+        <span class="font-medium text-foreground">每 2 小时自动抓取</span>，GitHub Actions 定时构建，无需手动刷新
+      </span>
+    </li>
+    <li class="flex items-start gap-2">
+      <span aria-hidden class="mt-1.5 size-1.5 shrink-0 rounded-full bg-violet-400"></span>
+      <span>
+        跨源去重：同一链接被多个源收录时合并为一条
+        {mergedItems > 0 && `（本轮 ${mergedItems} 条已合并，来源标 +N 源）`}
+      </span>
+    </li>
+    <li class="flex items-start gap-2">
+      <span aria-hidden class="mt-1.5 size-1.5 shrink-0 rounded-full bg-heat"></span>
+      <span>
+        排序用<span class="font-medium text-foreground">源内名次分</span>（各源第 1 名同为 100、第 2 名 90…），不跨源比较原始热度
+      </span>
+    </li>
+  </ul>
+
+  <details class="group mt-2.5 border-t pt-2 text-[11px] leading-relaxed text-muted-foreground">
+    <summary
+      class="inline-flex cursor-pointer list-none items-center gap-1 select-none transition-colors hover:text-foreground"
+    >
+      展开完整口径
+      <span aria-hidden class="transition-transform group-open:rotate-90">›</span>
+    </summary>
+    <div class="mt-1.5 space-y-1.5">
+      <p>
+        <span class="font-medium text-foreground/90">名次分：</span>同一源内按原始热度降序排名，第 1 名 100、第 2 名
+        90…第 10 名 10，其后为 0；没有热度的条目记为空。
+      </p>
+      <p>
+        <span class="font-medium text-foreground/90">排序：</span>名次分降序 → 发布时间降序 → id；无名次分的条目排在带分条目之后、按发布时间倒序。
+      </p>
+      <p>
+        <span class="font-medium text-foreground/90">原始指标：</span>右上的徽章（stars / points / 点击…）是各源自己的原始量纲，只表示源内热度；累计型指标（累计点击、被引次数）不参与名次分。
+      </p>
+      <p>
+        <span class="font-medium text-foreground/90">过滤与截断：</span>每个源有条目上限，部分源会过滤与 AI / 开源无关的条目；重复链接合并后保留更热的一条。
+      </p>
+      <p>
+        <span class="font-medium text-foreground/90">归档：</span>每日摘要由抓取流程写入 docs/daily/，可在「每日摘要」按日期回看。
+      </p>
+    </div>
+  </details>
+</section>

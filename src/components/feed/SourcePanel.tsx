@@ -7,7 +7,11 @@ import { cn } from "@/lib/utils";
 
 interface SourcePanelProps {
   sources: SourceInfo[];
+  /** 作用范围说明：源开关只联动 React 实时列表，不改变静态卡片 */
+  scopeHint?: string;
 }
+
+const DEFAULT_SCOPE_HINT = "隐藏后立即过滤实时榜单与分组列表；分组卡片与每日摘要为静态快照。";
 
 /** 某源的状态说明（悬停提示）：失败原因 / 沿用上轮 / 正常产出 */
 function sourceStatusTitle(source: SourceInfo): string {
@@ -24,7 +28,7 @@ function sourceStatusTitle(source: SourceInfo): string {
 }
 
 /** 源开关面板：按组分区、持久化隐藏、抓取失败 / 沿用上轮的源给出状态提示 */
-export function SourcePanel({ sources }: SourcePanelProps) {
+export function SourcePanel({ sources, scopeHint = DEFAULT_SCOPE_HINT }: SourcePanelProps) {
   const hidden = useHiddenSources();
 
   const byGroup = new Map<GroupId, SourceInfo[]>();
@@ -36,7 +40,7 @@ export function SourcePanel({ sources }: SourcePanelProps) {
 
   return (
     <div className="text-sm">
-      <div className="mb-2 flex items-center justify-between">
+      <div className="mb-1 flex items-center justify-between">
         <h2 className="text-xs font-semibold tracking-widest text-muted-foreground uppercase">源开关</h2>
         {hidden.size > 0 && (
           <button
@@ -49,6 +53,7 @@ export function SourcePanel({ sources }: SourcePanelProps) {
           </button>
         )}
       </div>
+      <p className="mb-2.5 text-[11px] leading-relaxed text-muted-foreground/80">{scopeHint}</p>
 
       <div className="space-y-3">
         {GROUPS.map((group) => {

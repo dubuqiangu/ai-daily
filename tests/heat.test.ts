@@ -78,3 +78,38 @@ test("rankItems：heatScore 降序 → publishedAt 降序 → id；无 heatScore
     ["score-100-new", "score-100-old", "score-90", "unscored-newer", "unscored-older"],
   );
 });
+
+test("cumulative 源：保留 heat/heatLabel 但 heatScore 为 null，不占名次也不打乱正常源名次", () => {
+  const scored = computeHeatScores(
+    [
+      makeItem("cumulative-old", { sourceId: "hellogithub", heat: 10805, heatLabel: "累计点击 10805", publishedAt: "2026-11-01T00:00:00Z" }),
+      makeItem("cumulative-new", { sourceId: "hellogithub", heat: 3832, heatLabel: "累计点击 3832", publishedAt: "2026-12-19T00:00:00Z" }),
+      makeItem("normal-top", { sourceId: "hacker-news", heat: 100 }),
+      makeItem("normal-second", { sourceId: "hacker-news", heat: 50 }),
+    ],
+    new Set(["hellogithub"]),
+  );
+  const byId = new Map(scored.map((item) => [item.id, item]));
+  for (const item of scored.filter((entry) => entry.sourceId === "hellogithub")) {
+    assert.equal(item.heatScore, null);
+    assert.ok(item.heat !== null && item.heat !== undefined);
+    assert.match(item.heatLabel ?? "", /^累计点击 \d+$/);
+  }
+  assert.equal(byId.get("normal-top")?.heatScore, 100);
+  assert.equal(byId.get("normal-second")?.heatScore, 90);
+});
+
+test("cumulative 源条目在 rankItems 中按 publishedAt 排序，旧条目不会靠累计数字上榜", () => {
+  const scored = computeHeatScores(
+    [
+      makeItem("cumulative-old", { sourceId: "hellogithub", heat: 9999, publishedAt: "2026-11-01T00:00:00Z" }),
+      makeItem("cumulative-new", { sourceId: "hellogithub", heat: 10, publishedAt: "2026-12-19T00:00:00Z" }),
+      makeItem("normal-low", { sourceId: "hacker-news", heat: 1, publishedAt: "2026-12-18T00:00:00Z" }),
+    ],
+    new Set(["hellogithub"]),
+  );
+  assert.deepEqual(
+    rankItems(scored).map((item) => item.id),
+    ["normal-low", "cumulative-new", "cumulative-old"],
+  );
+});

@@ -60,12 +60,17 @@ const generatedAtText = formatFull(feed.generatedAt);
   <FreshnessNotice client:load generatedAt={feed.generatedAt} />
 
   {/* 移动端：分组导航横向滚动条 */}
-  <nav class="scroll-thin flex gap-1 overflow-x-auto px-3 pb-2 lg:hidden" aria-label="分组导航">
+  <nav
+    class="scroll-thin flex gap-1 overflow-x-auto px-3 pb-2 lg:hidden"
+    aria-label="分组导航"
+    data-mobile-nav
+  >
     {navItems.map((item) => (
       <a
         href={item.href}
+        aria-current={active === item.id ? "page" : undefined}
         class:list={[
-          "shrink-0 rounded-full px-3 py-1 text-xs whitespace-nowrap transition-colors",
+          "shrink-0 rounded-full px-3 py-1.5 text-xs whitespace-nowrap transition-colors",
           active === item.id
             ? "bg-primary font-medium text-primary-foreground"
             : "bg-muted/60 text-muted-foreground hover:text-foreground",
@@ -76,4 +81,25 @@ const generatedAtText = formatFull(feed.generatedAt);
       </a>
     ))}
   </nav>
+  <script is:inline>
+    // 移动端横滑导航：把当前所在项滚到可视区中间，避免选中项被挤出屏幕
+    (function () {
+      function centerActiveNavItem() {
+        var nav = document.querySelector("[data-mobile-nav]");
+        if (!nav) return;
+        var activeLink = nav.querySelector('[aria-current="page"]');
+        if (!activeLink) return;
+        var itemLeft = activeLink.offsetLeft - nav.offsetLeft;
+        nav.scrollLeft = Math.max(0, itemLeft - (nav.clientWidth - activeLink.offsetWidth) / 2);
+      }
+      if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", centerActiveNavItem);
+      } else {
+        centerActiveNavItem();
+      }
+      // 样式表生效后布局才确定，加载完成再校正一次；从桌面缩窄到移动端时也重新居中
+      window.addEventListener("load", centerActiveNavItem);
+      window.addEventListener("resize", centerActiveNavItem);
+    })();
+  </script>
 </header>

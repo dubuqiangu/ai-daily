@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { normalizeUrl, makeItemId } from "../scripts/lib/url.ts";
 import { countSourceContributions, mergeDuplicateSources, prepareItems } from "../scripts/lib/dedupe.ts";
+import { computeHeatScores } from "../scripts/lib/heat.ts";
 import type { FeedItem } from "../scripts/lib/types.ts";
 
 function makeFeedItem(overrides: Partial<FeedItem>): FeedItem {
@@ -95,6 +96,48 @@ test("跨源去重：三方合并后 matchedSources 去重且不含主 sourceId"
   assert.equal(merged.length, 1);
   assert.equal(merged[0].sourceId, "b");
   assert.deepEqual(merged[0].matchedSources, ["a", "c"]);
+});
+
+test("跨源去重：累计源与正常源同 URL 时正常源为主来源，累计源进 matchedSources", () => {
+  const cumulative = new Set(["hellogithub"]);
+  const merged = mergeDuplicateSources(
+    [
+      makeFeedItem({ sourceId: "hellogithub", url: "https://github.com/foo/bar", heat: 5993, heatLabel: "累计点击 5993" }),
+      makeFeedItem({ sourceId: "github-trending", url: "https://github.com/foo/bar/", heat: 12, heatLabel: "+12 stars today", publishedAt: "2026-12-19T00:00:00Z" }),
+    ],
+    cumulative,
+  );
+  assert.equal(merged.length, 1);
+  assert.equal(merged[0].sourceId, "github-trending");
+  assert.deepEqual(merged[0].matchedSources, ["hellogithub"]);
+  const scored = computeHeatScores(merged, cumulative);
+  assert.equal(scored[0].heatScore, 100);
+
+  // 仅累计源命中时保留 heat/heatLabel，heatScore 为 null
+  const onlyCumulative = computeHeatScores(
+    mergeDuplicateSources(
+      [makeFeedItem({ sourceId: "hellogithub", url: "https://github.com/foo/bar", heat: 5993, heatLabel: "累计点击 5993" })],
+      cumulative,
+    ),
+    cumulative,
+  );
+  assert.equal(onlyCumulative[0].heat, 5993);
+  assert.equal(onlyCumulative[0].heatLabel, "累计点击 5993");
+  assert.equal(onlyCumulative[0].heatScore, null);
+});
+
+test("跨源去重：累计源对累计源仍按原规则（heat 高者胜）", () => {
+  const cumulative = new Set(["hellogithub", "semantic-scholar"]);
+  const merged = mergeDuplicateSources(
+    [
+      makeFeedItem({ sourceId: "hellogithub", url: "https://example.com/x", heat: 10 }),
+      makeFeedItem({ sourceId: "semantic-scholar", url: "https://example.com/x", heat: 500 }),
+    ],
+    cumulative,
+  );
+  assert.equal(merged[0].sourceId, "semantic-scholar");
+  assert.deepEqual(merged[0].matchedSources, ["hellogithub"]);
+  assert.equal(computeHeatScores(merged, cumulative)[0].heatScore, null);
 });
 
 test("countSourceContributions：主来源与 matchedSources 都计入贡献，被完全合并的来源不为 0", () => {

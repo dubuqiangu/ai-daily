@@ -12,7 +12,7 @@ import {
   cleanSummaryText,
   escapeMarkdown,
   formatMarkdownTitleLink,
-  truncateChars,
+  truncateAtBoundary,
 } from "./lib/text.ts";
 import { readCachedSummary, readAiCache, writeAiCache, type AiCache } from "./lib/ai-cache.ts";
 import {
@@ -37,7 +37,7 @@ const GROUP_TITLES: Record<Group, string> = {
   cn: "中文源",
 };
 
-const SUMMARY_MAX_CHARACTERS = 200;
+const SUMMARY_MAX_CHARACTERS = 150;
 
 function groupItemsByRanking(items: FeedItem[]): Map<Group, FeedItem[]> {
   const grouped = new Map<Group, FeedItem[]>();
@@ -71,7 +71,7 @@ function collectHighlights(grouped: Map<Group, FeedItem[]>): FeedItem[] {
 function renderSummarySuffix(item: FeedItem): string {
   const summary = cleanSummaryText(item.summary);
   if (!summary) return "";
-  return ` — ${escapeMarkdown(truncateChars(summary, SUMMARY_MAX_CHARACTERS))}`;
+  return ` — ${escapeMarkdown(truncateAtBoundary(summary, SUMMARY_MAX_CHARACTERS))}`;
 }
 
 function renderHeatSuffix(item: FeedItem): string {

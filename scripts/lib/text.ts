@@ -54,6 +54,30 @@ export function truncateChars(text: string, maxCharacters: number): string {
   return `${characters.slice(0, maxCharacters).join("")}…`;
 }
 
+/**
+ * 日报展示用摘要截断：超过 maxCharacters 时优先在标点/空白处断句（不早于上限的 60%），
+ * 去掉结尾标点后追加 …；保证结果不超过 maxCharacters 个字符 + …。
+ */
+export function truncateAtBoundary(text: string, maxCharacters: number): string {
+  const characters = Array.from(text);
+  if (characters.length <= maxCharacters) return text;
+  const window = characters.slice(0, maxCharacters);
+  const minBreakIndex = Math.floor(maxCharacters * 0.6);
+  let breakIndex = -1;
+  for (let index = window.length - 1; index >= minBreakIndex; index--) {
+    if (/[，。；、！？,.;!?\s]/.test(window[index])) {
+      breakIndex = index;
+      break;
+    }
+  }
+  const keptCharacters = breakIndex >= 0 ? window.slice(0, breakIndex) : window;
+  const trimmed = keptCharacters
+    .join("")
+    .replace(/[\s，。；、,.;]+$/, "")
+    .trimEnd();
+  return `${trimmed}…`;
+}
+
 /** 去掉 [图片]/[视频]/[链接] 噪声标记并压缩空白 */
 export function cleanSummaryText(raw: string | null | undefined): string {
   if (!raw) return "";

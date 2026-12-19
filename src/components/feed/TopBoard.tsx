@@ -54,13 +54,16 @@ export function TopBoard({ items, sources, nowIso }: TopBoardProps) {
   const ranked = useMemo(() => [...scoped].sort(byRankDesc).slice(0, BOARD_SIZE), [scoped]);
 
   return (
-    <section aria-label="跨源热度榜">
+    <section aria-label="全站精选榜">
       <div className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-2">
-        <h2 className="inline-flex items-center gap-1.5 text-sm font-semibold tracking-wide">
+        <h2 className="inline-flex flex-wrap items-center gap-1.5 text-sm font-semibold tracking-wide">
           <Flame className="size-4 text-heat" />
-          跨源热度 Top {BOARD_SIZE}
+          全站精选 Top {BOARD_SIZE}
+          <Badge variant="heat" className="font-normal">
+            按源内名次分
+          </Badge>
           {!scopeHasHeat && (
-            <Badge variant="secondary" className="ml-1 font-normal">
+            <Badge variant="secondary" className="font-normal">
               按最新
             </Badge>
           )}
@@ -73,7 +76,7 @@ export function TopBoard({ items, sources, nowIso }: TopBoardProps) {
               aria-pressed={activeGroup === chip.id}
               onClick={() => setActiveGroup(chip.id)}
               className={cn(
-                "rounded-full px-2.5 py-1 text-xs transition-colors",
+                "rounded-full px-3 py-1.5 text-xs transition-colors",
                 activeGroup === chip.id
                   ? "bg-primary font-medium text-primary-foreground"
                   : "text-muted-foreground hover:bg-muted hover:text-foreground",
@@ -85,19 +88,14 @@ export function TopBoard({ items, sources, nowIso }: TopBoardProps) {
         </nav>
       </div>
 
-      {/* 热度语义说明：可展开的一行小字，解答「热度条怎么算」 */}
-      <details className="group mb-3 text-[11px] leading-relaxed text-muted-foreground/80">
-        <summary className="inline-flex cursor-pointer list-none items-center gap-1.5 select-none hover:text-muted-foreground">
-          <Info className="size-3 shrink-0" aria-hidden />
-          热度条怎么算？
-          <span aria-hidden className="transition-transform group-open:rotate-90">
-            ›
-          </span>
-        </summary>
-        <p className="mt-1 max-w-2xl ps-[18px]">
-          热度条 = 源内名次分：各源第 1 名同为 100，第 2 名 90…；右侧徽章是各源原始指标（stars / points / 点击等），各源量纲不同，不能直接比较。
-        </p>
-      </details>
+      {/* 热度口径：始终可见的一行说明，避免误读为「跨源直接比原始热度」 */}
+      <p className="mb-3 flex items-start gap-1.5 text-[11px] leading-relaxed text-muted-foreground">
+        <Info className="mt-0.5 size-3 shrink-0" aria-hidden />
+        <span>
+          热度条 = 源内名次分（各源第 1 名同为 100、第 2 名 90…）；右侧徽章是各源原始指标（stars / points /
+          点击…），量纲不同不可跨源比较；累计型指标（累计点击 / 被引）不参与名次分。
+        </span>
+      </p>
 
       {ranked.length === 0 ? (
         <div className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">

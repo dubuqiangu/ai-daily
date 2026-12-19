@@ -1,5 +1,7 @@
 ---
 import "@/styles/global.css";
+import { feed } from "@/lib/data";
+import { formatFull } from "@/lib/format";
 import { withBase } from "@/lib/url";
 
 interface Props {
@@ -8,6 +10,7 @@ interface Props {
 }
 
 const { title, description = "AI 与开源信息聚合 · 多源热度总览与每日摘要" } = Astro.props;
+const generatedAtText = formatFull(feed.generatedAt);
 ---
 
 <!doctype html>
@@ -31,7 +34,45 @@ const { title, description = "AI 与开源信息聚合 · 多源热度总览与�
       })();
     </script>
   </head>
-  <body class="min-h-dvh bg-background font-sans text-foreground antialiased">
+  <body class="flex min-h-dvh flex-col bg-background font-sans text-foreground antialiased">
     <slot />
+
+    <footer class="relative z-10 mt-auto border-t bg-background/60">
+      <div
+        class="mx-auto flex max-w-7xl flex-col gap-1 px-4 py-4 text-[11px] leading-relaxed text-muted-foreground sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-2"
+      >
+        <span><span class="num text-foreground/80">{feed.sources.length}</span> 个源</span>
+        <span aria-hidden class="hidden opacity-40 sm:inline">·</span>
+        <span class="num">抓取于 {generatedAtText}（UTC+8）</span>
+        <span aria-hidden class="hidden opacity-40 sm:inline">·</span>
+        <span>GitHub Actions 每 2 小时自动更新</span>
+        <span aria-hidden class="hidden opacity-40 sm:inline">·</span>
+        <span>热度口径：源内名次分</span>
+        <span aria-hidden class="hidden opacity-40 sm:inline">·</span>
+        <span>偏好仅保存在本地浏览器</span>
+      </div>
+      <details class="group mx-auto max-w-7xl px-4 pb-4 text-[11px] leading-relaxed text-muted-foreground">
+        <summary
+          class="inline-flex cursor-pointer list-none items-center gap-1 select-none transition-colors hover:text-foreground"
+        >
+          数据口径
+          <span aria-hidden class="transition-transform group-open:rotate-90">›</span>
+        </summary>
+        <div class="mt-1.5 grid max-w-3xl gap-1.5 sm:grid-cols-2 sm:gap-x-6">
+          <p>
+            <span class="font-medium text-foreground/85">热度：</span>榜单用源内名次分（各源第 1 名同为 100、第 2 名 90…），不跨源比较原始热度；原始指标以徽章展示，累计型指标不参与名次分。
+          </p>
+          <p>
+            <span class="font-medium text-foreground/85">去重：</span>同一链接被多个源收录时合并为一条，来源处标「+N 源」。
+          </p>
+          <p>
+            <span class="font-medium text-foreground/85">过滤：</span>每个源有条目上限，部分源会过滤与 AI / 开源无关的内容；抓取失败的源沿用上一轮内容并标注「沿用」。
+          </p>
+          <p>
+            <span class="font-medium text-foreground/85">归档：</span>每日摘要写入 docs/daily/，可在「每日摘要」按日期回看；所有偏好只存在本机浏览器。
+          </p>
+        </div>
+      </details>
+    </footer>
   </body>
 </html>

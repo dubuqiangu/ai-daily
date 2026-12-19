@@ -124,6 +124,9 @@ export function validateSourcesFile(raw: unknown, sourceLabel = "sources.yaml"):
       if (entry.fieldMap !== undefined) {
         validateFieldMap(entry.fieldMap, `${entryLabel}.fieldMap`, problems);
       }
+      if (entry.heatMode !== undefined && entry.heatMode !== "rank" && entry.heatMode !== "cumulative") {
+        problems.push(`${entryLabel}.heatMode 必须是 rank | cumulative 之一`);
+      }
     });
   }
 

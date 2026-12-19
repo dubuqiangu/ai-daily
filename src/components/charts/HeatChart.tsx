@@ -13,6 +13,10 @@ import type { SourceInfo } from "@/lib/types";
 
 interface HeatChartProps {
   sources: SourceInfo[];
+  /** 只取条目数最多的前 N 个源（紧凑版右栏图表用） */
+  limit?: number;
+  /** 图表标题 */
+  title?: string;
 }
 
 interface ChartDatum {
@@ -61,11 +65,12 @@ function buildDisplayName(source: SourceInfo): string {
 }
 
 /** 各源本轮产出条目数（统一用最终 itemCount）：健康度一览；失败源灰条并标「失败」，沿用上轮的标「沿用」 */
-export function HeatChart({ sources }: HeatChartProps) {
+export function HeatChart({ sources, limit, title = "源产出 · 条目数" }: HeatChartProps) {
   const data = useMemo<ChartDatum[]>(
     () =>
       [...sources]
         .sort((a, b) => b.itemCount - a.itemCount)
+        .slice(0, limit ?? sources.length)
         .map((source) => ({
           id: source.id,
           displayName: buildDisplayName(source),
@@ -75,16 +80,16 @@ export function HeatChart({ sources }: HeatChartProps) {
           stale: Boolean(source.stale),
           color: sourceColor(source.id),
         })),
-    [sources],
+    [sources, limit],
   );
 
   return (
     <section aria-label="各源产出统计">
       <h2 className="mb-2 text-xs font-semibold tracking-widest text-muted-foreground uppercase">
-        源产出 · 条目数
+        {title}
       </h2>
       <div className="rounded-xl border bg-card/60 p-3">
-        <div style={{ height: sources.length * 26 + 16 }}>
+        <div style={{ height: data.length * 26 + 16 }}>
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={data} layout="vertical" margin={{ top: 0, right: 8, bottom: 0, left: 0 }}>
               <XAxis type="number" hide />
