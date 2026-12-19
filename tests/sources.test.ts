@@ -1,7 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { extractExternalLink, resolveAlphaxivUrl } from "../scripts/lib/sources.ts";
 import { applyItemFilter, compileFilter, keywordToRegExp } from "../scripts/lib/filter.ts";
+import { loadSourcesFile, validateSourcesFile } from "../scripts/lib/config.ts";
 import type { FeedItem } from "../scripts/lib/types.ts";
 
 function makeItem(overrides: Partial<FeedItem> = {}): FeedItem {
@@ -89,4 +92,54 @@ test("applyItemFilter：skipUndated 与 includeKeywords/excludeKeywords 组合",
   const nowMs = Date.parse("2026-12-19T00:00:00Z");
   const kept = applyItemFilter(items, filterConfig, nowMs);
   assert.deepEqual(kept.map((item) => item.id), ["ai-match", "feed-match"]);
+});
+
+function makeMinimalSourcesFile(site?: string): Record<string, unknown> {
+  const source: Record<string, unknown> = {
+    id: "example-source",
+    label: "Example Source",
+    group: "ai-news",
+    type: "rss",
+    url: "https://example.com/feed.xml",
+    enabled: true,
+  };
+  if (site !== undefined) source.site = site;
+  return {
+    sources: [source],
+    daily: {
+      outputDir: "docs/daily",
+      topPerGroup: 10,
+      aiSummary: { enabled: true },
+    },
+  };
+}
+
+test("validateSourcesFile：缺少 site 报错且错误信息包含字段路径", () => {
+  assert.throws(
+    () => validateSourcesFile(makeMinimalSourcesFile()),
+    /sources\.example-source\.site 必须是合法的 http\(s\) URL/,
+  );
+});
+
+test("validateSourcesFile：site 非 http(s) URL 报错", () => {
+  for (const invalidSite of ["example.com", "ftp://example.com/", "javascript:alert(1)", ""]) {
+    assert.throws(
+      () => validateSourcesFile(makeMinimalSourcesFile(invalidSite)),
+      /sources\.example-source\.site 必须是合法的 http\(s\) URL/,
+    );
+  }
+});
+
+test("validateSourcesFile：带合法 site 的最小完整样例通过", () => {
+  assert.doesNotThrow(() => validateSourcesFile(makeMinimalSourcesFile("https://example.com/")));
+});
+
+test("loadSourcesFile：真实 sources.yaml 通过校验且每个源都有合法 http(s) site", () => {
+  const projectRoot = join(dirname(fileURLToPath(import.meta.url)), "..");
+  const sourcesFile = loadSourcesFile(join(projectRoot, "sources.yaml"));
+  assert.equal(sourcesFile.sources.length, 30);
+  for (const source of sourcesFile.sources) {
+    const parsedSite = new URL(source.site);
+    assert.ok(parsedSite.protocol === "http:" || parsedSite.protocol === "https:", `${source.id} site 非 http(s)`);
+  }
 });

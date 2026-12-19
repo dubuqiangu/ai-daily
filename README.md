@@ -218,7 +218,7 @@ sources.yaml
 
 其他源级 `filter` 覆盖：
 
-- `aiguanchao`：在 `cn-recent` 基础上加中文 AI 关键词白名单（AI/人工智能/大模型/智能体/OpenAI/Claude/Gemini/DeepSeek/Qwen/豆包/多模态/算力/芯片/英伟达/具身智能/推理/训练/论文等）与 `excludeKeywords`（`CVE`、`RCE`、`IIS`、`习近平`、`张国清`），用于剔除综合 feed 里的纯漏洞公告/政务人事噪声（2026-12-19 实测：抓取 50 条 → 过滤后保留 15 条 AI 相关；刻意不排除"漏洞/补丁"以免误杀 AI 安全新闻）。
+- `aiguanchao`：在 `cn-recent` 基础上加中文 AI 关键词白名单（AI/人工智能/大模型/智能体/OpenAI/Claude/Gemini/DeepSeek/Qwen/豆包/多模态/算力/芯片/英伟达/具身智能/推理/训练/论文等）与 `excludeKeywords`（`CVE`、`RCE`、`IIS` 等），用于剔除综合 feed 里的纯漏洞公告与政务人事噪声（2026-12-19 实测：抓取 50 条 → 过滤后保留 15 条 AI 相关；刻意不排除"漏洞/补丁"以免误杀 AI 安全新闻）。
 - `hellogithub`：`heatMode: cumulative`（累计点击）；`maxAgeDays: 30` + AI 关键词白名单（AI/大模型/模型/机器学习/深度学习/神经网络/强化学习/智能体/agent/LLM/GPT/OpenAI/Claude/ChatGPT/Gemini/DeepSeek/Qwen/通义/Kimi/开源模型/算力/芯片/具身/机器人/生成式/多模态），只保留 AI 相关项目（2026-12-20 实测：抓取 20 条 → 30 天窗口 + 关键词白名单后保留 5 条）。
 - `hacker-news`：2026-12-20 实测给 Algolia URL 加 `hitsPerPage=50` 后抓取 30 条（原 20 条），但经 `ai-news-keywords` 过滤后仍为 6 条，无实际效果，已恢复原 URL `https://hn.algolia.com/api/v1/search?tags=front_page`。
 - `aihot`、`marktechpost`：`maxAgeDays: 14`。

@@ -198,6 +198,7 @@ async function main() {
       id: outcome.source.id,
       label: outcome.source.label,
       group: outcome.source.group,
+      site: outcome.source.site,
       enabled: outcome.source.enabled,
       ...(outcome.source.heatMode ? { heatMode: outcome.source.heatMode } : {}),
     };

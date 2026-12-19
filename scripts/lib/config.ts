@@ -110,6 +110,9 @@ export function validateSourcesFile(raw: unknown, sourceLabel = "sources.yaml"):
       } else if (!isHttpUrlString(entry.url.trim())) {
         problems.push(`${entryLabel}.url 必须是合法的 http(s) URL`);
       }
+      if (typeof entry.site !== "string" || entry.site.trim().length === 0 || !isHttpUrlString(entry.site.trim())) {
+        problems.push(`${entryLabel}.site 必须是合法的 http(s) URL`);
+      }
       if (typeof entry.enabled !== "boolean") {
         problems.push(`${entryLabel}.enabled 必须是布尔值`);
       }

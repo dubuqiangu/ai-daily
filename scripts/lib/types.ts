@@ -32,7 +32,10 @@ export interface SourceConfig {
   label: string;
   group: Group;
   type: SourceType;
+  /** 抓取端点（RSS/API/HTML 页面） */
   url: string;
+  /** 给用户点击跳转的官网/榜单页（http(s) URL，非 API/RSS 端点） */
+  site: string;
   enabled: boolean;
   /** 引用 sources.yaml 顶层 filterPresets 里的预设 */
   filterPreset?: string;
@@ -74,6 +77,8 @@ export interface SourceStatus {
   id: string;
   label: string;
   group: Group;
+  /** 源官网/榜单页，用于前端源名外链 */
+  site: string;
   enabled: boolean;
   ok: boolean;
   /** 最终保留在 items[] 里的该源条目数（去重/截断/回填之后） */

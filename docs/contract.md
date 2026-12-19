@@ -13,6 +13,7 @@
       "label": "TLDR AI",
       "group": "newsletter",
       "enabled": true,
+      "site": "https://tldr.tech/ai", // 来源官网/榜单页（非 feed 端点），前端源名外链跳这里
       "ok": true,
       "itemCount": 20,          // 最终 items[] 中归属于该源的条目数：主来源 sourceId 命中 + matchedSources 命中（去重/截断之后）
       "fetchedCount": 20,       // 本轮抓到的原始条目数（0 表示抓取失败或 0 条）
