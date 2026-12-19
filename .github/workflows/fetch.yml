@@ -46,7 +46,7 @@ jobs:
         env:
           ENABLE_AI_SUMMARY: ${{ secrets.ENABLE_AI_SUMMARY || '0' }}
           LLM_BASE_URL: ${{ secrets.LLM_BASE_URL }}
-          LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+          LLM_API_KEY: ${{ secrets.LLM_API_KEY || secrets.FURRYVG_NIM_API_KEY }}
           LLM_MODEL: ${{ secrets.LLM_MODEL }}
         continue-on-error: true
         run: npm run daily

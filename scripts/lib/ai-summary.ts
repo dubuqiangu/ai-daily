@@ -10,7 +10,7 @@ export interface LlmConfig {
 
 export function resolveLlmConfig(): LlmConfig | null {
   const baseUrl = process.env.LLM_BASE_URL?.trim();
-  const apiKey = process.env.LLM_API_KEY?.trim();
+  const apiKey = process.env.LLM_API_KEY?.trim() || process.env.FURRYVG_NIM_API_KEY?.trim();
   const model = process.env.LLM_MODEL?.trim();
   if (!baseUrl || !apiKey || !model) return null;
   return { baseUrl: baseUrl.replace(/\/+$/, ""), apiKey, model };
@@ -62,9 +62,13 @@ async function requestChatCompletion(
       return null;
     }
     const payload = (await response.json()) as {
-      choices?: Array<{ message?: { content?: string } }>;
+      choices?: Array<{ message?: { content?: string; reasoning_content?: string } }>;
     };
-    const content = payload.choices?.[0]?.message?.content?.trim();
+    const message = payload.choices?.[0]?.message;
+    const content = message?.content?.trim();
+    if (!content && message?.reasoning_content) {
+      console.warn("LLM 返回空 content（仅 reasoning_content），max_tokens 可能被推理耗尽");
+    }
     return content || null;
   } catch (error) {
     console.warn(`LLM 请求异常：${error instanceof Error ? error.message : String(error)}`);
@@ -126,7 +130,8 @@ export async function generateItemSummaries(
   const userLines = entries
     .map((entry, index) => `${index + 1}. [来源：${entry.sourceLabel}] ${entry.title}`)
     .join("\n");
-  const maxTokens = Math.min(4_000, Math.max(300, entries.length * 120));
+  // reasoning 模型（如 glm-5.3-flash）会先消耗一部分 max_tokens 输出 reasoning_content，需留余量
+  const maxTokens = Math.min(6_000, Math.max(800, entries.length * 200));
   const messages: ChatMessage[] = [
     { role: "system", content: SUMMARY_SYSTEM_PROMPT },
     { role: "user", content: `请为以下 ${entries.length} 条内容分别撰写摘要：\n${userLines}` },
@@ -168,14 +173,16 @@ export async function generateDailyOverview(
   ];
 
   for (let attempt = 1; attempt <= REQUEST_ATTEMPTS; attempt++) {
-    const content = await requestChatCompletion(config, messages, 600);
+    // reasoning 模型会先消耗 max_tokens 输出 reasoning_content，需为概要正文留足余量
+    const content = await requestChatCompletion(config, messages, 4_000);
     if (!content) continue;
     const cleaned = content.replace(/^#+\s*/gm, "").replace(/\s+/g, " ").trim();
     if (Array.from(cleaned).length < 20) {
       console.warn(`AI 今日概要过短（第 ${attempt}/${REQUEST_ATTEMPTS} 次），重试`);
       continue;
     }
-    return truncateChars(cleaned, 200);
+    // truncateChars 截断后会追加省略号，因此预留 1 字，保证总长不超过 200 字
+    return truncateChars(cleaned, 199);
   }
   return null;
 }

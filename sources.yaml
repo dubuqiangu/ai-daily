@@ -55,6 +55,9 @@ filterPresets:
   # Newsletter 周更/日更，21 天窗口足够保留最近几期
   newsletter-recent:
     maxAgeDays: 21
+  # 周更 Newsletter（Import AI 每周一更），35 天窗口避免两期之间被清空
+  newsletter-weekly:
+    maxAgeDays: 35
   # 论文源全部有发布日期，保留 14 天内
   papers-recent:
     maxAgeDays: 14
@@ -312,6 +315,63 @@ sources:
     url: https://www.bensbites.com/feed
     enabled: true
     filterPreset: newsletter-recent
+
+  # 以下 7 个为 2026-12-20 二轮补漏调研清单中补接入的 Newsletter（均实测 200）
+  - id: the-neuron
+    label: The Neuron
+    group: newsletter
+    type: rss
+    url: https://www.theneuron.ai/feed/   # 2026-12-20 实测：Atom feed，约 70 万订阅
+    enabled: true
+    filterPreset: newsletter-recent
+
+  - id: techpresso
+    label: Techpresso
+    group: newsletter
+    type: rss
+    url: https://techpresso.beehiiv.com/feed   # 2026-12-20 实测：beehiiv RSS，约 80 万订阅（主域 /feed 404）
+    enabled: true
+    filterPreset: newsletter-recent
+
+  - id: the-ai-report
+    label: The AI Report
+    group: newsletter
+    type: rss
+    url: https://theaireport.beehiiv.com/feed   # 2026-12-20 实测：beehiiv RSS（原 AI Tool Report），约 40 万订阅
+    enabled: true
+    filterPreset: newsletter-recent
+
+  - id: mindstream
+    label: Mindstream
+    group: newsletter
+    type: rss
+    url: https://www.mindstream.news/feed   # 2026-12-20 实测：RSS，约 22 万读者（HubSpot 旗下）
+    enabled: true
+    filterPreset: newsletter-recent
+
+  - id: alphasignal
+    label: AlphaSignal
+    group: newsletter
+    type: rss
+    url: https://alphasignal.ai/feed   # 2026-12-20 实测：RSS，约 20 万+ 订阅，日更多条
+    enabled: true
+    filterPreset: newsletter-recent
+
+  - id: latent-space
+    label: Latent Space
+    group: newsletter
+    type: rss
+    url: https://www.latent.space/feed   # 2026-12-20 实测：Substack RSS，含 AINews 日报
+    enabled: true
+    filterPreset: newsletter-recent
+
+  - id: import-ai
+    label: Import AI
+    group: newsletter
+    type: rss
+    url: https://importai.substack.com/feed   # 2026-12-20 实测：Substack RSS，周更（Jack Clark）
+    enabled: true
+    filterPreset: newsletter-weekly
 
   - id: the-batch
     label: The Batch

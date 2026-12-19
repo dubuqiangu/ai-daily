@@ -108,7 +108,7 @@ npm run diagnose     # 诊断 data/latest.json（源状态、归属贡献、URL 
 
 无需数据库、无需服务端：站点是纯静态产物（`dist/`），`data/` 与 `docs/daily/` 都是仓库内的普通文件，由抓取脚本生成并提交。
 
-`npm run diagnose` 默认退出码为 0（问题以 `WARN:` 打印，仅有 WARN 不影响退出码）；需要 CI 门禁时可用 `npm run diagnose:strict`（等价 `node scripts/diagnose.mjs --strict`；Windows 下 `npm run diagnose -- --strict` 在部分 npm 版本会被当成 npm 自身参数而报错），存在告警时退出码为 1。`data/latest.json` 缺失或 JSON 解析失败时始终退出 1。注意「每日 MD 是否存在」按 **数据抓取时间对应的 Asia/Shanghai 日期**（`latest.json` 的 `generatedAt`）判断：若 `data` 更新后还没跑 `npm run daily`，会报一条对应日期 MD 缺失的 WARN。2026-12-20 数据实测：`npm run diagnose:strict` 退出码 0、无 WARN（341 条 / 20 源全部 `ok`）。
+`npm run diagnose` 默认退出码为 0（问题以 `WARN:` 打印，仅有 WARN 不影响退出码）；需要 CI 门禁时可用 `npm run diagnose:strict`（等价 `node scripts/diagnose.mjs --strict`；Windows 下 `npm run diagnose -- --strict` 在部分 npm 版本会被当成 npm 自身参数而报错），存在告警时退出码为 1。`data/latest.json` 缺失或 JSON 解析失败时始终退出 1。注意「每日 MD 是否存在」按 **数据抓取时间对应的 Asia/Shanghai 日期**（`latest.json` 的 `generatedAt`）判断：若 `data` 更新后还没跑 `npm run daily`，会报一条对应日期 MD 缺失的 WARN。2026-12-20 数据实测：`npm run diagnose:strict` 退出码 0、无 WARN（467 条 / 27 源全部 `ok`）。
 
 ## 数据流与规则
 
@@ -140,7 +140,7 @@ sources.yaml
 
 **itemCount 口径（归属贡献数）**
 
-- `sources[].itemCount` = 该源在最终 `items[]` 中的**归属贡献数**：主来源 `sourceId` 命中的条目计 1，其余条目 `matchedSources` 命中该源再计 1。合并条目对双方都计入，因此 `sum(itemCount)` 可以大于 `items.length`（2026-12-20 实测：arXiv 主来源 0 条，但归属贡献 30 条——全部与 Cool Papers 合并；当轮 341 条、20 源全部 `ok`，源 `itemCount` 合计 416）。
+- `sources[].itemCount` = 该源在最终 `items[]` 中的**归属贡献数**：主来源 `sourceId` 命中的条目计 1，其余条目 `matchedSources` 命中该源再计 1。合并条目对双方都计入，因此 `sum(itemCount)` 可以大于 `items.length`（2026-12-20 实测：arXiv 主来源 0 条，但归属贡献 30 条——全部与 Cool Papers 合并；当轮 467 条、27 源全部 `ok`，源 `itemCount` 合计 542）。
 - `sources[].fetchedCount` = 本轮抓到的原始条目数（过滤/去重前；0 表示抓取失败或 0 条）。
 - 页面展示/图表统一用 `itemCount`；详见 [docs/contract.md](docs/contract.md)。
 
@@ -165,8 +165,8 @@ sources.yaml
 ### 增 / 删 / 隐藏源
 
 - **增删或下线抓取**：只改 `sources.yaml`。`enabled: false` 的源抓取时跳过、也不会出现在站点数据里；删除条目则完全移除。
-- **仅隐藏（不重新抓取）**：站点侧栏的"源开关"面板（`SourcePanel`）可对单个源开关显隐，偏好保存在当前浏览器的 `localStorage`（`aidaily:*` 键），只影响本机，不跨设备、不影响抓取与他人。
-- **源开关作用范围**：只联动 **React 实时列表**——总览页的「全站精选 Top 10」（`TopBoard`）与分组页的列表（`FeedList`）；**分组卡片（`GroupCards`）、首页「今日日报」卡（`DailyDigestCard`）与日报页是构建期静态快照，不受源开关影响**；日报页不渲染源开关（`Sidebar` 的 `showSources={false}`）。侧栏/面板中的 `scopeHint` 会随页面说明这一范围，避免"隐藏了但卡片没变"的误解。
+- **仅隐藏（不重新抓取）**：站点侧栏的「信息源筛选」面板（`SourcePanel`，桌面侧栏默认收起、点击标题展开并记住选择；移动端收进原生 `<details>` 折叠区）可对单个源开关显隐，偏好保存在当前浏览器的 `localStorage`（`aidaily:*` 键），只影响本机，不跨设备、不影响抓取与他人；收起态显示「N 个源 · 全部显示 / 已隐藏 M」并提供「恢复全部」。
+- **信息源筛选作用范围**：只联动 **React 实时列表**——总览页的「全站精选 Top 10」（`TopBoard`）与分组页的列表（`FeedList`）；**分组卡片（`GroupCards`）、首页「今日日报」卡（`DailyDigestCard`）与日报页是构建期静态快照，不受信息源筛选影响**；日报页不渲染信息源筛选（`Sidebar` 的 `showSources={false}`）。侧栏/面板中的 `scopeHint` 会随页面说明这一范围，避免"隐藏了但卡片没变"的误解。
 - 新增源前建议先本地 `npm run fetch` 确认端点与解析结果；`sources.yaml` 加载时会做结构校验，配置写错会直接非零退出并列出问题。
 
 ### 新增 RSS / Atom / RSSHub 源（零代码）
@@ -206,12 +206,13 @@ sources.yaml
 
 ### 当前过滤预设与源（以 `sources.yaml` 为准）
 
-`sources.yaml` 顶部定义四个过滤预设：
+`sources.yaml` 顶部定义五个过滤预设：
 
 | 预设 | 规则 | 用于 |
 |---|---|---|
 | `ai-news-keywords` | `maxAgeDays: 14` + AI 关键词白名单（AI/LLM/GPT/OpenAI/Anthropic/Claude/模型/大模型/智能体/芯片/agent/transformer 等） | `hacker-news`、`techmeme`（综合科技源只留 AI 相关） |
-| `newsletter-recent` | `maxAgeDays: 21` | `tldr-ai`、`rundown-ai`、`bens-bites`（以及未启用的 `the-batch`） |
+| `newsletter-recent` | `maxAgeDays: 21` | `tldr-ai`、`rundown-ai`、`bens-bites`、`the-neuron`、`techpresso`、`the-ai-report`、`mindstream`、`alphasignal`、`latent-space`（以及未启用的 `the-batch`） |
+| `newsletter-weekly` | `maxAgeDays: 35`（周更源两期之间不被清空） | `import-ai` |
 | `papers-recent` | `maxAgeDays: 14` | `hf-papers`、`alphaxiv`、`papers-cool`、`arxiv`（以及未启用的 `semantic-scholar`） |
 | `cn-recent` | `maxAgeDays: 7`（不加关键词白名单，避免漏中文 AI 新闻） | `jiqizhixin`、`qbitai`、`aibase`、`ai-bot`；`aiguanchao` 复用其 7 天窗口并叠加中文 AI 白名单 |
 
@@ -225,14 +226,14 @@ sources.yaml
 
 ### 当前源状态（以 `sources.yaml` 为准）
 
-当前（2026-12-20）**启用 20 个**，当轮数据 20/20 全部 `ok`、共 341 条（仅作示例，随每次抓取变化）：
+当前（2026-12-20）**启用 27 个**，当轮数据 27/27 全部 `ok`、共 467 条（仅作示例，随每次抓取变化）：
 
 | 分组 | 来源（id / 类型 / 备注） |
 |---|---|
 | github（4） | GitHub Trending（`github-trending`, html）、Trendshift（`trendshift`, html）、HelloGitHub（`hellogithub`, json，`heatMode: cumulative` + 30 天 + AI 关键词白名单，当轮 5 条）、HotRepo（`hotrepo`, html，Nuxt SSR 内嵌榜单，热度=当日新增 star） |
-| ai-news（5） | Hacker News（`hacker-news`, json，当轮 6 条）、Techmeme（`techmeme`, rss，从描述提取原文外链）、AIHOT（`aihot`, json）、AI观潮（`aiguanchao`, rss，中文 AI 白名单过滤）、MarkTechPost（`marktechpost`, rss） |
-| papers（4） | HF Daily Papers（`hf-papers`, json）、alphaXiv（`alphaxiv`, json）、Cool Papers（`papers-cool`, rss，链接重写到 arXiv，单源上限 30 条）、arXiv cs.AI（`arxiv`, rss/Atom API，`export.arxiv.org/api/query` 30 条，无热度） |
-| newsletter（3） | TLDR AI（`tldr-ai`, rss）、The Rundown AI（`rundown-ai`, rss）、Ben's Bites（`bens-bites`, rss） |
+| ai-news（5） | Hacker News（`hacker-news`, json，当轮 6 条）、Techmeme（`techmeme`, rss，从描述提取原文外链）、AIHOT（`aihot`, json，当轮 50 条）、AI观潮（`aiguanchao`, rss，中文 AI 白名单过滤，当轮 15 条）、MarkTechPost（`marktechpost`, rss） |
+| papers（4） | HF Daily Papers（`hf-papers`, json）、alphaXiv（`alphaxiv`, json）、Cool Papers（`papers-cool`, rss，链接重写到 arXiv，单源上限 30 条，当轮 46 条）、arXiv cs.AI（`arxiv`, rss/Atom API，`export.arxiv.org/api/query` 30 条，无热度） |
+| newsletter（10） | TLDR AI（`tldr-ai`, rss）、The Rundown AI（`rundown-ai`, rss）、Ben's Bites（`bens-bites`, rss）、The Neuron（`the-neuron`, rss，Atom，约 70 万订阅）、Techpresso（`techpresso`, rss，beehiiv，约 80 万订阅）、The AI Report（`the-ai-report`, rss，beehiiv，原 AI Tool Report，约 40 万订阅）、Mindstream（`mindstream`, rss，约 22 万读者）、AlphaSignal（`alphasignal`, rss，约 20 万+ 订阅）、Latent Space（`latent-space`, rss，Substack，含 AINews 日报）、Import AI（`import-ai`, rss，Substack，周更） |
 | cn（4） | 机器之心（`jiqizhixin`, rss，第三方知乎专栏镜像）、量子位（`qbitai`, rss）、AIBase（`aibase`, html）、AI工具集（`ai-bot`, html） |
 
 当前 **未启用 3 个**（`enabled: false`）：
@@ -244,6 +245,34 @@ sources.yaml
 | `the-batch` | newsletter / rsshub | 官方已无 RSS；走 RSSHub 路由 `/deeplearning/the-batch`，公共 `rsshub.app` 返回 403（Cloudflare 人机验证）；自建 RSSHub 并设置 `RSSHUB_BASE_URL` 后开启 |
 
 > 启用/未启用状态与原因以仓库内 `sources.yaml` 的注释与开关为准。
+
+### 调研清单覆盖审计（2026-12-20）
+
+两轮调研（原始记录：GitHub 热榜/AI 聚合/论文/Newsletter/中文源共核验 70+ 站点、淘汰 18 个）与当前 `sources.yaml` 对照结果：
+
+**已接入并启用（27）**：GitHub 类 GitHub Trending、Trendshift、HotRepo、HelloGitHub；AI 新闻 Hacker News、Techmeme、MarkTechPost、AIHOT、AI观潮；论文 HF Daily Papers、alphaXiv、Cool Papers、arXiv；Newsletter The Rundown AI、TLDR AI、Ben's Bites 及本轮补入的 The Neuron、Techpresso、The AI Report、Mindstream、AlphaSignal、Latent Space、Import AI；中文源 机器之心、量子位、AIBase、AI工具集（调研清单中的中文头部站已全部覆盖）。
+
+**已配置但关闭（3）**：News Minimalist（404/429）、Semantic Scholar（无 `S2_API_KEY` 时 429）、The Batch（官方无 RSS，公共 RSSHub 403），原因见上表。
+
+**调研过但未接入（附原因）**：
+
+| 类别 | 站点 | 未接入原因（2026-12-20 实测/核实） |
+|---|---|---|
+| Newsletter | Superhuman AI、AI Breakfast | 未找到公开 RSS（`/feed`、`/rss`、Substack/beehiiv 常见路径均 404）；仅官网/邮件订阅 |
+| Newsletter | Smol AI News | `https://news.smol.ai/rss.xml` 返回 200，但最新条目停在 2026-09-09，已停更 |
+| Newsletter | Last Week in AI | `lastweekinai.substack.com/feed` 可用，但订阅约 4 万、周更且偶发延期，量级低于已接入项，暂不纳入 |
+| AI 聚合 | Kagi News | `news.kagi.com/rss` 404，未找到公开 feed（网页/客户端为主） |
+| AI 聚合 | GenAI.Works、InBrief、There's An AI For That | 社区/目录站或未找到公开 RSS（`inbrief.info/rss.xml`、`theresanaiforthat.com/feed/` 均 404/403），非每日资讯 feed |
+| 综合/多视角 | Particle News、Boring Report、Brutalist Report、Ground News | 移动 App 或综合新闻（非 AI 垂直），无可用公开 RSS |
+| 论文 | paperswithcode.co | 无 RSS/JSON API（`/feed.xml` 404），且是 SOTA 榜/论文-代码目录而非每日资讯流 |
+| 论文 | Emergent Mind、Paper Digest | 流量连续下行（-24% / -52%），且非每日 feed 型入口 |
+| GitHub 热榜 | tophub.today | 网页 HTML 有 Cloudflare 防护、API 属独立付费平台；其 GitHub 榜与 GitHub Trending/Trendshift 重叠 |
+| GitHub 热榜 | GitHubDaily、star-history.com、OpenDigger、EvanLi/Github-Ranking、开源序、掘金 GitHub 热榜、百度开发者 | 无 feed（X/公众号/图文）、工具站、累计总榜（非当日增量）或搜索页，不是可持续抓取的日更信号 |
+| 工具目录 | Toolify.ai、Product Hunt AI | 工具目录（`toolify.ai/feed` 403），非资讯聚合 |
+| 自部署工具 | TrendRadar | 是聚合器程序（需自行部署/推送），不是单一信源 |
+| 问答工具 | Consensus、SciSpace、Elicit | 属论文问答/综述工具，类别不符 |
+
+**已淘汰不再收录**（调研结论）：OSS Insight（2026-12-04 关停）、paperswithcode.com 原站（301 至 HF）、Gitstar Ranking 原版（停服）、GrowingGit/GitHub-Chinese-Top-Charts（删库 404）、Futurepedia / TopAI.tools（流量崩塌）、smartin.ai（域名出售）、AIcyclopedia（转型）、gitstar.top（不可达）、hot.eeeun.com（榜单被 spam 污染）、OpenGithub open.itc.cn（互赞涨星不中立）、arxiv-sanity 原版（停维护）。
 
 ### 自建 RSSHub（可选）
 
@@ -268,28 +297,30 @@ docker run -d --name rsshub -p 1200:1200 diygod/rsshub
 | Secret | 说明 |
 |---|---|
 | `ENABLE_AI_SUMMARY` | `1` 或 `true` 启用（大小写不敏感）；其他值（或未设置）关闭 |
-| `LLM_BASE_URL` | OpenAI 兼容端点，如 `https://api.deepseek.com/v1` |
-| `LLM_API_KEY` | API key |
-| `LLM_MODEL` | 模型名，如 `deepseek-chat` |
+| `LLM_BASE_URL` | OpenAI 兼容端点；当前实测 `https://ai.furry.vg/v1`（furryvg-nim） |
+| `LLM_API_KEY` | API key；未设置时 workflow 与本地都会回退读取 `FURRYVG_NIM_API_KEY` |
+| `LLM_MODEL` | 模型名；当前实测 `z-ai/glm-5.3-flash` |
 | `RSSHUB_BASE_URL` | 可选，自建 RSSHub 实例地址（`fetch` 步骤使用） |
 | `S2_API_KEY` | 可选，Semantic Scholar 免费 API key（开启该源时由 `fetch` 步骤使用） |
 
 ### 本地
 
-复制 `.env.example` 为 `.env`（已被 `.gitignore` 忽略）并填写；`npm run fetch` 与 `npm run daily` 都会自动读取项目根目录的 `.env`（不覆盖已存在的环境变量）。也可以直接用 PowerShell 环境变量：
+复制 `.env.example` 为 `.env`（已被 `.gitignore` 忽略）并填写；`npm run fetch` 与 `npm run daily` 都会自动读取项目根目录的 `.env`（不覆盖已存在的环境变量）。当前本机已按 furryvg-nim / `z-ai/glm-5.3-flash` 配好 `.env`（不提交），也可直接用 PowerShell 环境变量（`LLM_API_KEY` 或 `FURRYVG_NIM_API_KEY` 任一即可）：
 
 ```powershell
 $env:ENABLE_AI_SUMMARY = '1'
-$env:LLM_BASE_URL = 'https://api.deepseek.com/v1'
-$env:LLM_API_KEY = 'sk-...'
-$env:LLM_MODEL = 'deepseek-chat'
+$env:LLM_BASE_URL = 'https://ai.furry.vg/v1'
+$env:LLM_API_KEY = '<你的 key>'   # 或保留本机已设置的 $env:FURRYVG_NIM_API_KEY
+$env:LLM_MODEL = 'z-ai/glm-5.3-flash'
 npm run daily
 ```
 
+> `z-ai/glm-5.3-flash` 是 reasoning 模型：响应会先消耗一部分 `max_tokens` 输出 `reasoning_content`（仅用于诊断，不当作摘要）。`scripts/lib/ai-summary.ts` 已为逐条摘要预留 `max(800, 条目数×200)`（上限 6000）、今日概要预留 4000。
+
 ### 行为说明（与 `scripts/generate-daily.ts` / `scripts/lib/ai-summary.ts` 一致）
 
-- **逐条摘要**：每组按排序（`heatScore` 降序 → `publishedAt` 降序 → `id`）取前 `topPerGroup` 条中 `summary` 为空且缓存未命中的条目，每组一次批量 LLM 调用，返回 JSON 数组 `[{"index":1,"summary":"..."}]`；要求条数齐全、每条 ≤60 字，才回填 `summary` 并标 `summarySource: "ai"`。**已有摘要的条目不覆盖**（保留原文并标 `summarySource: "feed"`）。
-- **今日概要**：一次调用基于今日要点（每组前 2 条，优先不同源）的标题与来源生成 80-200 字中文概要，写入 `docs/daily/YYYY-MM-DD.md` 的 `## 今日概要` 节（生成失败则省略该节）。
+- **逐条摘要**：每组按排序（`heatScore` 降序 → `publishedAt` 降序 → `id`）取前 `topPerGroup` 条中 `summary` 为空且缓存未命中的条目，每组一次批量 LLM 调用，返回 JSON 数组 `[{"index":1,"summary":"..."}]`；要求条数齐全、每条 ≤60 字，才回填 `summary` 并标 `summarySource: "ai"`。**已有原文摘要的条目不覆盖**（保留原文并标 `summarySource: "feed"`）；已是 `summarySource: "ai"` 的条目在后续运行中保持 `ai`，不会被改标。
+- **今日概要**：一次调用基于今日要点（每组前 2 条，优先不同源）的标题与来源生成 80-200 字中文概要（`truncateChars(..., 199)` 预留省略号，总长严格 ≤200 字），写入 `docs/daily/YYYY-MM-DD.md` 的 `## 今日概要` 节（生成失败则省略该节）。
 - **缓存**：`data/ai-cache.json` 结构为 `{ [itemId]: summary, overview: { date, text } }`；命中缓存的条目/当天概要不再重复调用 LLM，缓存文件随 `data/` 一起提交。
 - **防编造约束**：Prompt 要求仅依据给定标题与来源撰写，不得补充标题中未出现的事实、数字或结论，不确定时使用中性表述。
 - **回写数据**：条目 AI 摘要会写回 `data/latest.json` 与当天归档（只更新 `summary` / `summarySource`），前端条目列表即可显示 AI 摘要；"今日概要"仅在每日 Markdown 中（站点日报页与首页日报卡展示，若该期生成了该节）。
@@ -299,13 +330,13 @@ npm run daily
 
 ### Markdown 日报（`docs/daily/YYYY-MM-DD.md`）
 
-- 由 `npm run daily` 生成，日期取**生成时 Asia/Shanghai 当天日期**；每次运行覆盖写当天文件，历史日期文件保留。当前仓库最新一期为 `2026-12-20`（2026-12-20 实测：341 条 / 20 源）；`2026-12-19`（354 条）作为前一日历史快照保留。
+- 由 `npm run daily` 生成，日期取**生成时 Asia/Shanghai 当天日期**；每次运行覆盖写当天文件，历史日期文件保留。当前仓库最新一期为 `2026-12-20`（2026-12-20 实测：467 条 / 27 源，含 AI 今日概要与 16 条 AI 摘要）；`2026-12-19`（354 条）作为前一日历史快照保留。
 - 结构：标题 `# AI 日报 · YYYY-MM-DD`、统计行（共 N 条 / 来自 M 个源 / 抓取于 …（UTC+8））、可选的 `## 今日概要`（仅启用 AI 摘要并生成成功时出现）、`## 🔥 今日要点`、五个分组（GitHub 热榜 / AI 新闻 / 论文 / Newsletter / 中文源），每组列 `topPerGroup` 条并以 `> 本组共 N 条，完整列表见站点 /group/<id>/` 结尾。
 - **今日要点**：每组按其排序取前 2 条，跨组拼接；若某组前两条同源，则第 2 条改为该组下一个不同源的条目（没有则保留原第 2 条）。累计型源条目没有 `heatScore`，在组内按发布时间参与排序。
 - **摘要截断与转义**：
   - 条目摘要（`—` 后文本）在写入 Markdown 前先用 `cleanSummaryText` 清洗，再用 `truncateAtBoundary` 截断到约 **150 字**（`SUMMARY_MAX_CHARACTERS = 150`）：超长时优先在标点/空白处断句（断点不早于上限的 60%），去掉结尾标点后追加 `…`；`items[].summary` 保持原样（前端列表自行 clamp，AI 摘要另有 ≤60 字上限）。
   - 标题、摘要、热度文案、来源名都经 `escapeMarkdown` 转义（反斜杠、方括号、圆括号、尖括号、`*`、`_`、反引号、`#`、`|`、`!`、`&` 等 Markdown/HTML 特殊字符）；链接只允许 http(s)（非 http(s) URL 只输出加粗纯文本标题，含括号/空白的 URL 用 `<url>` 包裹）；今日概要同样做 Markdown 转义。
-  - AI 生成的"今日概要"若存在会渲染在日报页顶部；2026-12-20 那期 Markdown 没有 `## 今日概要` 节，页面不会显示概要区。
+  - AI 生成的"今日概要"若存在会渲染在日报页顶部；2026-12-20 那期已由 `z-ai/glm-5.3-flash` 生成 `## 今日概要` 节（200 字），页面顶部显示概要区，同时有 16 条条目带 AI 中文摘要（`summarySource: "ai"`，前端显示 `AI` 小标）。
 
 ### 前端日报页（`/daily/`、`/daily/[date]/`）
 
@@ -321,12 +352,13 @@ npm run daily
 
 ## 前端界面与交互
 
-- **总览页**：顶部「今日日报」卡 → **「全站精选 Top 10」**（`TopBoard`）→「分组浏览」5 张入口卡。Top 榜标题带「按源内名次分」徽标，候选范围没有 `heatScore` 时额外显示「按最新」徽标并退化为按发布时间排序；标题下方**常驻一行热度口径说明**（热度条 = 源内名次分；右侧徽章是各源原始指标，量纲不同不可跨源比较；累计型指标不参与名次分）；支持按组筛选（全部 / GitHub / 新闻 / 论文 / Newsletter / 中文）与源开关联动，条目底部热度条宽度直接取 `heatScore`（0-100，无分值不画）。
-- **右栏（xl 及以上，`OverviewRail`）**：数据快照（`SnapshotStats`：本轮条目、源正常数、最热条目、抓取时间）→ 失败源（`FailedSources`，仅当有失败源时出现）→ 数据来源与口径（`SourceCredibility`，含「展开完整口径」：名次分、排序、原始指标与累计型、过滤与截断、归档）→ 怎么用（`UsageTips`）→ 紧凑版源产出图表（`HeatChart`，`源产出 · Top 8`）。小于 xl 时顶部显示紧凑快照条，「数据口径与源产出」与「源开关」收进折叠区。
+- **总览页**：顶部「今日日报」卡 → **「全站精选 Top 10」**（`TopBoard`）→「分组浏览」5 张入口卡。Top 榜标题带「按源内名次分」徽标，候选范围没有 `heatScore` 时额外显示「按最新」徽标并退化为按发布时间排序；标题下方**常驻一行热度口径说明**（热度条 = 源内名次分；右侧徽章是各源原始指标，量纲不同不可跨源比较；累计型指标不参与名次分）；支持按组筛选（全部 / GitHub / 新闻 / 论文 / Newsletter / 中文）与信息源筛选联动，条目底部热度条宽度直接取 `heatScore`（0-100，无分值不画）。
+- **左栏「信息源筛选」（`SourcePanel`）**：桌面侧栏默认收起，标题按钮（`aria-expanded` / `aria-controls`，支持 Enter/Space）显示「信息源筛选」+ 摘要「N 个源 · 全部显示 / 已隐藏 M」+ 旋转箭头；有隐藏项时收起态头部也提供「恢复全部」。展开后显示 `scopeHint` 作用范围说明与按组分布的源列表（状态点、沿用徽章、警告图标、条目数、Switch）。展开状态记忆在本机 `aidaily:source-panel-open`（`useSyncExternalStore`，SSR 安全地默认收起）。
+- **右栏（xl 及以上，`OverviewRail`）**：数据快照（`SnapshotStats`：本轮条目、源正常数、最热条目、抓取时间）→ 失败源（`FailedSources`，仅当有失败源时出现）→ 数据来源与口径（`SourceCredibility`，含「展开完整口径」：名次分、排序、原始指标与累计型、过滤与截断、归档）→ 怎么用（`UsageTips`）→ 紧凑版源产出图表（`HeatChart`，`源产出 · Top 8`）。小于 xl 时顶部显示紧凑快照条，「数据口径与源产出」与「信息源筛选」收进折叠区。
 - **条目行（`ItemRow`）**：来源色点与名称、`+N 源`（悬停显示同时收录的来源）、相对时间（悬停显示完整 UTC+8 时间）或「实时榜」小标、热度徽章（悬停说明：无 `heatScore` 时为"无源内名次分（累计型指标或该源不提供名次分），仅展示原始热度"，有分时为"各源原始热度指标，量纲不同不可跨源比较"）、标题末尾外链 ↗ 图标、AI 摘要标签（`summarySource === "ai"` 时显示 `AI` 小标）、已读条目淡化。
-- **分组页**：完整列表支持「热度优先 / 最新优先」排序（无任何 `heatScore` 时热度项禁用）、全部/未读筛选、标题/摘要搜索、源开关联动；条目数 >120 时 SSR 先直出前 24 条，水合后切虚拟滚动。
+- **分组页**：完整列表支持「热度优先 / 最新优先」排序（无任何 `heatScore` 时热度项禁用）、全部/未读筛选、标题/摘要搜索、信息源筛选联动；条目数 >120 时 SSR 先直出前 24 条，水合后切虚拟滚动。
 - **全站页脚**：信息条（源数量、抓取时间、每 2 小时自动更新、热度口径、偏好仅存本地）+ 可展开的「数据口径」（热度、去重、过滤、归档），**不包含任何外链**。
-- **移动端**：顶部分组导航为横向滚动条，加载/缩放时自动把当前所在项滚动到可视区中间；首页日报卡精简为 2 条要点；日报页历史与分组页/总览页的源开关收进折叠面板。
+- **移动端**：顶部分组导航为横向滚动条，加载/缩放时自动把当前所在项滚动到可视区中间；首页日报卡精简为 2 条要点；日报页历史与分组页/总览页的「信息源筛选」收进原生 `<details>` 折叠面板（标题统一为「信息源筛选（N 个源）」，内部不再嵌套第二层折叠）。
 - **主题与滚动**：默认深色，浅色主题对比度已调优（`src/styles/global.css` 中浅色 `--muted-foreground` / `--primary` / `--heat` 等 token 加深，保证正文/徽章可读）；主题切换持久化到 `localStorage`（`aidaily:theme`）并在首屏前由内联脚本恢复，避免闪烁。侧栏与右栏使用细滚动条（`.scroll-side`），侧栏底部有渐隐遮罩提示还有内容可滚动。
 - **偏好存储**：主题、隐藏源、已读状态仅保存在当前浏览器 `localStorage`（`aidaily:*`），隐私模式下退回内存兜底。
 
@@ -381,8 +413,8 @@ npm run diagnose:strict   # 有 WARN 时退出码 1
 - **JSON API 非正式契约**：Hacker News（Algolia）、HelloGitHub、HF Daily Papers、alphaXiv、AIHOT 等接口字段变化时需更新对应 adapter。
 - **公共 RSSHub 403**：`rsshub.app` 对 Actions IP 常返回 403，依赖 RSSHub 的源需自建实例并配置 `RSSHUB_BASE_URL`。
 - **原始热度不可跨源比较**：只用于 `heatScore` 源内排名与 `heatLabel` 展示；累计型指标（`heatMode: cumulative`，如 HelloGitHub 累计点击、Semantic Scholar 被引）只展示原始文案，不参与 `heatScore`、跨源榜与每日要点排序。
-- **本地偏好不跨设备**：主题、隐藏源、已读状态仅存于当前浏览器 `localStorage`；源开关只联动 React 实时列表，静态卡片与日报不受影响。
-- **静态快照不随源开关变化**：分组卡片、首页日报卡与日报页在构建期生成，不会因本地隐藏源而改变；日报页条目时间/来源回填依赖构建期的 `data/latest.json`。
+- **本地偏好不跨设备**：主题、隐藏源、已读状态、信息源筛选展开状态仅存于当前浏览器 `localStorage`；信息源筛选只联动 React 实时列表，静态卡片与日报不受影响。
+- **静态快照不随信息源筛选变化**：分组卡片、首页日报卡与日报页在构建期生成，不会因本地隐藏源而改变；日报页条目时间/来源回填依赖构建期的 `data/latest.json`。
 - **数据新鲜度取决于定时任务**：仓库 Actions 的 schedule 可能有延迟；需要立即更新时手动触发 `fetch` workflow。静态站抓取时间写死在构建产物里，浏览器侧超过 6 小时会看到「数据可能过期」提示（`FreshnessNotice`）。
 - **未启用的源**：`sources.yaml` 中 `enabled: false` 的 3 个源（`newsminimalist`、`semantic-scholar`、`the-batch`）未接入抓取，开启前需确认端点/密钥可用（见上文清单与 `sources.yaml` 注释）。
 

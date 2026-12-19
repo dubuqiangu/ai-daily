@@ -6,13 +6,13 @@ import { SourcePanel } from "@/components/feed/SourcePanel";
 
 interface Props {
   active?: string;
-  /** 日报页不渲染 SourcePanel（源开关只和当日榜单联动） */
+  /** 日报页不渲染 SourcePanel（信息源筛选只和当日榜单联动） */
   showSources?: boolean;
 }
 
 const { active = "overview", showSources = true } = Astro.props;
 
-/** 源开关的作用范围随页面变化，避免「隐藏了但卡片没变」的误解 */
+/** 信息源筛选的作用范围随页面变化，避免「隐藏了但卡片没变」的误解 */
 const sourceScopeHint =
   active === "overview"
     ? "隐藏后立即过滤「全站精选」榜单；分组卡片与每日摘要为静态快照。"

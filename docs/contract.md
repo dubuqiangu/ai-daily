@@ -93,11 +93,12 @@
 
 ## AI 摘要（可选）
 
-- 环境变量：`ENABLE_AI_SUMMARY`（`1` 或 `true` 均可）+ `LLM_BASE_URL` / `LLM_API_KEY` / `LLM_MODEL`（OpenAI 兼容）。
+- 环境变量：`ENABLE_AI_SUMMARY`（`1` 或 `true` 均可）+ `LLM_BASE_URL` / `LLM_API_KEY`（或 `FURRYVG_NIM_API_KEY` 回退）/ `LLM_MODEL`（OpenAI 兼容）。
   本地支持从项目根 `.env` 读取（不引入新依赖，自己写小解析器）。
+  当前实测配置为 `furryvg-nim`：`https://ai.furry.vg/v1` + `z-ai/glm-5.3-flash`（reasoning 模型，调用需为 `reasoning_content` 预留 `max_tokens` 余量）。
 - 行为：
   1. **逐条摘要**：对每组按排序取前 `topPerGroup` 条中 `summary` 为空的条目，一次调用返回 JSON 数组 `[{"index":1,"summary":"..."}]`；
-     校验条数与长度（≤60 字）后回填 `item.summary`、`item.summarySource="ai"`；已有原文摘要的条目不覆盖。
+     校验条数与长度（≤60 字）后回填 `item.summary`、`item.summarySource="ai"`；已有原文摘要的条目不覆盖，且已是 `summarySource="ai"` 的条目在后续运行中保持 `ai`（不会被改标为 `feed`）。
   2. **今日概要**：一次调用生成 80-200 字全局概要，写入 md 的 `## 今日概要` 节。
   3. 回填后的 items **写回 data/latest.json 与当天归档**，前端列表即可显示 AI 摘要。
   4. Prompt 必须包含：仅依据给定标题（与来源）撰写，不得补充未出现的事实，不确定则中性表述。

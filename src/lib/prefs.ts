@@ -1,6 +1,6 @@
 /**
  * 轻量偏好存储：localStorage + window 事件做跨岛同步。
- * 键约定：aidaily:*（主题 / 隐藏源 / 已读条目）
+ * 键约定：aidaily:*（主题 / 隐藏源 / 已读条目 / 信息源筛选面板展开状态）
  *
  * React 侧统一走 useSyncExternalStore（见 useHiddenSources / useReadItems / useTheme）：
  * server snapshot 返回稳定的空集合 / "dark"，SSR 安全，不会在 useState 初始化器里碰 localStorage。
@@ -146,6 +146,33 @@ export function setSourceHidden(sourceId: string, hidden: boolean) {
 export function showAllSources() {
   if (getHiddenSources().size === 0) return;
   writeSet(HIDDEN_KEY, new Set());
+}
+
+/* ---------- 信息源筛选面板的展开状态（本机记忆，默认收起） ---------- */
+
+const SOURCE_PANEL_OPEN_KEY = "aidaily:source-panel-open";
+
+/**
+ * 默认收起：源列表较长，收起后侧栏更干净、首屏更聚焦；
+ * 用户手动展开后记住选择，换页 / 下次打开保持展开。
+ */
+function getSourcePanelOpen(): boolean {
+  return readRaw(SOURCE_PANEL_OPEN_KEY) === "1";
+}
+
+/** 服务端 / 首屏水合统一按默认收起渲染，水合后再校正为本机记忆值 */
+function getSourcePanelOpenServerSnapshot(): boolean {
+  return false;
+}
+
+export function useSourcePanelOpen(): readonly [boolean, (open: boolean) => void] {
+  const open = useSyncExternalStore(subscribePrefs, getSourcePanelOpen, getSourcePanelOpenServerSnapshot);
+  const setOpen = (next: boolean) => {
+    if (getSourcePanelOpen() === next) return;
+    writeRaw(SOURCE_PANEL_OPEN_KEY, next ? "1" : "0");
+    emit();
+  };
+  return [open, setOpen] as const;
 }
 
 /* ---------- 已读（点开过的条目做淡化，营造「未读感」） ---------- */

@@ -8,7 +8,7 @@ import SnapshotStats from "@/components/overview/SnapshotStats.astro";
 import FailedSources from "@/components/overview/FailedSources.astro";
 import DailyDigestCard from "@/components/overview/DailyDigestCard.astro";
 import { HeatChart } from "@/components/charts/HeatChart";
-import { SourcePanel } from "@/components/feed/SourcePanel";
+import { SourcePanel, SOURCE_PANEL_TITLE } from "@/components/feed/SourcePanel";
 import { TopBoard } from "@/components/feed/TopBoard";
 import SourceCredibility from "@/components/overview/SourceCredibility.astro";
 import { feed, topBoardItems } from "@/lib/data";
@@ -40,7 +40,7 @@ import { feed, topBoardItems } from "@/lib/data";
         <GroupCards />
       </section>
 
-      {/* 移动端 / 中小屏：口径说明、图表与源开关收进可折叠区（lg 起源开关在左侧栏；xl 起图表与口径在右侧栏） */}
+      {/* 移动端 / 中小屏：口径说明、图表与信息源筛选收进可折叠区（lg 起信息源筛选在左侧栏；xl 起图表与口径在右侧栏） */}
       <div class="space-y-3 xl:hidden">
         <details class="group rounded-xl border bg-card/60">
           <summary class="flex cursor-pointer list-none items-center justify-between gap-2 px-4 py-3 text-sm font-medium select-none">
@@ -67,7 +67,7 @@ import { feed, topBoardItems } from "@/lib/data";
 
         <details class="group rounded-xl border bg-card/60 lg:hidden">
           <summary class="flex cursor-pointer list-none items-center justify-between gap-2 px-4 py-3 text-sm font-medium select-none">
-            <span>源开关（{feed.sources.length} 个源）</span>
+            <span>{SOURCE_PANEL_TITLE}（{feed.sources.length} 个源）</span>
             <svg
               viewBox="0 0 24 24"
               fill="none"
@@ -85,6 +85,7 @@ import { feed, topBoardItems } from "@/lib/data";
             <SourcePanel
               client:load
               sources={feed.sources}
+              collapsible={false}
               scopeHint="隐藏后立即过滤「全站精选」榜单；分组卡片与每日摘要为静态快照。"
             />
           </div>

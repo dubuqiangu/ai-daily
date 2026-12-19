@@ -25,7 +25,7 @@ interface FeedListProps {
   virtualized?: boolean;
 }
 
-/** 组内完整列表：排序 / 未读筛选 / 搜索 / 源开关联动，虚拟滚动支撑大数据量 */
+/** 组内完整列表：排序 / 未读筛选 / 搜索 / 信息源筛选联动，虚拟滚动支撑大数据量 */
 export function FeedList({ items, sources, nowIso, virtualized = true }: FeedListProps) {
   const hasHeat = useMemo(() => hasHeatScores(items), [items]);
   const [sortMode, setSortMode] = useState<SortMode>(() => (hasHeat ? "heat" : "latest"));

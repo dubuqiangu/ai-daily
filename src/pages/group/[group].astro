@@ -2,7 +2,7 @@
 import Layout from "@/components/layout/Layout.astro";
 import Header from "@/components/layout/Header.astro";
 import Sidebar from "@/components/layout/Sidebar.astro";
-import { SourcePanel } from "@/components/feed/SourcePanel";
+import { SourcePanel, SOURCE_PANEL_TITLE } from "@/components/feed/SourcePanel";
 import { FeedList } from "@/components/feed/FeedList";
 import { GROUPS, feed, itemsInGroup, sourcesInGroup, groupCount } from "@/lib/data";
 import { formatFull } from "@/lib/format";
@@ -35,10 +35,10 @@ const sources = sourcesInGroup(meta.id);
         </p>
       </header>
 
-      {/* 移动端：源开关折叠面板（只列当前组的源） */}
+      {/* 移动端：信息源筛选折叠面板（只列当前组的源） */}
       <details class="group mb-4 rounded-xl border bg-card/60 lg:hidden">
         <summary class="flex cursor-pointer list-none items-center justify-between gap-2 px-3 py-2.5 text-sm font-medium select-none">
-          <span>源与筛选（{sources.length} 个源）</span>
+          <span>{SOURCE_PANEL_TITLE}（{sources.length} 个源）</span>
           <svg
             viewBox="0 0 24 24"
             fill="none"
@@ -53,7 +53,7 @@ const sources = sourcesInGroup(meta.id);
           </svg>
         </summary>
         <div class="border-t px-3 py-3">
-          <SourcePanel client:load sources={sources} />
+          <SourcePanel client:load sources={sources} collapsible={false} scopeHint="隐藏后立即过滤本组列表。" />
         </div>
       </details>
 

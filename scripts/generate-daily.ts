@@ -144,6 +144,8 @@ async function applyAiSummaries(
     }
   };
   const markFeedSummary = (item: FeedItem) => {
+    // 已由 AI 生成且保留在条目上的摘要，不能在下一次运行被改标为 feed
+    if (item.summarySource === "ai" && item.summary?.trim()) return;
     if (item.summarySource !== "feed") {
       item.summarySource = "feed";
       dataChanged = true;

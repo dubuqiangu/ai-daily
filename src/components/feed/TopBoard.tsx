@@ -27,7 +27,7 @@ interface TopBoardProps {
 }
 
 /**
- * 跨源热度总榜：组筛选 + 源开关联动 + 源内名次分热度条。
+ * 跨源热度总榜：组筛选 + 信息源筛选联动 + 源内名次分热度条。
  * 排序严格按契约 v2：heatScore 降序 → publishedAt 降序 → id；
  * 条宽只取 heatScore（0-100，null → 0），不再跨源比较原始 heat。
  */
