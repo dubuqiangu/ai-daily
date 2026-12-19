@@ -20,7 +20,7 @@ const sources = sourcesInGroup(meta.id);
 <Layout title={`${meta.label} · AI 日报`} description={meta.description}>
   <Header active={meta.id} />
 
-  <div class="relative z-10 mx-auto max-w-7xl gap-8 px-4 lg:grid lg:grid-cols-[224px_minmax(0,1fr)]">
+  <div class="relative z-10 mx-auto w-full max-w-7xl gap-8 px-4 lg:grid lg:grid-cols-[224px_minmax(0,1fr)]">
     <Sidebar active={meta.id} />
 
     <main class="min-w-0 py-6 lg:py-8">
@@ -37,7 +37,7 @@ const sources = sourcesInGroup(meta.id);
 
       {/* 移动端：信息源筛选折叠面板（只列当前组的源） */}
       <details class="group mb-4 rounded-xl border bg-card/60 lg:hidden">
-        <summary class="flex cursor-pointer list-none items-center justify-between gap-2 px-3 py-2.5 text-sm font-medium select-none">
+        <summary class="flex cursor-pointer list-none items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-sm font-medium select-none transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50">
           <span>{SOURCE_PANEL_TITLE}（{sources.length} 个源）</span>
           <svg
             viewBox="0 0 24 24"

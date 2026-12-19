@@ -1,31 +1,60 @@
 ---
-import { GROUPS, feed } from "@/lib/data";
+import { GROUPS, feed, sourceSite } from "@/lib/data";
 
-/** 抓取失败的源列表：显示中文分组名、沿用状态与错误原因（悬停可见） */
+/** 抓取失败的来源列表：来源名可点官网，显示中文分组名、沿用状态与错误原因（悬停可见） */
 const failedSources = feed.sources.filter((source) => !source.ok);
 const groupLabel = (groupId: string) => GROUPS.find((group) => group.id === groupId)?.label ?? groupId;
 ---
 
 {
   failedSources.length > 0 && (
-    <section aria-label="源健康提示" class="rounded-xl border border-dashed p-3">
-      <h2 class="mb-2 text-xs font-semibold tracking-widest text-amber-500/90 uppercase">本轮抓取失败</h2>
+    <section aria-label="抓取失败来源" class="rounded-xl border border-dashed p-3">
+      <h2 class="mb-2 text-xs font-semibold tracking-widest text-amber-500/90 uppercase">这些来源这次没抓到新内容</h2>
       <ul class="space-y-1 text-xs text-muted-foreground">
-        {failedSources.map((source) => (
-          <li
-            class="flex items-center gap-2"
-            title={source.error ? `${source.label}：${source.error}` : `${source.label} 本轮抓取失败`}
-          >
-            <span aria-hidden class="size-1.5 shrink-0 rounded-full bg-border" />
-            <span class:list={["truncate", !source.stale && "line-through decoration-border"]}>{source.label}</span>
-            {source.stale && (
-              <span class="shrink-0 rounded bg-amber-500/15 px-1 py-px text-[10px] leading-4 text-amber-500">沿用上轮</span>
-            )}
-            <span class="num ml-auto shrink-0 opacity-70">{groupLabel(source.group)}</span>
-          </li>
-        ))}
+        {failedSources.map((source) => {
+          const site = sourceSite(source.id);
+          return (
+            <li
+              class="flex items-center gap-2"
+              title={source.error ? `${source.label}：${source.error}` : `${source.label} 这次没抓到新内容`}
+            >
+              <span aria-hidden class="size-1.5 shrink-0 rounded-full bg-border" />
+              {site ? (
+                <a
+                  href={site}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="min-w-0 truncate rounded-sm outline-none transition-colors hover:text-foreground hover:underline underline-offset-2 focus-visible:ring-2 focus-visible:ring-ring/50"
+                  title={`打开 ${source.label} 官网（新窗口）`}
+                >
+                  <span class:list={["truncate", !source.stale && "line-through decoration-border"]}>{source.label}</span>
+                  <span aria-hidden class="ms-0.5 text-[10px] opacity-60">↗</span>
+                </a>
+              ) : (
+                <span class:list={["min-w-0 truncate", !source.stale && "line-through decoration-border"]}>
+                  {source.label}
+                </span>
+              )}
+              {source.stale && (
+                <span class="shrink-0 rounded bg-amber-500/15 px-1 py-px text-[10px] leading-4 text-amber-500">沿用上次</span>
+              )}
+              <span class="num ml-auto shrink-0 opacity-70">{groupLabel(source.group)}</span>
+            </li>
+          );
+        })}
       </ul>
-      <p class="mt-2 text-[11px] text-muted-foreground/80">这些源本轮没有抓到新内容，可在「信息源筛选」里查看详情。</p>
+      <p class="mt-2 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[11px] text-muted-foreground/80">
+        <span>这些来源这次没有抓到新内容，详情见「信息源筛选」：</span>
+        <button
+          type="button"
+          data-open-source-panel
+          title="打开并定位到信息源筛选面板"
+          class="inline-flex items-center gap-0.5 rounded-sm font-medium text-heat underline underline-offset-2 outline-none transition-colors hover:text-heat/80 focus-visible:ring-2 focus-visible:ring-ring/50"
+        >
+          打开信息源筛选
+          <span aria-hidden>→</span>
+        </button>
+      </p>
     </section>
   )
 }

@@ -13,6 +13,8 @@ export interface DailyHighlight {
   url: string;
   summary: string | null;
   source: string | null;
+  /** 回填到 feed 后的 sourceId（用于跳官网）；未匹配时为 null */
+  sourceId: string | null;
 }
 
 export interface DailyDigest {
@@ -41,6 +43,7 @@ export async function latestDailyDigest(): Promise<DailyDigest | null> {
       url: highlight.url,
       summary: highlight.summary,
       source: highlight.sourceName,
+      sourceId: highlight.sourceId,
     })),
   };
 }

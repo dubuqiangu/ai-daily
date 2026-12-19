@@ -84,6 +84,30 @@ function extractText(node) {
   return node.children.map(extractText).join('');
 }
 
+/**
+ * 日报 Markdown 里的站外链接统一加 target="_blank" + rel="noopener noreferrer"，
+ * 由白名单过滤之后再执行，避免被 rehype-sanitize 剥掉属性。
+ */
+function rehypeDailyExternalLinks() {
+  const visit = (node) => {
+    if (!node || typeof node !== 'object') return;
+    if (node.type === 'element' && node.tagName === 'a') {
+      const href = typeof node.properties?.href === 'string' ? node.properties.href.trim() : '';
+      if (/^https?:\/\//i.test(href)) {
+        node.properties = {
+          ...(node.properties ?? {}),
+          target: '_blank',
+          rel: ['noopener', 'noreferrer'],
+        };
+      }
+    }
+    if (Array.isArray(node.children)) {
+      for (const child of node.children) visit(child);
+    }
+  };
+  return (tree) => visit(tree);
+}
+
 // 静态站点：构建时读取 data/latest.json，无服务端、无数据库
 // 部署到 GitHub Pages 子路径时通过 SITE_URL / BASE_PATH 环境变量注入
 export default defineConfig({
@@ -92,7 +116,7 @@ export default defineConfig({
   trailingSlash: 'ignore',
   integrations: [react()],
   markdown: {
-    rehypePlugins: [[rehypeSanitize, dailySanitizeSchema], rehypeDailyOverview],
+    rehypePlugins: [[rehypeSanitize, dailySanitizeSchema], rehypeDailyExternalLinks, rehypeDailyOverview],
   },
   vite: {
     plugins: [tailwindcss()],

@@ -45,28 +45,28 @@ const generatedAtText = formatFull(feed.generatedAt);
         <span aria-hidden class="hidden opacity-40 sm:inline">·</span>
         <span class="num">抓取于 {generatedAtText}（UTC+8）</span>
         <span aria-hidden class="hidden opacity-40 sm:inline">·</span>
-        <span>GitHub Actions 每 2 小时自动更新</span>
+        <span>GitHub Actions 每 2 小时自动更新，也可点右上角「刷新」检查新内容</span>
         <span aria-hidden class="hidden opacity-40 sm:inline">·</span>
-        <span>热度口径：源内名次分</span>
+        <span>排名说明：每个来源内先按热度计分，再合并排序</span>
         <span aria-hidden class="hidden opacity-40 sm:inline">·</span>
         <span>偏好仅保存在本地浏览器</span>
       </div>
       <details class="group mx-auto max-w-7xl px-4 pb-4 text-[11px] leading-relaxed text-muted-foreground">
         <summary
-          class="inline-flex cursor-pointer list-none items-center gap-1 select-none transition-colors hover:text-foreground"
+          class="inline-flex cursor-pointer list-none items-center gap-1 rounded-sm select-none transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
         >
-          数据口径
+          数据说明
           <span aria-hidden class="transition-transform group-open:rotate-90">›</span>
         </summary>
         <div class="mt-1.5 grid max-w-3xl gap-1.5 sm:grid-cols-2 sm:gap-x-6">
           <p>
-            <span class="font-medium text-foreground/85">热度：</span>榜单用源内名次分（各源第 1 名同为 100、第 2 名 90…），不跨源比较原始热度；原始指标以徽章展示，累计型指标不参与名次分。
+            <span class="font-medium text-foreground/85">热度与排名：</span>每个来源内先按热度排名计分（第 1 名 100 分、第 2 名 90 分…），再合并排序，不跨来源比较原始热度；右上徽章展示各来源自己的原始数字，累计型数字（如总点击、被引次数）不参与计分。
           </p>
           <p>
-            <span class="font-medium text-foreground/85">去重：</span>同一链接被多个源收录时合并为一条，来源处标「+N 源」。
+            <span class="font-medium text-foreground/85">去重：</span>同一链接被多个来源收录时合并为一条，来源处标「+N 源」。
           </p>
           <p>
-            <span class="font-medium text-foreground/85">过滤：</span>每个源有条目上限，部分源会过滤与 AI / 开源无关的内容；抓取失败的源沿用上一轮内容并标注「沿用」。
+            <span class="font-medium text-foreground/85">过滤：</span>每个来源有条目上限，部分来源会过滤与 AI / 开源无关的内容；抓取失败的来源沿用上一次的内容并标注「沿用」。
           </p>
           <p>
             <span class="font-medium text-foreground/85">归档：</span>每日摘要写入 docs/daily/，可在「每日摘要」按日期回看；所有偏好只存在本机浏览器。
@@ -74,5 +74,18 @@ const generatedAtText = formatFull(feed.generatedAt);
         </div>
       </details>
     </footer>
+
+    <script is:inline>
+      // 「抓取失败」提示里的按钮：转发成全站事件，由当前可见的 SourcePanel 打开并定位
+      (function () {
+        document.addEventListener("click", function (event) {
+          var target = event.target;
+          if (!target || !target.closest) return;
+          var trigger = target.closest("[data-open-source-panel]");
+          if (!trigger) return;
+          window.dispatchEvent(new CustomEvent("aidaily:open-source-panel"));
+        });
+      })();
+    </script>
   </body>
 </html>

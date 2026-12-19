@@ -14,6 +14,8 @@ const READ_KEY = "aidaily:read-items";
 const READ_LIMIT = 2000;
 
 const PREFS_EVENT = "aidaily:prefs-changed";
+/** 请求打开信息源筛选面板（桌面侧栏 / 移动端折叠区）：由 SourcePanel 监听，供失败源提示等位置跳转 */
+export const OPEN_SOURCE_PANEL_EVENT = "aidaily:open-source-panel";
 export type ThemeName = "dark" | "light";
 
 /** server snapshot 必须是稳定引用，否则 React 会认为状态一直变化 */

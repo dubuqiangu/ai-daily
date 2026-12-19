@@ -27,9 +27,9 @@ interface TopBoardProps {
 }
 
 /**
- * 跨源热度总榜：组筛选 + 信息源筛选联动 + 源内名次分热度条。
+ * 全站热门总榜：组筛选 + 信息源筛选联动 + 按各来源内热度排名计分的热度条。
  * 排序严格按契约 v2：heatScore 降序 → publishedAt 降序 → id；
- * 条宽只取 heatScore（0-100，null → 0），不再跨源比较原始 heat。
+ * 条宽只取 heatScore（0-100，null → 0），不跨来源比较原始 heat。
  */
 export function TopBoard({ items, sources, nowIso }: TopBoardProps) {
   const [activeGroup, setActiveGroup] = useState<"all" | GroupId>("all");
@@ -54,13 +54,13 @@ export function TopBoard({ items, sources, nowIso }: TopBoardProps) {
   const ranked = useMemo(() => [...scoped].sort(byRankDesc).slice(0, BOARD_SIZE), [scoped]);
 
   return (
-    <section aria-label="全站精选榜">
+    <section aria-label="全站热门榜">
       <div className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-2">
         <h2 className="inline-flex flex-wrap items-center gap-1.5 text-sm font-semibold tracking-wide">
           <Flame className="size-4 text-heat" />
-          全站精选 Top {BOARD_SIZE}
+          全站热门 Top {BOARD_SIZE}
           <Badge variant="heat" className="font-normal">
-            按源内名次分
+            按热度
           </Badge>
           {!scopeHasHeat && (
             <Badge variant="secondary" className="font-normal">
@@ -68,7 +68,7 @@ export function TopBoard({ items, sources, nowIso }: TopBoardProps) {
             </Badge>
           )}
         </h2>
-        <nav className="ml-auto flex flex-wrap gap-1" aria-label="按组筛选榜单">
+        <nav className="ml-auto flex flex-wrap gap-1" aria-label="按分组筛选榜单">
           {GROUP_CHIPS.map((chip) => (
             <button
               key={chip.id}
@@ -76,7 +76,7 @@ export function TopBoard({ items, sources, nowIso }: TopBoardProps) {
               aria-pressed={activeGroup === chip.id}
               onClick={() => setActiveGroup(chip.id)}
               className={cn(
-                "rounded-full px-3 py-1.5 text-xs transition-colors",
+                "rounded-full px-3 py-1.5 text-xs outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/50",
                 activeGroup === chip.id
                   ? "bg-primary font-medium text-primary-foreground"
                   : "text-muted-foreground hover:bg-muted hover:text-foreground",
@@ -88,12 +88,12 @@ export function TopBoard({ items, sources, nowIso }: TopBoardProps) {
         </nav>
       </div>
 
-      {/* 热度口径：始终可见的一行说明，避免误读为「跨源直接比原始热度」 */}
+      {/* 热度说明：始终可见的一行，避免误读为「跨来源直接比原始热度」 */}
       <p className="mb-3 flex items-start gap-1.5 text-[11px] leading-relaxed text-muted-foreground">
         <Info className="mt-0.5 size-3 shrink-0" aria-hidden />
         <span>
-          热度条 = 源内名次分（各源第 1 名同为 100、第 2 名 90…）；右侧徽章是各源原始指标（stars / points /
-          点击…），量纲不同不可跨源比较；累计型指标（累计点击 / 被引）不参与名次分。
+          每条内容先在自己来源内按热度排名计分（第 1 名 100 分、第 2 名 90 分…），再按分数从高到低排；右侧徽章是各来源自己的原始热度（stars / points /
+          点击等），不同来源的数字不能直接比较；累计型数字（如总点击、被引次数）不参与计分。
         </span>
       </p>
 
@@ -101,12 +101,12 @@ export function TopBoard({ items, sources, nowIso }: TopBoardProps) {
         <div className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">
           <p className="inline-flex items-center gap-2">
             <EyeOff className="size-4" />
-            该范围下暂无条目，可能全部被隐藏了
+            {hidden.size > 0 ? "这个范围下没有内容，可能是来源被隐藏了" : "这个分组暂时没有内容"}
           </p>
           {hidden.size > 0 && (
             <div>
               <Button variant="outline" size="sm" className="mt-3" onClick={() => showAllSources()}>
-                恢复全部源
+                恢复全部
               </Button>
             </div>
           )}
@@ -123,6 +123,7 @@ export function TopBoard({ items, sources, nowIso }: TopBoardProps) {
                     item={item}
                     sourceLabel={source?.label ?? item.sourceId}
                     sourceColor={sourceColor(item.sourceId)}
+                    sourceSite={source?.site}
                     rank={index + 1}
                     read={read.has(item.id)}
                     onOpen={markItemRead}

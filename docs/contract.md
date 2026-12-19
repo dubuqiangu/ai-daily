@@ -105,8 +105,29 @@
   4. Prompt 必须包含：仅依据给定标题（与来源）撰写，不得补充未出现的事实，不确定则中性表述。
   5. 任何失败/超时/解析失败：跳过 AI 部分并保留原文摘要与纯聚合 md，绝不中断流程。
 
+## 构建产物 meta.json（刷新检查）
+
+由 `src/pages/meta.json.ts` 在构建期生成（静态端点 `/meta.json`，子路径部署时客户端经 `withBase("/meta.json")` 访问），只含元信息，不含凭据或完整数据：
+
+```jsonc
+{
+  "generatedAt": "2026-12-19T17:20:07.042Z", // 与 data/latest.json 的 generatedAt 相同
+  "itemCount": 466,
+  "sourceCount": 27
+}
+```
+
+前端刷新规则（`src/lib/refresh.ts` + `RefreshButton.tsx` + `FreshnessNotice.tsx`）：
+
+- 客户端带 `cache: "no-store"` 与时间戳查询参数请求 `meta.json`，与当前页面内嵌的 `generatedAt` 比较：
+  - 相同 → 提示「已是最新数据」；
+  - 远端更晚 → 带 `?r=时间戳` 重新加载当前页（localStorage 偏好保留）；
+  - 请求失败 / 非 2xx → 明确报错并可重试，不静默。
+- 纯静态站不提供「服务端重新抓取」；真正更新数据仍由 `fetch.yml`（定时 + `workflow_dispatch`）完成，本地用 `npm run refresh`。
+- 页面重新可见且距上次检查超过 5 分钟时静默检查，有新版本只显示非侵入提示，不强制自动刷新。
+
 ## 分工边界
 
 - `scripts/`、`.github/workflows/`、`sources.yaml`、`data/`、`docs/daily/`、`tests/`、`README.md` → 数据 lane（fixer）
-- `src/`、`astro.config.mjs`、`src/styles/` → 前端 lane（designer）
+- `src/`、`astro.config.mjs`、`src/styles/` → 前端 lane（designer）；其中 `src/pages/meta.json.ts` 的字段与 `data/latest.json` 的 `generatedAt` 必须一致
 - 根目录共享文件（package.json / .gitignore / docs/contract.md / LICENSE / .env.example）由 orchestrator 维护

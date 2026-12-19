@@ -3,7 +3,7 @@ import { GROUPS, itemsInGroup, sortByRank, hasHeatData, sourceColor } from "@/li
 import { heatText } from "@/lib/format";
 import { withBase } from "@/lib/url";
 
-/** 阶梯式下钻的组入口卡：编号 + 顶部预览 + 前往详情；无热度组按最新预览并标注 */
+/** 按分组的入口卡：编号 + 前 3 条预览 + 前往该分组；无热度数据的组按最新预览并标注 */
 ---
 
 <div class="grid gap-4 sm:grid-cols-2">
@@ -17,7 +17,7 @@ import { withBase } from "@/lib/url";
       return (
         <a
           href={withBase(`/group/${group.id}/`)}
-          class="group relative overflow-hidden rounded-xl border bg-card/60 p-4 transition-colors hover:border-primary/40 hover:bg-card"
+          class="group relative overflow-hidden rounded-xl border bg-card/60 p-4 outline-none transition-colors hover:border-primary/40 hover:bg-card focus-visible:ring-2 focus-visible:ring-ring/50"
         >
           <span
             aria-hidden
@@ -51,11 +51,11 @@ import { withBase } from "@/lib/url";
                 )}
               </li>
             ))}
-            {items.length === 0 && <li class="text-xs text-muted-foreground">本轮暂无条目</li>}
+            {items.length === 0 && <li class="text-xs text-muted-foreground">这次暂无条目</li>}
           </ol>
 
-          <span class="mt-3 inline-flex items-center gap-1 text-xs font-medium text-heat opacity-0 transition-opacity group-hover:opacity-100">
-            查看全部
+          <span class="mt-3 inline-flex items-center gap-1 text-xs font-medium text-heat transition-transform group-hover:translate-x-0.5">
+            查看全部 {total} 条
             <span aria-hidden>→</span>
           </span>
         </a>

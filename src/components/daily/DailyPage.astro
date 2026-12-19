@@ -51,7 +51,7 @@ const groupStats: GroupStat[] = (doc?.sections ?? [])
       label: meta?.label ?? section.heading,
       count: section.totalCount ?? section.entries.length,
       accent: meta?.accent ?? "var(--muted-foreground)",
-      href: section.groupHref,
+      href: section.groupHref ?? (section.groupId ? `/group/${section.groupId}/` : null),
     };
   });
 
@@ -63,7 +63,7 @@ const showOverview = Boolean(doc && doc.overview && !doc.unknown);
   <Header active="daily" />
 
   <div
-    class="relative z-10 mx-auto max-w-7xl gap-8 px-4 lg:grid lg:grid-cols-[224px_minmax(0,1fr)_260px]"
+    class="relative z-10 mx-auto w-full max-w-7xl gap-8 px-4 lg:grid lg:grid-cols-[224px_minmax(0,1fr)_260px]"
   >
     <Sidebar active="daily" showSources={false} />
 
@@ -73,13 +73,13 @@ const showOverview = Boolean(doc && doc.overview && !doc.unknown);
           <>
             <header class="space-y-3">
               <nav class="num flex items-center gap-1.5 text-xs text-muted-foreground" aria-label="面包屑">
-                <a href={withBase("/")} class="transition-colors hover:text-foreground">
+                <a href={withBase("/")} class="rounded-sm outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50">
                   总览
                 </a>
                 <span aria-hidden class="opacity-50">
                   /
                 </span>
-                <a href={withBase("/daily/")} class="transition-colors hover:text-foreground">
+                <a href={withBase("/daily/")} class="rounded-sm outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50">
                   每日摘要
                 </a>
                 <span aria-hidden class="opacity-50">
@@ -120,7 +120,7 @@ const showOverview = Boolean(doc && doc.overview && !doc.unknown);
                   {previousDate && (
                     <a
                       href={withBase(`/daily/${previousDate}/`)}
-                      class="num inline-flex h-8 items-center gap-1 rounded-md border bg-card/60 px-2.5 text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                      class="num inline-flex h-8 items-center gap-1 rounded-md border bg-card/60 px-2.5 text-xs text-muted-foreground outline-none transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
                     >
                       <span aria-hidden>←</span> 上一期
                     </a>
@@ -128,7 +128,7 @@ const showOverview = Boolean(doc && doc.overview && !doc.unknown);
                   {nextDate && (
                     <a
                       href={withBase(`/daily/${nextDate}/`)}
-                      class="num inline-flex h-8 items-center gap-1 rounded-md border bg-card/60 px-2.5 text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                      class="num inline-flex h-8 items-center gap-1 rounded-md border bg-card/60 px-2.5 text-xs text-muted-foreground outline-none transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
                     >
                       下一期 <span aria-hidden>→</span>
                     </a>
@@ -139,7 +139,7 @@ const showOverview = Boolean(doc && doc.overview && !doc.unknown);
 
             {activeHistoryDates.length > 1 && (
               <details class="group rounded-xl border bg-card/60 lg:hidden">
-                <summary class="flex cursor-pointer list-none items-center justify-between gap-2 px-3 py-2.5 text-sm font-medium select-none">
+                <summary class="flex cursor-pointer list-none items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-sm font-medium select-none transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50">
                   <span>
                     历史日报（
                     {historyDates.length < orderedDates.length
@@ -253,7 +253,7 @@ const showOverview = Boolean(doc && doc.overview && !doc.unknown);
                       {section.groupHref && (
                         <a
                           href={withBase(section.groupHref)}
-                          class="ml-auto inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-heat transition-colors hover:bg-heat/10"
+                          class="ml-auto inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-heat outline-none transition-colors hover:bg-heat/10 focus-visible:ring-2 focus-visible:ring-ring/50"
                         >
                           进入 {section.groupLabel ?? section.heading}
                           <span aria-hidden>→</span>
@@ -278,7 +278,7 @@ const showOverview = Boolean(doc && doc.overview && !doc.unknown);
                     {section.groupHref && totalCount > section.entries.length && (
                       <a
                         href={withBase(section.groupHref)}
-                        class="mt-2 inline-flex items-center gap-1 text-xs text-muted-foreground transition-colors hover:text-heat"
+                        class="mt-2 inline-flex items-center gap-1 rounded-sm text-xs text-muted-foreground outline-none transition-colors hover:text-heat focus-visible:ring-2 focus-visible:ring-ring/50"
                       >
                         本组共 {totalCount} 条，查看完整列表
                         <span aria-hidden>→</span>
@@ -317,9 +317,9 @@ const showOverview = Boolean(doc && doc.overview && !doc.unknown);
       <div class="scroll-side sticky top-20 max-h-[calc(100dvh-11rem)] space-y-6 overflow-y-auto pe-2 pb-4">
         {
           doc && (
-            <section aria-label="本期速览" class="space-y-3">
+            <section aria-label="本期概况" class="space-y-3">
               <h2 class="text-xs font-semibold tracking-widest text-muted-foreground uppercase">
-                本期速览
+                本期概况
               </h2>
               <div class="grid grid-cols-2 gap-3">
                 <div class="rounded-xl border bg-card/60 p-3">
@@ -328,7 +328,7 @@ const showOverview = Boolean(doc && doc.overview && !doc.unknown);
                 </div>
                 <div class="rounded-xl border bg-card/60 p-3">
                   <div class="num text-xl font-semibold">{doc.sourceCount ?? "—"}</div>
-                  <div class="text-xs text-muted-foreground">数据源</div>
+                  <div class="text-xs text-muted-foreground">来源数</div>
                 </div>
               </div>
               {doc.generatedText && (
@@ -338,14 +338,14 @@ const showOverview = Boolean(doc && doc.overview && !doc.unknown);
               )}
               {groupStats.length > 0 && (
                 <div class="rounded-xl border bg-card/60 p-2">
-                  <div class="px-1.5 pt-0.5 pb-1 text-[11px] text-muted-foreground">分组条数</div>
+                  <div class="px-1.5 pt-0.5 pb-1 text-[11px] text-muted-foreground">各分组条数（点击进入对应分组）</div>
                   <ul class="space-y-0.5">
                     {groupStats.map((stat) =>
                       stat.href ? (
                         <li>
                           <a
                             href={withBase(stat.href)}
-                            class="flex items-center gap-2 rounded-md px-1.5 py-1 text-xs transition-colors hover:bg-muted/60"
+                            class="flex items-center gap-2 rounded-md px-1.5 py-1 text-xs outline-none transition-colors hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring/50"
                           >
                             <span
                               aria-hidden
@@ -354,10 +354,14 @@ const showOverview = Boolean(doc && doc.overview && !doc.unknown);
                             />
                             <span class="min-w-0 flex-1 truncate text-muted-foreground">{stat.label}</span>
                             <span class="num shrink-0 text-foreground/80">{stat.count}</span>
+                            <span aria-hidden class="shrink-0 text-muted-foreground/50">→</span>
                           </a>
                         </li>
                       ) : (
-                        <li class="flex items-center gap-2 px-1.5 py-1 text-xs">
+                        <li
+                          class="flex items-center gap-2 px-1.5 py-1 text-xs opacity-70"
+                          title="该分组暂无单独页面"
+                        >
                           <span
                             aria-hidden
                             class="size-1.5 shrink-0 rounded-full"

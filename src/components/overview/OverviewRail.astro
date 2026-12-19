@@ -6,7 +6,7 @@ import FailedSources from "@/components/overview/FailedSources.astro";
 import SourceCredibility from "@/components/overview/SourceCredibility.astro";
 import UsageTips from "@/components/overview/UsageTips.astro";
 
-/** 右侧栏（xl 及以上）：数据快照 + 可信度与口径 + 怎么用 + 紧凑版源产出 Top 8 */
+/** 右侧栏（xl 及以上）：数据概况 + 来源说明 + 怎么用 + 各来源条目数前 8 */
 ---
 
 <div class="space-y-5">
@@ -14,5 +14,5 @@ import UsageTips from "@/components/overview/UsageTips.astro";
   <FailedSources />
   <SourceCredibility />
   <UsageTips />
-  <HeatChart client:visible sources={feed.sources} limit={8} title="源产出 · Top 8" />
+  <HeatChart client:visible sources={feed.sources} limit={8} title="各来源条目数 · 前 8" />
 </div>

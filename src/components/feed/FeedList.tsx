@@ -57,8 +57,8 @@ export function FeedList({ items, sources, nowIso, virtualized = true }: FeedLis
   }, [items, hidden, read, readFilter, query, sortMode, hasHeat]);
 
   const hiddenCount = useMemo(
-    () => new Set(items.filter((item) => hidden.has(item.sourceId)).map((item) => item.sourceId)).size,
-    [items, hidden],
+    () => sources.filter((source) => hidden.has(source.id)).length,
+    [sources, hidden],
   );
 
   const useVirtualList = virtualized && mounted && filtered.length > VIRTUALIZE_THRESHOLD;
@@ -73,7 +73,13 @@ export function FeedList({ items, sources, nowIso, virtualized = true }: FeedLis
         <Segmented
           ariaLabel="排序方式"
           options={[
-            { value: "heat", label: "热度优先", icon: ArrowDownWideNarrow, disabled: !hasHeat },
+            {
+              value: "heat",
+              label: "热度优先",
+              icon: ArrowDownWideNarrow,
+              disabled: !hasHeat,
+              disabledReason: "本组来源暂未提供热度数据，无法按热度排序",
+            },
             { value: "latest", label: "最新优先", icon: Timer, disabled: false },
           ]}
           value={sortMode}
@@ -100,18 +106,30 @@ export function FeedList({ items, sources, nowIso, virtualized = true }: FeedLis
         </label>
       </div>
 
+      {!hasHeat && (
+        <p className="text-[11px] leading-relaxed text-muted-foreground">
+          本组来源暂未提供热度数据，「热度优先」不可用，已按发布时间从新到旧排列。
+        </p>
+      )}
+
       {hiddenCount > 0 && (
         <div className="flex items-center gap-2 rounded-md border border-dashed px-3 py-1.5 text-xs text-muted-foreground">
-          已隐藏 {hiddenCount} 个源的内容
-          <Button variant="ghost" size="icon-sm" className="ml-auto" onClick={() => showAllSources()} aria-label="恢复全部源">
-            <RotateCcw className="size-3" />
+          已隐藏 {hiddenCount} 个来源的内容
+          <Button variant="ghost" size="sm" className="ml-auto h-6 gap-1 px-2 text-xs" onClick={() => showAllSources()}>
+            <RotateCcw className="size-3" aria-hidden />
+            恢复全部
           </Button>
         </div>
       )}
 
       {filtered.length === 0 ? (
         <div className="rounded-xl border border-dashed p-10 text-center text-sm text-muted-foreground">
-          没有符合条件的条目
+          <p>没有符合条件的条目</p>
+          <p className="mt-1 text-xs text-muted-foreground/80">
+            {hiddenCount > 0
+              ? "可以试试清空搜索、切换筛选，或点上方「恢复全部」显示被隐藏的来源"
+              : "可以试试清空搜索或切换筛选条件"}
+          </p>
         </div>
       ) : useVirtualList ? (
         <VirtualList items={filtered} sourceMap={sourceMap} read={read} nowIso={nowIso} />
@@ -146,6 +164,7 @@ function ListRow({
         item={item}
         sourceLabel={source?.label ?? item.sourceId}
         sourceColor={sourceColor(item.sourceId)}
+        sourceSite={source?.site}
         read={read.has(item.id)}
         onOpen={markItemRead}
         nowIso={nowIso}
@@ -200,6 +219,7 @@ function VirtualList({
                 item={item}
                 sourceLabel={source?.label ?? item.sourceId}
                 sourceColor={sourceColor(item.sourceId)}
+                sourceSite={source?.site}
                 read={read.has(item.id)}
                 onOpen={markItemRead}
                 nowIso={nowIso}
@@ -220,6 +240,8 @@ interface SegmentedOption {
   label: string;
   icon: React.ComponentType<{ className?: string }>;
   disabled?: boolean;
+  /** 禁用原因：悬停提示 + 无障碍说明 */
+  disabledReason?: string;
 }
 
 function Segmented({
@@ -275,11 +297,12 @@ function Segmented({
             role="radio"
             aria-checked={active}
             disabled={option.disabled}
+            title={option.disabled ? option.disabledReason : undefined}
             tabIndex={option.value === focusableValue ? 0 : -1}
             onClick={() => onChange(option.value)}
             onKeyDown={(event) => handleKeyDown(event, option.value)}
             className={cn(
-              "inline-flex h-7 items-center gap-1.5 rounded px-2.5 text-xs transition-colors disabled:cursor-not-allowed disabled:opacity-40",
+              "inline-flex h-7 items-center gap-1.5 rounded px-2.5 text-xs outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-40",
               active ? "bg-muted font-medium text-foreground" : "text-muted-foreground hover:text-foreground",
             )}
           >

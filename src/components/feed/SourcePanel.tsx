@@ -1,8 +1,14 @@
-import { useId } from "react";
-import { ChevronDown, RotateCcw, TriangleAlert } from "lucide-react";
+import { useEffect, useId, useRef, useState } from "react";
+import { ArrowUpRight, ChevronDown, RotateCcw, TriangleAlert } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
-import { GROUPS, sourceColor } from "@/lib/data";
-import { setSourceHidden, showAllSources, useHiddenSources, useSourcePanelOpen } from "@/lib/prefs";
+import { GROUPS, sourceColor, sourceSite } from "@/lib/data";
+import {
+  OPEN_SOURCE_PANEL_EVENT,
+  setSourceHidden,
+  showAllSources,
+  useHiddenSources,
+  useSourcePanelOpen,
+} from "@/lib/prefs";
 import type { GroupId, SourceInfo } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -20,18 +26,18 @@ interface SourcePanelProps {
 /** 全站统一的面板名称：桌面侧栏、移动端 <details> 标题共用同一份文案 */
 export const SOURCE_PANEL_TITLE = "信息源筛选";
 
-const DEFAULT_SCOPE_HINT = "隐藏后立即过滤实时榜单与分组列表；分组卡片与每日摘要为静态快照。";
+const DEFAULT_SCOPE_HINT = "隐藏后立即过滤热门榜单与列表；分组卡片与每日摘要保持不变。";
 
-/** 某源的状态说明（悬停提示）：失败原因 / 沿用上轮 / 正常产出 */
+/** 某来源的状态说明（悬停提示）：失败原因 / 沿用上轮 / 正常抓到 */
 function sourceStatusTitle(source: SourceInfo): string {
   if (!source.ok) {
     const reason = source.error ? `：${source.error}` : "";
     return source.stale
-      ? `本轮抓取失败，沿用上一轮内容${reason}`
-      : `本轮抓取失败，没有该源内容${reason}`;
+      ? `这次没抓到新内容，沿用上一次的内容${reason}`
+      : `这次抓取失败，没有该来源的内容${reason}`;
   }
   if (typeof source.fetchedCount === "number") {
-    return `本轮抓到 ${source.fetchedCount} 条，保留 ${source.itemCount} 条`;
+    return `这次抓到 ${source.fetchedCount} 条，保留 ${source.itemCount} 条`;
   }
   return `${source.label} · 保留 ${source.itemCount} 条`;
 }
@@ -57,15 +63,52 @@ function RestoreAllButton({ className }: { className?: string }) {
  * 信息源筛选面板：按组分区、持久化隐藏、抓取失败 / 沿用上轮的源给出状态提示。
  * 桌面侧栏默认收起（标题 + 「N 个源 · 已隐藏 M」摘要 + 箭头），展开后显示作用范围与源列表；
  * 移动端放在 <details> 内（collapsible=false），由 <details> 承担折叠。
+ * 每个分组标题本身也是折叠按钮：可单独展开 / 收起，不影响其他分组与源开关状态。
  */
 export function SourcePanel({ sources, scopeHint = DEFAULT_SCOPE_HINT, collapsible = true }: SourcePanelProps) {
   const hidden = useHiddenSources();
   const panelId = useId();
   const [open, setOpen] = useSourcePanelOpen();
+  const [collapsedGroups, setCollapsedGroups] = useState<ReadonlySet<GroupId>>(new Set());
+  const rootRef = useRef<HTMLDivElement>(null);
+  const toggleRef = useRef<HTMLButtonElement>(null);
+
+  // 外部（如「抓取失败」提示里的按钮）请求打开并定位到本面板：只响应当前视口下可见的那个实例
+  useEffect(() => {
+    const handleOpenRequest = () => {
+      const root = rootRef.current;
+      if (!root) return;
+
+      if (!collapsible) {
+        const details = root.closest("details");
+        if (!details || details.getClientRects().length === 0) return;
+        details.open = true;
+        scrollIntoViewRespectingMotion(details);
+        details.querySelector("summary")?.focus({ preventScroll: true });
+        return;
+      }
+
+      if (root.getClientRects().length === 0) return;
+      setOpen(true);
+      scrollIntoViewRespectingMotion(root);
+      toggleRef.current?.focus({ preventScroll: true });
+    };
+    window.addEventListener(OPEN_SOURCE_PANEL_EVENT, handleOpenRequest);
+    return () => window.removeEventListener(OPEN_SOURCE_PANEL_EVENT, handleOpenRequest);
+  }, [collapsible, setOpen]);
 
   const hiddenInPanel = sources.filter((source) => hidden.has(source.id)).length;
   const summaryText =
     hiddenInPanel > 0 ? `${sources.length} 个源 · 已隐藏 ${hiddenInPanel}` : `${sources.length} 个源 · 全部显示`;
+
+  const toggleGroup = (groupId: GroupId) => {
+    setCollapsedGroups((previous) => {
+      const next = new Set(previous);
+      if (next.has(groupId)) next.delete(groupId);
+      else next.add(groupId);
+      return next;
+    });
+  };
 
   const byGroup = new Map<GroupId, SourceInfo[]>();
   for (const source of sources) {
@@ -75,20 +118,46 @@ export function SourcePanel({ sources, scopeHint = DEFAULT_SCOPE_HINT, collapsib
   }
 
   const sourceGroups = (
-    <div className="space-y-3">
+    <div className="space-y-2.5">
       {GROUPS.map((group) => {
         const groupSources = byGroup.get(group.id);
         if (!groupSources?.length) return null;
+        const groupCollapsed = collapsedGroups.has(group.id);
+        const listId = `${panelId}-group-${group.id}`;
         return (
           <div key={group.id}>
-            <div className="mb-1 flex items-center gap-1.5">
-              <span aria-hidden className="size-1.5 rounded-full" style={{ backgroundColor: group.accent }} />
-              <span className="text-xs font-medium text-muted-foreground">{group.label}</span>
-            </div>
-            <ul className="space-y-0.5">
+            <button
+              type="button"
+              aria-expanded={!groupCollapsed}
+              aria-controls={listId}
+              onClick={() => toggleGroup(group.id)}
+              className="group/group -mx-1 flex w-full items-center gap-1.5 rounded-md px-1 py-1 text-left outline-none transition-colors hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring/50"
+            >
+              <ChevronDown
+                aria-hidden
+                className={cn(
+                  "size-3 shrink-0 text-muted-foreground transition-transform duration-200",
+                  groupCollapsed && "-rotate-90",
+                )}
+              />
+              <span aria-hidden className="size-1.5 shrink-0 rounded-full" style={{ backgroundColor: group.accent }} />
+              <span className="text-xs font-medium text-muted-foreground transition-colors group-hover/group:text-foreground">
+                {group.label}
+              </span>
+              <span className="num ml-auto shrink-0 text-[11px] text-muted-foreground/80">
+                {groupSources.length} 个源
+              </span>
+            </button>
+            <ul id={listId} hidden={groupCollapsed} className="mt-0.5 space-y-0.5">
               {groupSources.map((source) => {
                 const shown = !hidden.has(source.id);
                 const failedWithoutFallback = !source.ok && !source.stale;
+                const site = sourceSite(source.id);
+                const labelClassName = cn(
+                  "min-w-0 flex-1 truncate text-[13px]",
+                  (!source.ok || !shown) && "text-muted-foreground",
+                  failedWithoutFallback && "line-through decoration-border",
+                );
                 return (
                   <li
                     key={source.id}
@@ -100,19 +169,30 @@ export function SourcePanel({ sources, scopeHint = DEFAULT_SCOPE_HINT, collapsib
                       className="size-2 shrink-0 rounded-full"
                       style={{ backgroundColor: source.ok && shown ? sourceColor(source.id) : "var(--border)" }}
                     />
-                    <span
-                      className={cn(
-                        "min-w-0 flex-1 truncate text-[13px]",
-                        (!source.ok || !shown) && "text-muted-foreground",
-                        failedWithoutFallback && "line-through decoration-border",
-                      )}
-                    >
-                      {source.label}
-                    </span>
+                    {site ? (
+                      <a
+                        href={site}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        title={`打开 ${source.label} 官网（新窗口）`}
+                        className={cn(
+                          labelClassName,
+                          "group/link inline-flex items-center gap-1 rounded-sm outline-none transition-colors hover:text-foreground hover:underline underline-offset-2 focus-visible:ring-2 focus-visible:ring-ring/50",
+                        )}
+                      >
+                        <span className="truncate">{source.label}</span>
+                        <ArrowUpRight
+                          aria-hidden
+                          className="size-3 shrink-0 text-muted-foreground/60 transition-colors group-hover/link:text-heat"
+                        />
+                      </a>
+                    ) : (
+                      <span className={labelClassName}>{source.label}</span>
+                    )}
                     {source.stale && (
                       <span
                         className="shrink-0 rounded bg-amber-500/15 px-1 py-px text-[10px] leading-4 text-amber-500"
-                        aria-label="本轮抓取失败，沿用上一轮内容"
+                        aria-label="这次没抓到，沿用上一次的内容"
                       >
                         沿用
                       </span>
@@ -120,7 +200,7 @@ export function SourcePanel({ sources, scopeHint = DEFAULT_SCOPE_HINT, collapsib
                     {!source.ok && (
                       <TriangleAlert
                         className="size-3 shrink-0 text-amber-500/80"
-                        aria-label={source.stale ? "抓取失败，沿用上轮" : "抓取失败"}
+                        aria-label={source.stale ? "抓取失败，沿用上一次的内容" : "抓取失败"}
                       />
                     )}
                     <span className="num shrink-0 text-[11px] text-muted-foreground">{source.itemCount}</span>
@@ -143,7 +223,7 @@ export function SourcePanel({ sources, scopeHint = DEFAULT_SCOPE_HINT, collapsib
   // 移动端 <details> 内：标题与折叠箭头已在外层 summary 上，这里不重复
   if (!collapsible) {
     return (
-      <div className="text-sm">
+      <div ref={rootRef} className="text-sm">
         {hiddenInPanel > 0 && (
           <div className="mb-2 flex items-center justify-between gap-2">
             <span className="num text-[11px] text-muted-foreground">已隐藏 {hiddenInPanel} 个源</span>
@@ -157,10 +237,11 @@ export function SourcePanel({ sources, scopeHint = DEFAULT_SCOPE_HINT, collapsib
   }
 
   return (
-    <div className="text-sm">
+    <div ref={rootRef} className="text-sm">
       <div className="flex items-start justify-between gap-2">
         <h2 className="min-w-0 flex-1">
           <button
+            ref={toggleRef}
             type="button"
             aria-expanded={open}
             aria-controls={panelId}
@@ -191,4 +272,9 @@ export function SourcePanel({ sources, scopeHint = DEFAULT_SCOPE_HINT, collapsib
       </div>
     </div>
   );
+}
+
+function scrollIntoViewRespectingMotion(element: Element) {
+  const prefersReducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+  element.scrollIntoView({ behavior: prefersReducedMotion ? "auto" : "smooth", block: "center" });
 }

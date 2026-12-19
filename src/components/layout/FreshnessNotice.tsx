@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import { isDataStale } from "@/lib/format";
+import { useFeedRefresh } from "@/lib/refresh";
+import { cn } from "@/lib/utils";
 
 interface FreshnessNoticeProps {
   generatedAt: string;
@@ -7,10 +9,11 @@ interface FreshnessNoticeProps {
 
 /**
  * 数据过期提示：静态站抓取时间写死在构建产物里，浏览时若距抓取已超过 6 小时就提示一下。
- * 首屏按未过期渲染（与服务端一致），挂载后在客户端判断。
+ * 首屏按未过期渲染（与服务端一致），挂载后在客户端判断；同时提供「立即刷新」检查新版本。
  */
 export function FreshnessNotice({ generatedAt }: FreshnessNoticeProps) {
   const [stale, setStale] = useState(false);
+  const { status, errorDetail, checkNow } = useFeedRefresh(generatedAt);
 
   useEffect(() => {
     const check = () => setStale(isDataStale(generatedAt));
@@ -21,11 +24,46 @@ export function FreshnessNotice({ generatedAt }: FreshnessNoticeProps) {
 
   if (!stale) return null;
 
+  const checking = status === "checking" || status === "updating";
+  const buttonLabel = checking
+    ? status === "updating"
+      ? "正在刷新…"
+      : "检查中…"
+    : status === "error"
+      ? "重试检查更新"
+      : "立即刷新";
+  const feedback =
+    status === "latest"
+      ? "已是最新，站点每 2 小时自动更新，稍后再来看看"
+      : status === "error"
+        ? `检查更新失败${errorDetail ? `（${errorDetail}）` : ""}，请重试`
+        : status === "updating"
+          ? "发现新版本，正在刷新…"
+          : null;
+
   return (
-    <div role="status" className="border-t border-amber-500/20 bg-amber-500/10">
-      <p className="mx-auto max-w-7xl px-4 py-1.5 text-xs leading-relaxed text-amber-500">
-        数据可能过期：最近一次抓取已超过 6 小时，内容可能不是最新。
-      </p>
+    <div className="border-t border-amber-500/20 bg-amber-500/10">
+      <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-2 gap-y-1 px-4 py-1.5 text-xs leading-relaxed text-amber-500">
+        <p>
+          数据可能过期：最近一次抓取已超过 6 小时，内容可能不是最新。站点每 2 小时自动更新，可手动检查新版本。
+        </p>
+        <button
+          type="button"
+          onClick={() => void checkNow()}
+          disabled={checking}
+          className={cn(
+            "inline-flex items-center gap-1 rounded px-1.5 py-0.5 font-medium underline underline-offset-2 transition-colors hover:bg-amber-500/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500/50",
+            checking && "cursor-wait opacity-70",
+          )}
+        >
+          {buttonLabel}
+        </button>
+        {feedback && (
+          <span role="status" aria-live="polite" className="text-amber-500/90">
+            {feedback}
+          </span>
+        )}
+      </div>
     </div>
   );
 }

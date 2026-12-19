@@ -1,5 +1,6 @@
 import rawFeed from "../../data/latest.json";
 import type { FeedData, FeedItem, GroupId, SourceInfo } from "./types";
+import { isSafeExternalUrl } from "./url";
 
 export const feed = rawFeed as unknown as FeedData;
 
@@ -43,6 +44,13 @@ export const sourcesById = new Map<string, SourceInfo>(feed.sources.map((source)
 /** sourceId → 展示名；未知源退回 id */
 export function sourceLabel(sourceId: string): string {
   return sourcesById.get(sourceId)?.label ?? sourceId;
+}
+
+/** sourceId → 官网地址（只放行 http/https）；没有 site 或地址非法时返回 null，由调用方回退成纯文本 */
+export function sourceSite(sourceId: string | null | undefined): string | null {
+  if (!sourceId) return null;
+  const site = sourcesById.get(sourceId)?.site?.trim();
+  return site && isSafeExternalUrl(site) ? site : null;
 }
 
 /** 发布时间戳；缺失或非法时返回 null（调用方按「无时间」处理，绝不当作 0） */

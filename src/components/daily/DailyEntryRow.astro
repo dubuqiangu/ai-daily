@@ -1,5 +1,5 @@
 ---
-import { sourceLabel, sourceColor } from "@/lib/data";
+import { sourceLabel, sourceColor, sourceSite } from "@/lib/data";
 import type { DailyEntry } from "@/lib/daily-document";
 import { formatFull, relativeTime } from "@/lib/format";
 import { isSafeExternalUrl } from "@/lib/url";
@@ -17,15 +17,16 @@ interface Props {
 const { entry, rank, rankHighlight = false, nowIso, featured = false } = Astro.props;
 
 const time = nowIso ? relativeTime(entry.publishedAt, nowIso) : null;
-/** 匹配到 feed 条目但没有发布时间（趋势榜类源）：用「实时榜」小标保持布局稳定 */
+/** 匹配到 feed 条目但没有发布时间（趋势榜类源）：用「未注明时间」小标保持布局稳定 */
 const showRealtimeTag = entry.matchedFeed && !entry.publishedAt;
-const safeUrl = isSafeExternalUrl(entry.url);
+const safeUrl = isSafeExternalUrl(entry.url) ? entry.url.trim() : null;
+const site = sourceSite(entry.sourceId);
 const dotColor = entry.sourceId ? sourceColor(entry.sourceId) : "var(--muted-foreground)";
 const matchedLabels = entry.matchedSources.map((sourceId) => sourceLabel(sourceId));
 const heatTitle =
   entry.heatScore === null
-    ? "无源内名次分（累计型指标或该源不提供名次分），仅展示原始热度"
-    : "各源原始热度指标，量纲不同不可跨源比较";
+    ? "该来源没有排名分数（如累计型指标），只展示原始热度"
+    : "该来源自己的原始热度指标，不同来源不可直接比较";
 
 function rankBadgeClass(rankValue: number): string {
   if (rankValue === 1) return "bg-heat text-primary-foreground";
@@ -53,17 +54,31 @@ function rankBadgeClass(rankValue: number): string {
       <div class="flex min-w-0 items-center gap-2 text-[11px] text-muted-foreground">
         {
           entry.sourceName && (
-            <span class="inline-flex min-w-0 items-center gap-1.5" title={`来源：${entry.sourceName}`}>
-              <span aria-hidden class="size-1.5 shrink-0 rounded-full" style={`background-color:${dotColor}`} />
-              <span class="truncate">{entry.sourceName}</span>
-            </span>
+            site ? (
+              <a
+                href={site}
+                target="_blank"
+                rel="noopener noreferrer"
+                class="inline-flex min-w-0 items-center gap-1.5 rounded-sm outline-none transition-colors hover:text-foreground hover:underline underline-offset-2 focus-visible:ring-2 focus-visible:ring-ring/50"
+                title={`打开 ${entry.sourceName} 官网（新窗口）`}
+              >
+                <span aria-hidden class="size-1.5 shrink-0 rounded-full" style={`background-color:${dotColor}`} />
+                <span class="truncate">{entry.sourceName}</span>
+                <span aria-hidden class="shrink-0 text-[10px] opacity-60">↗</span>
+              </a>
+            ) : (
+              <span class="inline-flex min-w-0 items-center gap-1.5" title={`来源：${entry.sourceName}`}>
+                <span aria-hidden class="size-1.5 shrink-0 rounded-full" style={`background-color:${dotColor}`} />
+                <span class="truncate">{entry.sourceName}</span>
+              </span>
+            )
           )
         }
         {
           entry.matchedSources.length > 0 && (
             <span
               class="shrink-0 text-[11px] text-muted-foreground/80"
-              title={`同时被这些源收录：${matchedLabels.join("、")}`}
+              title={`同时被这些来源收录：${matchedLabels.join("、")}`}
             >
               +{entry.matchedSources.length} 源
             </span>
@@ -80,9 +95,9 @@ function rankBadgeClass(rankValue: number): string {
           showRealtimeTag && (
             <span
               class="shrink-0 rounded bg-muted/70 px-1 py-px text-[10px] text-muted-foreground/80"
-              title="该源未提供发布时间"
+              title="该来源未提供发布时间"
             >
-              实时榜
+              未注明时间
             </span>
           )
         }
@@ -101,7 +116,7 @@ function rankBadgeClass(rankValue: number): string {
       {
         safeUrl ? (
           <a
-            href={entry.url}
+            href={safeUrl}
             target="_blank"
             rel="noopener noreferrer"
             class="mt-1 block rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring/50"

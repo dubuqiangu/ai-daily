@@ -36,6 +36,8 @@ export interface SourceInfo {
   stale?: boolean;
   /** 累计型指标（累计点击 / 被引）：条目保留 heat/heatLabel，但 heatScore=null，不参与名次分 */
   heatMode?: "cumulative" | null;
+  /** 该来源的官网地址（http/https）；前端用 isSafeExternalUrl 守卫后才渲染成外链 */
+  site?: string;
 }
 
 export interface FeedData {

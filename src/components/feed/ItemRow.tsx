@@ -1,14 +1,18 @@
 import { memo } from "react";
+import { ArrowUpRight } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { sourceLabel } from "@/lib/data";
 import { decodeHtmlEntities, formatFull, formatShort, heatText, relativeTime } from "@/lib/format";
 import type { FeedItem } from "@/lib/types";
+import { isSafeExternalUrl } from "@/lib/url";
 import { cn } from "@/lib/utils";
 
 export interface ItemRowProps {
   item: FeedItem;
   sourceLabel: string;
   sourceColor: string;
+  /** 来源官网地址；有且合法时来源名渲染成外链 */
+  sourceSite?: string | null;
   /** 榜单名次（Top 榜用），从 1 开始 */
   rank?: number;
   read: boolean;
@@ -24,11 +28,16 @@ function rankBadgeClass(rank: number): string {
   return "bg-muted text-muted-foreground";
 }
 
-/** 通用条目行：来源色点 + 标题 + 摘要 + 相对时间 + 热度徽章 */
+/**
+ * 通用条目行：来源色点 + 来源名（外链官网）+ 标题（外链原文）+ 摘要 + 相对时间 + 热度徽章。
+ * 整行点击区域由标题链接的 ::after 铺满（source anchor 提到更高层级，避免被覆盖）；
+ * 来源名是独立的官网链接，和原文链接互不嵌套。
+ */
 export const ItemRow = memo(function ItemRow({
   item,
   sourceLabel: itemSourceLabel,
   sourceColor,
+  sourceSite,
   rank,
   read,
   onOpen,
@@ -37,20 +46,18 @@ export const ItemRow = memo(function ItemRow({
   const heat = heatText(item);
   const heatTitle =
     item.heatScore == null
-      ? "无源内名次分（累计型指标或该源不提供名次分），仅展示原始热度"
-      : "各源原始热度指标，量纲不同不可跨源比较";
+      ? "该来源没有排名分数（如累计型指标），只展示原始热度"
+      : "该来源自己的原始热度指标，不同来源不可直接比较";
   const time = nowIso ? relativeTime(item.publishedAt, nowIso) : item.publishedAt ? formatShort(item.publishedAt) : null;
   const displayTitle = decodeHtmlEntities(item.title);
   const displaySummary = item.summary ? decodeHtmlEntities(item.summary) : null;
   const matchedSources = (item.matchedSources ?? []).filter(Boolean);
   const matchedLabels = matchedSources.map((sourceId) => sourceLabel(sourceId));
+  const safeItemUrl = isSafeExternalUrl(item.url) ? item.url.trim() : null;
+  const safeSourceSite = sourceSite && isSafeExternalUrl(sourceSite) ? sourceSite.trim() : null;
 
   return (
-    <a
-      href={item.url}
-      target="_blank"
-      rel="noopener noreferrer"
-      onClick={() => onOpen(item.id)}
+    <div
       className={cn(
         "group relative block rounded-lg px-3 py-2.5 transition-colors hover:bg-muted/50",
         read && "opacity-55",
@@ -69,18 +76,28 @@ export const ItemRow = memo(function ItemRow({
         )}
         <div className="min-w-0 flex-1">
           <div className="flex min-w-0 items-center gap-2 text-[11px] text-muted-foreground">
-            <span className="inline-flex min-w-0 items-center gap-1.5" title={`来源：${itemSourceLabel}`}>
-              <span
-                aria-hidden
-                className="size-1.5 shrink-0 rounded-full"
-                style={{ backgroundColor: sourceColor }}
-              />
-              <span className="truncate">{itemSourceLabel}</span>
-            </span>
+            {safeSourceSite ? (
+              <a
+                href={safeSourceSite}
+                target="_blank"
+                rel="noopener noreferrer"
+                title={`打开 ${itemSourceLabel} 官网（新窗口）`}
+                className="relative z-10 inline-flex min-w-0 items-center gap-1.5 rounded-sm outline-none transition-colors hover:text-foreground hover:underline underline-offset-2 focus-visible:ring-2 focus-visible:ring-ring/50"
+              >
+                <span aria-hidden className="size-1.5 shrink-0 rounded-full" style={{ backgroundColor: sourceColor }} />
+                <span className="truncate">{itemSourceLabel}</span>
+                <ArrowUpRight aria-hidden className="size-2.5 shrink-0 opacity-60" />
+              </a>
+            ) : (
+              <span className="inline-flex min-w-0 items-center gap-1.5" title={`来源：${itemSourceLabel}`}>
+                <span aria-hidden className="size-1.5 shrink-0 rounded-full" style={{ backgroundColor: sourceColor }} />
+                <span className="truncate">{itemSourceLabel}</span>
+              </span>
+            )}
             {matchedSources.length > 0 && (
               <span
                 className="shrink-0 text-[11px] text-muted-foreground/80"
-                title={`同时被这些源收录：${matchedLabels.join("、")}`}
+                title={`同时被这些来源收录：${matchedLabels.join("、")}`}
               >
                 +{matchedSources.length} 源
               </span>
@@ -95,9 +112,9 @@ export const ItemRow = memo(function ItemRow({
             ) : (
               <span
                 className="shrink-0 rounded bg-muted/70 px-1 py-px text-[10px] text-muted-foreground/80"
-                title={item.publishedAt ? undefined : "该源未提供发布时间"}
+                title={item.publishedAt ? undefined : "该来源未提供发布时间"}
               >
-                实时榜
+                未注明时间
               </span>
             )}
             {heat && (
@@ -107,20 +124,23 @@ export const ItemRow = memo(function ItemRow({
             )}
           </div>
           <h3 className="mt-1 line-clamp-2 text-sm leading-snug font-medium text-foreground transition-colors group-hover:text-heat">
-            {displayTitle}
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden
-              className="ms-0.5 inline-block size-3 -translate-y-px align-baseline text-muted-foreground/50 transition-colors group-hover:text-heat"
-            >
-              <path d="M7 17 17 7" />
-              <path d="M7 7h10v10" />
-            </svg>
+            {safeItemUrl ? (
+              <a
+                href={safeItemUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => onOpen(item.id)}
+                className="rounded-sm outline-none after:absolute after:inset-0 after:rounded-lg focus-visible:ring-2 focus-visible:ring-ring/50"
+              >
+                {displayTitle}
+                <ArrowUpRight
+                  aria-hidden
+                  className="ms-0.5 inline-block size-3 -translate-y-px align-baseline text-muted-foreground/50 transition-colors group-hover:text-heat"
+                />
+              </a>
+            ) : (
+              displayTitle
+            )}
           </h3>
           {item.summary && (
             <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-muted-foreground">
@@ -133,10 +153,10 @@ export const ItemRow = memo(function ItemRow({
                 </span>
               )}
               {displaySummary}
-                </p>
+            </p>
           )}
         </div>
       </div>
-    </a>
+    </div>
   );
 });

@@ -12,6 +12,7 @@
     "preview": "astro preview",
     "fetch": "tsx scripts/fetch-all.ts",
     "daily": "tsx scripts/generate-daily.ts",
+    "refresh": "npm run fetch && npm run daily",
     "typecheck": "tsc --noEmit",
     "test": "tsx --test tests/*.test.ts",
     "diagnose": "node scripts/diagnose.mjs",

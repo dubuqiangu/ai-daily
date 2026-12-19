@@ -17,34 +17,34 @@ import { feed, topBoardItems } from "@/lib/data";
 <Layout title="AI 日报 · 热度总览">
   <Header active="overview" />
 
-  <div class="relative z-10 mx-auto max-w-7xl gap-8 px-4 lg:grid lg:grid-cols-[224px_minmax(0,1fr)] xl:grid-cols-[224px_minmax(0,1fr)_300px]">
+  <div class="relative z-10 mx-auto w-full max-w-7xl gap-8 px-4 lg:grid lg:grid-cols-[224px_minmax(0,1fr)] xl:grid-cols-[224px_minmax(0,1fr)_300px]">
     <Sidebar active="overview" />
 
     <main class="min-w-0 space-y-8 py-6 lg:py-8">
       <section>
         <h1 class="text-lg font-semibold tracking-tight">今日热度总览</h1>
         <p class="mt-1 text-sm text-muted-foreground">
-          跨 {feed.sources.length} 个源聚合的 {feed.items.length} 条内容 · 点分组逐层下钻
+          跨 {feed.sources.length} 个来源聚合的 {feed.items.length} 条内容 · 按分组查看全部内容
         </p>
       </section>
 
-      {/* 移动端 / 中小屏：数据快照紧凑条（xl 及以上看右侧栏） */}
+      {/* 移动端 / 中小屏：数据概况紧凑条（xl 及以上看右侧栏） */}
       <SnapshotStats compact />
 
       <DailyDigestCard />
 
       <TopBoard client:load items={topBoardItems()} sources={feed.sources} nowIso={feed.generatedAt} />
 
-      <section aria-label="分组下钻">
-        <h2 class="mb-3 text-sm font-semibold tracking-wide">分组浏览</h2>
+      <section aria-label="按分组浏览">
+        <h2 class="mb-3 text-sm font-semibold tracking-wide">按分组浏览</h2>
         <GroupCards />
       </section>
 
       {/* 移动端 / 中小屏：口径说明、图表与信息源筛选收进可折叠区（lg 起信息源筛选在左侧栏；xl 起图表与口径在右侧栏） */}
       <div class="space-y-3 xl:hidden">
         <details class="group rounded-xl border bg-card/60">
-          <summary class="flex cursor-pointer list-none items-center justify-between gap-2 px-4 py-3 text-sm font-medium select-none">
-            <span>数据口径与源产出</span>
+          <summary class="flex cursor-pointer list-none items-center justify-between gap-2 rounded-xl px-4 py-3 text-sm font-medium select-none transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50">
+            <span>数据说明与来源统计</span>
             <svg
               viewBox="0 0 24 24"
               fill="none"
@@ -61,12 +61,12 @@ import { feed, topBoardItems } from "@/lib/data";
           <div class="space-y-4 border-t p-4">
             <FailedSources />
             <SourceCredibility />
-            <HeatChart client:visible sources={feed.sources} limit={8} title="源产出 · Top 8" />
+            <HeatChart client:visible sources={feed.sources} limit={8} title="各来源条目数 · 前 8" />
           </div>
         </details>
 
         <details class="group rounded-xl border bg-card/60 lg:hidden">
-          <summary class="flex cursor-pointer list-none items-center justify-between gap-2 px-4 py-3 text-sm font-medium select-none">
+          <summary class="flex cursor-pointer list-none items-center justify-between gap-2 rounded-xl px-4 py-3 text-sm font-medium select-none transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50">
             <span>{SOURCE_PANEL_TITLE}（{feed.sources.length} 个源）</span>
             <svg
               viewBox="0 0 24 24"
@@ -86,7 +86,7 @@ import { feed, topBoardItems } from "@/lib/data";
               client:load
               sources={feed.sources}
               collapsible={false}
-              scopeHint="隐藏后立即过滤「全站精选」榜单；分组卡片与每日摘要为静态快照。"
+              scopeHint="隐藏后立即过滤「全站热门」榜单；分组卡片与每日摘要保持不变。"
             />
           </div>
         </details>
