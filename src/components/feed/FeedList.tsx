@@ -1,0 +1,293 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useVirtualizer } from "@tanstack/react-virtual";
+import { ArrowDownWideNarrow, EyeOff, ListFilter, RotateCcw, Search, Timer } from "lucide-react";
+import { ItemRow } from "@/components/feed/ItemRow";
+import { Button } from "@/components/ui/button";
+import { byPublishedDesc, byRankDesc, hasHeatData as hasHeatScores, sourceColor } from "@/lib/data";
+import { markItemRead, showAllSources, useHiddenSources, useReadItems } from "@/lib/prefs";
+import type { FeedItem, SourceInfo } from "@/lib/types";
+import { cn } from "@/lib/utils";
+
+type SortMode = "heat" | "latest";
+type ReadFilter = "all" | "unread";
+
+/** 大列表阈值：超过就走虚拟滚动（水合后再切，SSR 仍直出预览） */
+const VIRTUALIZE_THRESHOLD = 120;
+/** SSR / 水合前的直出条数：保证无 JS 时首屏也有内容与外链 */
+const SSR_PREVIEW_COUNT = 24;
+
+interface FeedListProps {
+  items: FeedItem[];
+  sources: SourceInfo[];
+  /** 相对时间基准（generatedAt） */
+  nowIso?: string;
+  /** 是否允许对大数据量启用虚拟滚动 */
+  virtualized?: boolean;
+}
+
+/** 组内完整列表：排序 / 未读筛选 / 搜索 / 源开关联动，虚拟滚动支撑大数据量 */
+export function FeedList({ items, sources, nowIso, virtualized = true }: FeedListProps) {
+  const hasHeat = useMemo(() => hasHeatScores(items), [items]);
+  const [sortMode, setSortMode] = useState<SortMode>(() => (hasHeat ? "heat" : "latest"));
+  const [readFilter, setReadFilter] = useState<ReadFilter>("all");
+  const [query, setQuery] = useState("");
+  const [mounted, setMounted] = useState(false);
+  const hidden = useHiddenSources();
+  const read = useReadItems();
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  const sourceMap = useMemo(() => new Map(sources.map((source) => [source.id, source])), [sources]);
+
+  const filtered = useMemo(() => {
+    const keyword = query.trim().toLowerCase();
+    const result = items.filter((item) => {
+      if (hidden.has(item.sourceId)) return false;
+      if (readFilter === "unread" && read.has(item.id)) return false;
+      if (keyword) {
+        const haystack = `${item.title} ${item.summary ?? ""}`.toLowerCase();
+        if (!haystack.includes(keyword)) return false;
+      }
+      return true;
+    });
+    // 「热度优先」按契约 v2 排序（heatScore 优先，无分值的紧跟其后按时间倒序）；无任何分值或「最新优先」按时间倒序
+    return [...result].sort(sortMode === "heat" && hasHeat ? byRankDesc : byPublishedDesc);
+  }, [items, hidden, read, readFilter, query, sortMode, hasHeat]);
+
+  const hiddenCount = useMemo(
+    () => new Set(items.filter((item) => hidden.has(item.sourceId)).map((item) => item.sourceId)).size,
+    [items, hidden],
+  );
+
+  const useVirtualList = virtualized && mounted && filtered.length > VIRTUALIZE_THRESHOLD;
+  // 水合前（SSR）只直出前 24 条普通列表，水合后再按需切虚拟滚动
+  const previewOnly = virtualized && !mounted && filtered.length > SSR_PREVIEW_COUNT;
+  const plainItems = previewOnly ? filtered.slice(0, SSR_PREVIEW_COUNT) : filtered;
+
+  return (
+    <div className="flex min-h-0 flex-col gap-3">
+      {/* 工具条：排序 / 筛选 / 搜索 */}
+      <div className="flex flex-wrap items-center gap-2">
+        <Segmented
+          ariaLabel="排序方式"
+          options={[
+            { value: "heat", label: "热度优先", icon: ArrowDownWideNarrow, disabled: !hasHeat },
+            { value: "latest", label: "最新优先", icon: Timer, disabled: false },
+          ]}
+          value={sortMode}
+          onChange={(value) => setSortMode(value as SortMode)}
+        />
+        <Segmented
+          ariaLabel="阅读状态"
+          options={[
+            { value: "all", label: "全部", icon: ListFilter, disabled: false },
+            { value: "unread", label: "未读", icon: EyeOff, disabled: false },
+          ]}
+          value={readFilter}
+          onChange={(value) => setReadFilter(value as ReadFilter)}
+        />
+        <label className="relative ml-auto min-w-36 flex-1 sm:max-w-64">
+          <Search className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
+          <input
+            type="search"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="搜索标题 / 摘要"
+            className="h-8 w-full rounded-md border bg-card/60 ps-8 pe-3 text-sm outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
+          />
+        </label>
+      </div>
+
+      {hiddenCount > 0 && (
+        <div className="flex items-center gap-2 rounded-md border border-dashed px-3 py-1.5 text-xs text-muted-foreground">
+          已隐藏 {hiddenCount} 个源的内容
+          <Button variant="ghost" size="icon-sm" className="ml-auto" onClick={() => showAllSources()} aria-label="恢复全部源">
+            <RotateCcw className="size-3" />
+          </Button>
+        </div>
+      )}
+
+      {filtered.length === 0 ? (
+        <div className="rounded-xl border border-dashed p-10 text-center text-sm text-muted-foreground">
+          没有符合条件的条目
+        </div>
+      ) : useVirtualList ? (
+        <VirtualList items={filtered} sourceMap={sourceMap} read={read} nowIso={nowIso} />
+      ) : (
+        <ol className="overflow-hidden rounded-xl border bg-card/60">
+          {plainItems.map((item) => (
+            <ListRow key={item.id} item={item} sourceMap={sourceMap} read={read} nowIso={nowIso} />
+          ))}
+        </ol>
+      )}
+    </div>
+  );
+}
+
+/* ---------- 列表行 ---------- */
+
+function ListRow({
+  item,
+  sourceMap,
+  read,
+  nowIso,
+}: {
+  item: FeedItem;
+  sourceMap: Map<string, SourceInfo>;
+  read: ReadonlySet<string>;
+  nowIso?: string;
+}) {
+  const source = sourceMap.get(item.sourceId);
+  return (
+    <li className="border-b last:border-b-0">
+      <ItemRow
+        item={item}
+        sourceLabel={source?.label ?? item.sourceId}
+        sourceColor={sourceColor(item.sourceId)}
+        read={read.has(item.id)}
+        onOpen={markItemRead}
+        nowIso={nowIso}
+      />
+    </li>
+  );
+}
+
+function VirtualList({
+  items,
+  sourceMap,
+  read,
+  nowIso,
+}: {
+  items: FeedItem[];
+  sourceMap: Map<string, SourceInfo>;
+  read: ReadonlySet<string>;
+  nowIso?: string;
+}) {
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const virtualizer = useVirtualizer({
+    count: items.length,
+    getScrollElement: () => scrollRef.current,
+    estimateSize: () => 86,
+    overscan: 8,
+  });
+
+  return (
+    <div
+      ref={scrollRef}
+      className="scroll-thin h-[calc(100dvh-340px)] min-h-72 overflow-y-auto rounded-xl border bg-card/60 lg:h-[calc(100dvh-280px)]"
+    >
+      {/* 不再用 prefsVersion 做 key 重挂载：已读/隐藏变化只更新行内容，保留虚拟列表 DOM 与滚动位置 */}
+      <ol style={{ height: virtualizer.getTotalSize(), position: "relative" }}>
+        {virtualizer.getVirtualItems().map((virtualRow) => {
+          const item = items[virtualRow.index]!;
+          const source = sourceMap.get(item.sourceId);
+          return (
+            <li
+              key={item.id}
+              data-index={virtualRow.index}
+              ref={virtualizer.measureElement}
+              style={{
+                position: "absolute",
+                top: 0,
+                left: 0,
+                width: "100%",
+                transform: `translateY(${virtualRow.start}px)`,
+              }}
+            >
+              <ItemRow
+                item={item}
+                sourceLabel={source?.label ?? item.sourceId}
+                sourceColor={sourceColor(item.sourceId)}
+                read={read.has(item.id)}
+                onOpen={markItemRead}
+                nowIso={nowIso}
+              />
+              <div className="mx-3 border-b" />
+            </li>
+          );
+        })}
+      </ol>
+    </div>
+  );
+}
+
+/* ---------- 小型分段选择器（radiogroup，支持左右方向键） ---------- */
+
+interface SegmentedOption {
+  value: string;
+  label: string;
+  icon: React.ComponentType<{ className?: string }>;
+  disabled?: boolean;
+}
+
+function Segmented({
+  options,
+  value,
+  onChange,
+  ariaLabel,
+}: {
+  options: SegmentedOption[];
+  value: string;
+  onChange: (value: string) => void;
+  ariaLabel: string;
+}) {
+  const buttonRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const enabledOptions = options.filter((option) => !option.disabled);
+  const activeOption = options.find((option) => option.value === value && !option.disabled);
+  const focusableValue = (activeOption ?? enabledOptions[0])?.value;
+
+  const handleKeyDown = (event: React.KeyboardEvent<HTMLButtonElement>, currentValue: string) => {
+    if (enabledOptions.length === 0) return;
+    const currentIndex = enabledOptions.findIndex((option) => option.value === currentValue);
+    let nextOption: SegmentedOption | undefined;
+    if (event.key === "ArrowRight" || event.key === "ArrowDown") {
+      nextOption = enabledOptions[(currentIndex + 1) % enabledOptions.length];
+    } else if (event.key === "ArrowLeft" || event.key === "ArrowUp") {
+      nextOption = enabledOptions[(currentIndex - 1 + enabledOptions.length) % enabledOptions.length];
+    } else if (event.key === "Home") {
+      nextOption = enabledOptions[0];
+    } else if (event.key === "End") {
+      nextOption = enabledOptions[enabledOptions.length - 1];
+    } else {
+      return;
+    }
+    event.preventDefault();
+    if (!nextOption) return;
+    onChange(nextOption.value);
+    const nextIndex = options.findIndex((option) => option.value === nextOption.value);
+    buttonRefs.current[nextIndex]?.focus();
+  };
+
+  return (
+    <div role="radiogroup" aria-label={ariaLabel} className="inline-flex rounded-md border bg-card/60 p-0.5">
+      {options.map((option, index) => {
+        const active = option.value === value;
+        const Icon = option.icon;
+        return (
+          <button
+            key={option.value}
+            ref={(element) => {
+              buttonRefs.current[index] = element;
+            }}
+            type="button"
+            role="radio"
+            aria-checked={active}
+            disabled={option.disabled}
+            tabIndex={option.value === focusableValue ? 0 : -1}
+            onClick={() => onChange(option.value)}
+            onKeyDown={(event) => handleKeyDown(event, option.value)}
+            className={cn(
+              "inline-flex h-7 items-center gap-1.5 rounded px-2.5 text-xs transition-colors disabled:cursor-not-allowed disabled:opacity-40",
+              active ? "bg-muted font-medium text-foreground" : "text-muted-foreground hover:text-foreground",
+            )}
+          >
+            <Icon className="size-3" />
+            {option.label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}

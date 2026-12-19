@@ -1,0 +1,95 @@
+---
+import Layout from "@/components/layout/Layout.astro";
+import Header from "@/components/layout/Header.astro";
+import Sidebar from "@/components/layout/Sidebar.astro";
+import GroupCards from "@/components/overview/GroupCards.astro";
+import OverviewRail from "@/components/overview/OverviewRail.astro";
+import SnapshotStats from "@/components/overview/SnapshotStats.astro";
+import FailedSources from "@/components/overview/FailedSources.astro";
+import DailyDigestCard from "@/components/overview/DailyDigestCard.astro";
+import { HeatChart } from "@/components/charts/HeatChart";
+import { SourcePanel } from "@/components/feed/SourcePanel";
+import { TopBoard } from "@/components/feed/TopBoard";
+import { feed, topBoardItems } from "@/lib/data";
+---
+
+<Layout title="AI 日报 · 热度总览">
+  <Header active="overview" />
+
+  <div class="relative z-10 mx-auto max-w-7xl gap-8 px-4 lg:grid lg:grid-cols-[224px_minmax(0,1fr)] xl:grid-cols-[224px_minmax(0,1fr)_300px]">
+    <Sidebar active="overview" />
+
+    <main class="min-w-0 space-y-8 py-6 lg:py-8">
+      <section>
+        <h1 class="text-lg font-semibold tracking-tight">今日热度总览</h1>
+        <p class="mt-1 text-sm text-muted-foreground">
+          跨 {feed.sources.length} 个源聚合的 {feed.items.length} 条内容 · 点分组逐层下钻
+        </p>
+      </section>
+
+      {/* 移动端 / 中小屏：数据快照紧凑条（xl 及以上看右侧栏） */}
+      <SnapshotStats compact />
+
+      <DailyDigestCard />
+
+      <TopBoard client:load items={topBoardItems()} sources={feed.sources} nowIso={feed.generatedAt} />
+
+      <section aria-label="分组下钻">
+        <h2 class="mb-3 text-sm font-semibold tracking-wide">分组浏览</h2>
+        <GroupCards />
+      </section>
+
+      {/* 移动端 / 中小屏：图表与源开关收进可折叠区（lg 起源开关在左侧栏；xl 起图表在右侧栏） */}
+      <div class="space-y-3 xl:hidden">
+        <details class="group rounded-xl border bg-card/60">
+          <summary class="flex cursor-pointer list-none items-center justify-between gap-2 px-4 py-3 text-sm font-medium select-none">
+            <span>源产出图表与抓取状态</span>
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              class="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-90"
+              aria-hidden
+            >
+              <path d="m9 18 6-6-6-6" />
+            </svg>
+          </summary>
+          <div class="space-y-4 border-t p-4">
+            <HeatChart client:visible sources={feed.sources} />
+            <FailedSources />
+          </div>
+        </details>
+
+        <details class="group rounded-xl border bg-card/60 lg:hidden">
+          <summary class="flex cursor-pointer list-none items-center justify-between gap-2 px-4 py-3 text-sm font-medium select-none">
+            <span>源开关（{feed.sources.length} 个源）</span>
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              class="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-90"
+              aria-hidden
+            >
+              <path d="m9 18 6-6-6-6" />
+            </svg>
+          </summary>
+          <div class="border-t p-4">
+            <SourcePanel client:load sources={feed.sources} />
+          </div>
+        </details>
+      </div>
+    </main>
+
+    <aside class="hidden min-w-0 py-8 xl:block">
+      <div class="sticky top-20">
+        <OverviewRail />
+      </div>
+    </aside>
+  </div>
+</Layout>

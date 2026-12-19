@@ -1,0 +1,337 @@
+# 信息源配置 —— 增删/显隐源只需改这个文件
+# type: rss | rsshub | json | html
+# group: github | ai-news | papers | newsletter | cn
+# enabled: false = 抓取时跳过（页面上也不出现）
+# filterPreset: 引用顶部 filterPresets 预设；filter: 源级覆盖（同名键覆盖预设）
+#   filter 支持的键：maxAgeDays / includeKeywords / excludeKeywords / skipUndated
+# fieldMap: 仅 genericJsonAdapter（未写专属 adapter 的 json 源）使用，点号路径取字段
+# 日期均为 Asia/Shanghai；archive/data 与日报日期按该时区计算
+
+# 通用过滤预设
+filterPresets:
+  # hacker-news / techmeme 是综合科技源，必须按 AI 关键词白名单过滤（ASCII 词按词边界匹配，不会把 mail/wait 当 AI）
+  ai-news-keywords:
+    maxAgeDays: 14
+    includeKeywords:
+      - AI
+      - AIs
+      - AGI
+      - LLM
+      - LLMs
+      - GPT
+      - OpenAI
+      - Anthropic
+      - Claude
+      - Gemini
+      - Llama
+      - DeepSeek
+      - Qwen
+      - Mistral
+      - Grok
+      - 模型
+      - 大模型
+      - 智能体
+      - 多模态
+      - 生成式
+      - 神经网络
+      - 芯片
+      - GPU
+      - GPUs
+      - NVIDIA
+      - agent
+      - agents
+      - transformer
+      - transformers
+      - diffusion
+      - inference
+      - embedding
+      - embeddings
+      - RAG
+      - Copilot
+      - ChatGPT
+      - 机器学习
+      - 开源模型
+  # Newsletter 周更/日更，21 天窗口足够保留最近几期
+  newsletter-recent:
+    maxAgeDays: 21
+  # 论文源全部有发布日期，保留 14 天内
+  papers-recent:
+    maxAgeDays: 14
+  # 中文源本身垂直 AI，只按时间过滤 7 天（不加关键词白名单，避免漏中文 AI 新闻）
+  cn-recent:
+    maxAgeDays: 7
+
+sources:
+  # ── GitHub 热榜 ──────────────────────────────
+  # 榜单类源没有发布时间，不做 maxAgeDays 过滤；热度=当日新增 star
+  - id: github-trending
+    label: GitHub Trending
+    group: github
+    type: html
+    url: https://github.com/trending   # 2026-12-19 实测：无反爬静态 HTML，原生解析器抓 14–25 条（随当日榜单条数变化）
+    enabled: true
+
+  - id: trendshift
+    label: Trendshift
+    group: github
+    type: html
+    url: https://trendshift.io/
+    enabled: true       # 2026-12-19 实测：HTML 内嵌 RSC 榜单数据，约 12 条
+
+  - id: hellogithub
+    label: HelloGitHub
+    group: github
+    type: json
+    url: https://api.hellogithub.com/v1/   # 2026-12-19 实测：带查询参数会 400，裸端点 200
+    enabled: true
+    # HelloGitHub 的 updated_at 是仓库更新时间，可能几周前，用 60 天窗口避免把榜单条目误丢
+    filter:
+      maxAgeDays: 60
+
+  - id: hotrepo
+    label: HotRepo
+    group: github
+    type: html
+    url: https://hotrepo.ai/zh
+    enabled: true       # 2026-12-19 实测：200，Nuxt SSR 的 __NUXT_DATA__ 内嵌榜单（21 条，heat=stars_gained）
+
+  # ── AI 新闻 ─────────────────────────────────
+  - id: hacker-news
+    label: Hacker News
+    group: ai-news
+    type: json
+    url: https://hn.algolia.com/api/v1/search?tags=front_page
+    enabled: true
+    filterPreset: ai-news-keywords   # 综合科技源，只留 AI 相关
+
+  - id: techmeme
+    label: Techmeme
+    group: ai-news
+    type: rss
+    url: https://www.techmeme.com/feed.xml
+    enabled: true
+    filterPreset: ai-news-keywords   # 综合科技源，只留 AI 相关
+
+  - id: aihot
+    label: AIHOT
+    group: ai-news
+    type: json
+    # 2026-12-19 实测：/api/v1/items 免鉴权，links.original 为第三方原文（站内页仅作回退）
+    url: https://aihot.news/api/v1/items?mode=selected&window=7d&limit=50
+    enabled: true
+    filter:
+      maxAgeDays: 14
+
+  - id: aiguanchao
+    label: AI观潮
+    group: ai-news
+    type: rss
+    url: https://aiguanchao.com/feed/featured.xml   # 2026-12-19 实测 200，官方 RSS 换了此路径，无需鉴权
+    enabled: true
+    # featured feed 是综合泛科技+时政/安全，需按 AI 关键词白名单过滤；maxAgeDays 7 复用 cn-recent 预设
+    filterPreset: cn-recent
+    filter:
+      includeKeywords:
+        - AI
+        - 人工智能
+        - 大模型
+        - 模型
+        - 智能体
+        - agent
+        - AGI
+        - OpenAI
+        - Anthropic
+        - Claude
+        - Gemini
+        - ChatGPT
+        - GPT
+        - DeepSeek
+        - Qwen
+        - 通义
+        - Kimi
+        - 文心
+        - 豆包
+        - 元宝
+        - LLM
+        - 多模态
+        - 生成式
+        - 算力
+        - GPU
+        - 芯片
+        - 英伟达
+        - NVIDIA
+        - 机器学习
+        - 深度学习
+        - 神经网络
+        - 机器人
+        - 具身智能
+        - 自动驾驶
+        - 推理
+        - 训练
+        - 数据集
+        - 开源
+        - 论文
+        - 算法
+        - 智能
+      # 排除纯漏洞公告/补丁新闻与政务人事类噪声（2026-12-19 实测：50 条抓取 → 过滤后保留 15 条 AI 相关；
+      # 不排除“漏洞/补丁”是因为 AI 安全类新闻（如 Gemini Titanium、Claude 安全事件）摘要会提到这些词）
+      excludeKeywords:
+        - CVE
+        - RCE
+        - IIS
+        - 习近平
+        - 张国清
+
+  - id: marktechpost
+    label: MarkTechPost
+    group: ai-news
+    type: rss
+    url: https://www.marktechpost.com/feed/
+    enabled: true       # 2026-12-19 实测 200
+    filter:
+      maxAgeDays: 14
+
+  - id: newsminimalist
+    label: News Minimalist
+    group: ai-news
+    type: rss
+    url: https://www.newsminimalist.com/rss
+    enabled: false
+    # 2026-12-19 实测：/rss 与 /rss.xml 均 404；首页与 /feed 被 Vercel Security Checkpoint 429 拦截，
+    # 无可验证的公开 RSS/JSON 端点；找到可用端点并实测后再开启
+
+  # ── 论文 ────────────────────────────────────
+  - id: hf-papers
+    label: HF Daily Papers
+    group: papers
+    type: json
+    url: https://huggingface.co/api/daily_papers
+    enabled: true
+    filterPreset: papers-recent
+
+  - id: alphaxiv
+    label: alphaXiv
+    group: papers
+    type: json
+    # 2026-12-19 实测：v3 feed 必须带 pageNum/pageSize，缺省 400
+    url: https://api.alphaxiv.org/papers/v3/feed?interval=3%20Days&sort=Hot&pageNum=1&pageSize=20
+    enabled: true
+    filterPreset: papers-recent
+
+  - id: papers-cool
+    label: Cool Papers
+    group: papers
+    type: rss
+    url: https://papers.cool/arxiv/cs.AI/feed
+    enabled: true
+    filterPreset: papers-recent
+
+  - id: arxiv
+    label: arXiv cs.AI
+    group: papers
+    type: rss
+    # 2026-12-19 实测：rss 端点 export.arxiv.org/rss/cs.AI 周末（skipDays Sat/Sun）返回无条目空 feed（892B），
+    # 改用官方 Atom API（200，含标题/摘要/发布日期），rss-parser 可直接解析；无热度
+    url: https://export.arxiv.org/api/query?search_query=cat:cs.AI&sortBy=submittedDate&sortOrder=descending&max_results=30
+    enabled: true
+    filterPreset: papers-recent
+
+  - id: semantic-scholar
+    label: Semantic Scholar
+    group: papers
+    type: json
+    url: https://api.semanticscholar.org/graph/v1/paper/search?query=large+language+model&limit=20&fields=title,url,abstract,citationCount,publicationDate
+    enabled: false
+    # 2026-12-19 实测：无 S2_API_KEY 连续 3 次 429 Too Many Requests（/paper/search 与 /paper/search/bulk 均限流）
+    # adapter 已就绪：genericJsonAdapter + 下方 fieldMap（citationCount → heat，heatLabel "被引 N"），有 S2_API_KEY 时自动带 x-api-key
+    # 申请免费 key 并配置 S2_API_KEY 后可把 enabled 改为 true
+    filterPreset: papers-recent
+    fieldMap:
+      title: title
+      url: url
+      heat: citationCount
+      heatLabel: "被引 {heat}"
+      publishedAt: publicationDate
+      summary: abstract
+
+  # ── Newsletter ──────────────────────────────
+  - id: tldr-ai
+    label: TLDR AI
+    group: newsletter
+    type: rss
+    url: https://tldr.tech/api/rss/ai
+    enabled: true
+    filterPreset: newsletter-recent
+
+  - id: rundown-ai
+    label: The Rundown AI
+    group: newsletter
+    type: rss
+    url: https://www.therundown.ai/feed
+    enabled: true
+    filterPreset: newsletter-recent
+
+  - id: bens-bites
+    label: Ben's Bites
+    group: newsletter
+    type: rss
+    url: https://www.bensbites.com/feed
+    enabled: true
+    filterPreset: newsletter-recent
+
+  - id: the-batch
+    label: The Batch
+    group: newsletter
+    type: rsshub
+    # 官方已无 RSS（整站迁 Next.js），走 RSSHub 路由 /deeplearning/the-batch（master 活跃维护）
+    # 2026-12-19 实测：公共实例 https://rsshub.app 返回 403（Cloudflare 人机验证）；
+    # 自建 RSSHub 后把 RSSHUB_BASE_URL 指向自建实例再开启（本地 .env 或 Actions Secrets 均可）
+    url: https://rsshub.app/deeplearning/the-batch
+    enabled: false
+    filterPreset: newsletter-recent
+
+  # ── 中文源 ──────────────────────────────────
+  - id: jiqizhixin
+    label: 机器之心（知乎专栏镜像）
+    group: cn
+    type: rss
+    # 官方 RSS 已转付费数据服务，用第三方镜像（lilydjwg），非官方；实测 200，约 4 更/天
+    url: https://rss.lilydjwg.me/zhihuzhuanlan/jiqizhixin
+    enabled: true
+    filterPreset: cn-recent
+
+  - id: qbitai
+    label: 量子位
+    group: cn
+    type: rss
+    url: https://www.qbitai.com/feed
+    enabled: true       # 2026-12-19 实测 200
+    filterPreset: cn-recent
+
+  - id: aibase
+    label: AIBase
+    group: cn
+    type: html
+    url: https://www.aibase.com/zh/news
+    enabled: true       # 2026-12-19 实测：200，Next.js SSR HTML 卡片（a[href=/news/N]，20 条），无热度，时间由"X 小时前"换算
+    filterPreset: cn-recent
+
+  - id: ai-bot
+    label: AI工具集
+    group: cn
+    type: html
+    url: https://ai-bot.cn/daily-ai-news
+    enabled: true       # 2026-12-19 实测：200，按 <div class="news-date"> 分日期的 news-item 列表，链接多为第三方原文
+    filterPreset: cn-recent
+
+# 每日摘要生成配置
+daily:
+  outputDir: docs/daily          # 每日 MD 输出目录（YYYY-MM-DD.md，Asia/Shanghai 日期，每次运行覆盖写当天）
+  topPerGroup: 10                # 每组取前 N 条进摘要（AI 逐条摘要只对其中缺摘要的条目调用）
+  aiSummary:
+    enabled: true                # 由环境变量开关覆盖（ENABLE_AI_SUMMARY=1 或 true，本地自动读取项目根 .env）
+    # OpenAI 兼容端点配置（均走环境变量，不写死 key）：
+    #   LLM_BASE_URL  例如 https://api.deepseek.com/v1
+    #   LLM_API_KEY   你的 key
+    #   LLM_MODEL     例如 deepseek-chat
+    # 摘要缓存：data/ai-cache.json（{ [itemId]: summary, overview: { date, text } }，纳入 git，避免重复计费）

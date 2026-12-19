@@ -1,0 +1,92 @@
+name: fetch
+
+on:
+  schedule:
+    # 每 2 小时抓取一次：相比每小时减少 data/ 的提交膨胀与 Actions 分钟消耗
+    - cron: "0 */2 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+# 同一时间只跑一个抓取任务，避免并发提交互相覆盖；不取消进行中的任务，保证已抓数据落盘
+concurrency:
+  group: fetch-data
+  cancel-in-progress: false
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          # pull --rebase 需要完整历史
+          fetch-depth: 0
+
+      - name: Setup Node 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      # 全源失败时 fetch 会非零退出且不写盘，后续步骤不再执行（不会提交坏数据）
+      - name: Fetch sources
+        env:
+          RSSHUB_BASE_URL: ${{ secrets.RSSHUB_BASE_URL }}
+          S2_API_KEY: ${{ secrets.S2_API_KEY }}
+        run: npm run fetch
+
+      # AI 摘要失败（缺 key、超时、解析失败）不应阻断已抓取数据的提交；步骤会标黄但 job 继续
+      - name: Generate daily digest
+        env:
+          ENABLE_AI_SUMMARY: ${{ secrets.ENABLE_AI_SUMMARY || '0' }}
+          LLM_BASE_URL: ${{ secrets.LLM_BASE_URL }}
+          LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+          LLM_MODEL: ${{ secrets.LLM_MODEL }}
+        continue-on-error: true
+        run: npm run daily
+
+      # 提交前门禁：用本轮新数据跑类型检查、测试与站点构建；任一失败则不提交
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Test
+        run: npm run test
+
+      - name: Build site (gate)
+        env:
+          BASE_PATH: /${{ github.event.repository.name }}
+          SITE_URL: https://${{ github.repository_owner }}.github.io
+        run: npm run build
+
+      - name: Commit and push data
+        if: success()
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+
+          if [ -z "$(git status --porcelain)" ]; then
+            echo "No data changes, skip commit"
+            exit 0
+          fi
+
+          echo "Changed files:"
+          git status --porcelain
+
+          # 先 rebase 到远端最新，避免与手动提交或上一轮残留冲突
+          git pull --rebase --autostash origin "${GITHUB_REF_NAME}"
+
+          git add data docs/daily
+          if git diff --cached --quiet; then
+            echo "Nothing staged under data/ or docs/daily/, skip commit"
+            exit 0
+          fi
+
+          git commit -m "chore(data): update feed $(date -u +%FT%TZ)"
+          git push origin "HEAD:${GITHUB_REF_NAME}"

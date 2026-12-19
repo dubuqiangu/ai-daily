@@ -1,0 +1,138 @@
+---
+import { byRankDesc, feed, sourceColor, sourcesById } from "@/lib/data";
+import { formatFull, heatText } from "@/lib/format";
+
+/**
+ * 数据快照：条目数 / 源正常数 / 抓取时间 / 最热条目（按契约 v2 排序取第 1）。
+ * compact=true 用于移动端 / 中小屏的紧凑条；桌面右侧栏用完整卡片。
+ */
+interface Props {
+  compact?: boolean;
+}
+
+const { compact = false } = Astro.props;
+const okSourceCount = feed.sources.filter((source) => source.ok).length;
+const hottest = [...feed.items].sort(byRankDesc)[0] ?? null;
+const hottestSource = hottest ? sourcesById.get(hottest.sourceId) : null;
+const hottestHeat = hottest ? heatText(hottest) : null;
+const generatedAtText = formatFull(feed.generatedAt);
+const hottestTitle = hottest
+  ? [hottest.title, hottestSource?.label, hottestHeat].filter(Boolean).join(" · ")
+  : "";
+---
+
+{
+  compact ? (
+    <section aria-label="数据快照" class="rounded-xl border bg-card/60 px-3 py-2.5 xl:hidden">
+      <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-muted-foreground">
+        <span>
+          <span class="num font-semibold text-foreground">{feed.items.length}</span> 条
+        </span>
+        <span aria-hidden class="opacity-40">
+          ·
+        </span>
+        <span>
+          源 <span class="num font-semibold text-foreground">{okSourceCount}</span>/{feed.sources.length} 正常
+        </span>
+        <span aria-hidden class="opacity-40">
+          ·
+        </span>
+        <span class="num">抓取于 {generatedAtText}</span>
+      </div>
+      {hottest && (
+        <div class="mt-1.5 flex min-w-0 items-center gap-1.5 text-xs">
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            class="size-3 shrink-0 text-heat"
+            aria-hidden
+          >
+            <path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z" />
+          </svg>
+          <span class="shrink-0 text-muted-foreground">最热</span>
+          <a
+            href={hottest.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="min-w-0 flex-1 truncate font-medium transition-colors hover:text-heat"
+            title={hottestTitle}
+          >
+            {hottest.title}
+          </a>
+          {hottestHeat && (
+            <span class="num shrink-0 rounded bg-primary/12 px-1.5 py-0.5 text-[11px] font-medium text-heat">
+              {hottestHeat}
+            </span>
+          )}
+        </div>
+      )}
+    </section>
+  ) : (
+    <section aria-label="数据快照" class="space-y-3">
+      <h2 class="text-xs font-semibold tracking-widest text-muted-foreground uppercase">数据快照</h2>
+      <div class="grid grid-cols-2 gap-3">
+        <div class="rounded-xl border bg-card/60 p-3">
+          <div class="num text-xl font-semibold">{feed.items.length}</div>
+          <div class="text-xs text-muted-foreground">本轮条目</div>
+        </div>
+        <div class="rounded-xl border bg-card/60 p-3">
+          <div class="num text-xl font-semibold">
+            {okSourceCount}
+            <span class="text-sm text-muted-foreground">/{feed.sources.length}</span>
+          </div>
+          <div class="text-xs text-muted-foreground">源正常</div>
+        </div>
+      </div>
+
+      <div class="rounded-xl border bg-card/60 p-3">
+        <div class="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            class="size-3 text-heat"
+            aria-hidden
+          >
+            <path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z" />
+          </svg>
+          最热条目
+        </div>
+        {hottest ? (
+          <>
+            <a
+              href={hottest.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="mt-1.5 line-clamp-2 block text-[13px] leading-snug font-medium transition-colors hover:text-heat"
+              title={hottestTitle}
+            >
+              {hottest.title}
+            </a>
+            <div class="mt-1.5 flex items-center gap-1.5 text-[11px] text-muted-foreground">
+              <span
+                aria-hidden
+                class="size-1.5 shrink-0 rounded-full"
+                style={`background-color:${hottest ? sourceColor(hottest.sourceId) : "var(--border)"}`}
+              />
+              <span class="min-w-0 truncate">{hottestSource?.label ?? hottest.sourceId}</span>
+              {hottestHeat && <span class="num ml-auto shrink-0 font-medium text-heat">{hottestHeat}</span>}
+            </div>
+          </>
+        ) : (
+          <p class="mt-1.5 text-[13px] text-muted-foreground">暂无条目</p>
+        )}
+      </div>
+
+      <p class="num text-[11px] leading-relaxed text-muted-foreground">
+        抓取于 {generatedAtText}（UTC+8）
+      </p>
+    </section>
+  )
+}

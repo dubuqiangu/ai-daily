@@ -1,0 +1,147 @@
+/* 字体：Inter（数字 tabular-nums）+ Noto Sans SC 子集包；品牌点缀用系统衬线（不引额外字体包） */
+@import "@fontsource-variable/inter";
+@import "@fontsource/noto-sans-sc/400.css";
+@import "@fontsource/noto-sans-sc/700.css";
+
+@import "tailwindcss";
+@import "tw-animate-css";
+@plugin "@tailwindcss/typography";
+
+/* 深色优先：data-theme 由 head 内联脚本设置，避免主题闪烁 */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+:root {
+  --background: oklch(0.98 0.004 95);
+  --foreground: oklch(0.23 0.015 260);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.23 0.015 260);
+  --popover: oklch(1 0 0);
+  --muted: oklch(0.955 0.006 260);
+  --muted-foreground: oklch(0.52 0.015 260);
+  --border: oklch(0.90 0.008 260);
+  --input: oklch(0.90 0.008 260);
+  --primary: oklch(0.53 0.13 160);
+  --primary-foreground: oklch(0.98 0.01 160);
+  --heat: oklch(0.53 0.13 160);
+  --ring: oklch(0.53 0.13 160);
+  --radius: 0.5rem;
+  color-scheme: light;
+}
+
+[data-theme="dark"] {
+  --background: oklch(0.165 0.012 260);
+  --foreground: oklch(0.925 0.008 260);
+  --card: oklch(0.205 0.014 260);
+  --card-foreground: oklch(0.925 0.008 260);
+  --popover: oklch(0.225 0.014 260);
+  --muted: oklch(0.25 0.014 260);
+  --muted-foreground: oklch(0.635 0.015 260);
+  --border: oklch(0.29 0.014 260);
+  --input: oklch(0.31 0.014 260);
+  --primary: oklch(0.75 0.155 162);
+  --primary-foreground: oklch(0.19 0.03 162);
+  --heat: oklch(0.75 0.155 162);
+  --ring: oklch(0.75 0.155 162);
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-heat: var(--heat);
+  --color-ring: var(--ring);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --font-sans: "Inter Variable", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  --font-display: "Noto Serif SC", "Songti SC", "STSong", "SimSun", ui-serif, Georgia, serif;
+}
+
+@layer base {
+  * {
+    border-color: var(--border);
+  }
+  html {
+    scroll-behavior: smooth;
+  }
+  body {
+    background-color: var(--background);
+    color: var(--foreground);
+    font-feature-settings: "cv11", "ss01";
+  }
+  /* 页面顶部一抹极淡的底色渐晕，给深色页一点空气感 */
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0 0 auto 0;
+    height: 28rem;
+    pointer-events: none;
+    background: radial-gradient(60% 100% at 50% 0%, oklch(0.75 0.155 162 / 0.05), transparent 70%);
+    z-index: 0;
+  }
+  ::selection {
+    background: oklch(0.75 0.155 162 / 0.25);
+  }
+}
+
+@utility num {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+
+/* 细滚动条，列表区不显笨重 */
+@layer utilities {
+  .scroll-thin::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  .scroll-thin::-webkit-scrollbar-thumb {
+    background: var(--border);
+    border-radius: 8px;
+  }
+  .scroll-thin::-webkit-scrollbar-track {
+    background: transparent;
+  }
+}
+
+/* Recharts 深色下的网格与文字 */
+.recharts-cartesian-axis-tick text {
+  fill: var(--muted-foreground);
+  font-size: 11px;
+}
+.recharts-cartesian-grid line {
+  stroke: var(--border);
+}
+
+/* 日报「今日概要」导语：比普通段落更突出，深色/浅色都保持可读 */
+.daily-prose .daily-overview-label {
+  margin-top: 1.75rem;
+  margin-bottom: 0.625rem;
+  font-size: 0.75rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--heat);
+}
+.daily-prose .daily-overview-text {
+  margin-top: 0.5rem;
+  margin-bottom: 0.5rem;
+  padding: 0.875rem 1rem;
+  border-left: 2px solid var(--heat);
+  border-radius: 0 0.5rem 0.5rem 0;
+  background: color-mix(in oklab, var(--card) 70%, transparent);
+  font-size: 0.9375rem;
+  line-height: 1.8;
+  color: var(--foreground);
+}
+.daily-prose table {
+  font-size: 0.8125rem;
+}

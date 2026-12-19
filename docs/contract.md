@@ -1,0 +1,105 @@
+# 数据契约 v2（两个 lane 共同遵守，改这里需同步知会另一 lane）
+
+## data/latest.json
+
+由 `npm run fetch` 生成，前端构建时 import，Actions 每次抓取后随站点一起重新构建。
+
+```jsonc
+{
+  "generatedAt": "2026-12-19T15:17:00Z",   // ISO 8601（UTC）
+  "sources": [
+    {
+      "id": "tldr-ai",
+      "label": "TLDR AI",
+      "group": "newsletter",
+      "enabled": true,
+      "ok": true,
+      "itemCount": 20,          // 最终 items[] 中归属于该源的条目数：主来源 sourceId 命中 + matchedSources 命中（去重/截断之后）
+      "fetchedCount": 20,       // 本轮抓到的原始条目数（0 表示抓取失败或 0 条）
+      "error": "HTTP 403 ...",  // 仅 ok:false 时出现
+      "stale": true             // 可选：本轮抓取失败，沿用上一轮该源的条目
+    }
+  ],
+  "items": [
+    {
+      "id": "tldr-ai-1a2b3c4d",          // {sourceId}-{sha1(url)前8位}，全局唯一
+      "title": "OpenAI releases ...",
+      "url": "https://...",              // 必须是原文链接（非聚合站自身页面）
+      "sourceId": "tldr-ai",
+      "group": "newsletter",             // github | ai-news | papers | newsletter | cn
+      "heat": 612,                       // 原生热度数值（可空）：star增量/points/upvotes/点击等
+      "heatLabel": "+612↑",              // 展示用热度文案（可空）
+      "heatScore": 100,                  // 源内名次分 0-100（可空，无 heat 的源一律 null）
+      "matchedSources": ["trendshift"],  // 同 URL 也被这些源收录（跨源去重后的附带信息，可空数组）
+      "publishedAt": "2026-12-19T06:00:00Z", // 可空
+      "summary": "一句话摘要",           // 可空；来源原文摘要或 AI 生成
+      "summarySource": "feed"            // "feed" | "ai" | null
+    }
+  ]
+}
+```
+
+### 规则（v2 修订）
+
+- `group` 枚举固定五种，页面导航按此渲染。
+- **heatScore 定义（源内名次分）**：同源内按 `heat` 降序排名 `r`（1-based，`heat` 相同按 `publishedAt` 降序），
+  `heatScore = Math.max(0, 100 - (r - 1) * 10)`（第 1 名 100、第 2 名 90 … 第 10 名 10、第 11 名起 0）。
+  - 无 `heat` 的条目 `heatScore = null`；无 `heat` 的源全部 null。
+  - 跨源排序统一用 **heatScore 降序 → publishedAt 降序 → id**；无 heatScore 的条目排在带分数条目之后、按 publishedAt 降序。
+  - 这样各源第 1 名同为 100 分，跨源榜单天然近似轮转，不会单源霸榜；原始指标仍通过 `heatLabel` 展示。
+  - **必须在去重与 per-source cap 之后计算**（保证名次只针对最终保留的条目）。
+- 抓取失败的源不出现在 items（除非 `stale:true` 沿用上轮条目），但必须出现在 sources 里且 `ok:false` 并带 `error`。
+- `itemCount` 是最终归属条数（主来源 `sourceId` 命中 + 其余条目 `matchedSources` 命中的数量之和，合并条目对双方都计入贡献）；`fetchedCount` 是抓取原始条数。页面展示/图表统一用 `itemCount`。
+- 抓取结果 0 条的启用源视为 `ok:false`（防止解析器失效被静默当成功）。
+- 去重：先做 URL 规范化（去 `utm_*`/`ref` 等跟踪参数、统一小写 host、去末尾斜杠、arXiv 去 `vN`），同 URL 跨源合并为一条，
+  保留规则：有 heat 的优先，其次发布时间较新者；被合并来源写入 `matchedSources`。
+- 归档 `data/YYYY-MM-DD.json`：**每次成功抓取都覆盖写当天归档**（反映当天最新快照）；日期按 **Asia/Shanghai** 计算。
+- 全源失败时**不得写入** latest.json / 归档，保持上一轮文件不变并非零退出。
+- 部分源失败时沿用上一轮该源的 items（source 标 `ok:false, stale:true, error`）。
+- `publishedAt` 缺失时前端不渲染时间；不得用 0 代替缺失的热度（`?? 0` 是 bug，用 `null`）。
+
+## data/YYYY-MM-DD.json
+
+每日归档，结构与 latest.json 相同，日期为 Asia/Shanghai 当天日期，每次成功运行覆盖写。
+
+## docs/daily/YYYY-MM-DD.md
+
+每日摘要文档，人可读。日期按 **Asia/Shanghai**。外部来源的标题/摘要/URL 拼入前**必须做 Markdown 转义**（防注入/防破坏链接）。
+
+```markdown
+# AI 日报 · 2026-12-19
+
+> 共 N 条，来自 M 个源 · 抓取于 2026-12-19 23:17（UTC+8） · 由 ai-daily 自动生成
+
+## 今日概要
+（仅当启用 AI 摘要时出现：一段 80-200 字的当日全局概要，基于各组要点，不得编造）
+
+## 🔥 今日要点
+- **[标题](url)** — 摘要（来源：机器之心）
+
+## GitHub 热榜
+1. **[标题](url)** +612↑ — 摘要（来源：HelloGitHub）
+
+（每组列 topPerGroup 条；组内按 heatScore 降序→publishedAt 降序，无 heatScore 的按时间；至少标注该组总数与"完整列表见站点"）
+```
+
+- 来源写 `label`（不是 `sourceId`）。
+- 今日要点取法：每组按其排序取前 2 条，且优先不同源（某组前两条若同源，则第 2 条改为该组下一个不同源的条目）。
+
+## AI 摘要（可选）
+
+- 环境变量：`ENABLE_AI_SUMMARY`（`1` 或 `true` 均可）+ `LLM_BASE_URL` / `LLM_API_KEY` / `LLM_MODEL`（OpenAI 兼容）。
+  本地支持从项目根 `.env` 读取（不引入新依赖，自己写小解析器）。
+- 行为：
+  1. **逐条摘要**：对每组按排序取前 `topPerGroup` 条中 `summary` 为空的条目，一次调用返回 JSON 数组 `[{"index":1,"summary":"..."}]`；
+     校验条数与长度（≤60 字）后回填 `item.summary`、`item.summarySource="ai"`；已有原文摘要的条目不覆盖。
+  2. **今日概要**：一次调用生成 80-200 字全局概要，写入 md 的 `## 今日概要` 节。
+  3. 回填后的 items **写回 data/latest.json 与当天归档**，前端列表即可显示 AI 摘要。
+  4. Prompt 必须包含：仅依据给定标题（与来源）撰写，不得补充未出现的事实，不确定则中性表述。
+  5. 任何失败/超时/解析失败：跳过 AI 部分并保留原文摘要与纯聚合 md，绝不中断流程。
+
+## 分工边界
+
+- `scripts/`、`.github/workflows/`、`sources.yaml`、`data/`、`docs/daily/`、`tests/`、`README.md` → 数据 lane（fixer）
+- `src/`、`astro.config.mjs`、`src/styles/` → 前端 lane（designer）
+- 根目录共享文件（package.json / .gitignore / docs/contract.md / LICENSE / .env.example）由 orchestrator 维护

@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" role="img" aria-label="AI 日报">
+  <defs>
+    <radialGradient id="glow" cx="50%" cy="0%" r="90%">
+      <stop offset="0%" stop-color="#57d9a3" stop-opacity="0.22" />
+      <stop offset="100%" stop-color="#57d9a3" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+  <rect width="32" height="32" rx="7" fill="#1b2230" />
+  <rect width="32" height="32" rx="7" fill="url(#glow)" />
+  <rect x="8.5" y="6.75" width="15" height="18.5" rx="2.5" fill="none" stroke="#57d9a3" stroke-width="2.5" />
+  <line x1="9" y1="16" x2="23" y2="16" stroke="#57d9a3" stroke-width="2.5" />
+</svg>

@@ -1,0 +1,101 @@
+---
+import Layout from "@/components/layout/Layout.astro";
+import Header from "@/components/layout/Header.astro";
+import Sidebar from "@/components/layout/Sidebar.astro";
+import DailyHistory from "@/components/daily/DailyHistory.astro";
+import { feed } from "@/lib/data";
+import { formatFull } from "@/lib/format";
+
+/** 构建期扫描 docs/daily/*.md（数据 lane 生成），只动态加载最新一期正文；无文件时给出空状态 */
+const docModules = import.meta.glob("../../../docs/daily/*.md");
+
+const dates = Object.keys(docModules)
+  .map((path) => path.match(/(\d{4}-\d{2}-\d{2})\.md$/)?.[1])
+  .filter((date): date is string => Boolean(date))
+  .sort()
+  .reverse();
+
+const latestDate = dates[0];
+const rendered = latestDate ? await docModules[`../../../docs/daily/${latestDate}.md`]!() : null;
+const LatestContent = rendered?.Content;
+/** 侧栏 / 移动端历史列表只展示最近 30 期，避免长期运行后列表过长 */
+const historyDates = dates.slice(0, 30);
+---
+
+<Layout title="每日摘要 · AI 日报">
+  <Header active="daily" />
+
+  <div class="relative z-10 mx-auto max-w-7xl gap-8 px-4 lg:grid lg:grid-cols-[224px_minmax(0,1fr)_240px]">
+    <Sidebar active="daily" showSources={false} />
+
+    <main class="min-w-0 py-6 lg:py-8">
+      {
+        LatestContent ? (
+          <>
+            <p class="num mb-4 text-xs text-muted-foreground">
+              最新一期 · {latestDate} · 抓取于 {formatFull(feed.generatedAt)}（UTC+8）
+            </p>
+
+            {historyDates.length > 1 && (
+              <details class="group mb-4 rounded-xl border bg-card/60 lg:hidden">
+                <summary class="flex cursor-pointer list-none items-center justify-between gap-2 px-3 py-2.5 text-sm font-medium select-none">
+                  <span>
+                    历史日报（{historyDates.length < dates.length ? `最近 ${historyDates.length} 期` : `${dates.length} 期`}）
+                  </span>
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    class="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-90"
+                    aria-hidden
+                  >
+                    <path d="m9 18 6-6-6-6" />
+                  </svg>
+                </summary>
+                <div class="scroll-thin max-h-64 overflow-y-auto border-t p-2">
+                  <DailyHistory dates={historyDates} activeDate={latestDate} />
+                </div>
+              </details>
+            )}
+
+            <article
+              class="daily-prose prose prose-sm prose-zinc dark:prose-invert max-w-none
+                prose-headings:tracking-tight prose-headings:font-semibold
+                prose-blockquote:border-l-heat prose-blockquote:bg-card/60 prose-blockquote:py-1 prose-blockquote:not-italic
+                prose-a:text-heat prose-a:no-underline hover:prose-a:underline
+                prose-code:rounded prose-code:bg-muted prose-code:px-1 prose-code:py-0.5 prose-code:before:content-none prose-code:after:content-none
+                prose-li:my-0.5"
+            >
+              <LatestContent />
+            </article>
+          </>
+        ) : (
+          <div class="rounded-xl border border-dashed p-12 text-center">
+            <h1 class="text-sm font-semibold">日报尚未生成</h1>
+            <p class="mt-2 text-sm text-muted-foreground">
+              摘要文档由抓取流程写入 docs/daily/，生成后这里会自动出现最新一期。
+            </p>
+          </div>
+        )
+      }
+    </main>
+
+    <aside class="hidden min-w-0 py-8 lg:block">
+      <div class="sticky top-20">
+        <nav aria-label="历史日报">
+          <h2 class="mb-2 text-xs font-semibold tracking-widest text-muted-foreground uppercase">历史日报</h2>
+          {
+            historyDates.length > 0 ? (
+              <DailyHistory dates={historyDates} activeDate={latestDate} />
+            ) : (
+              <p class="text-xs text-muted-foreground">暂无历史归档</p>
+            )
+          }
+        </nav>
+      </div>
+    </aside>
+  </div>
+</Layout>

@@ -1,0 +1,14 @@
+---
+import { feed } from "@/lib/data";
+import { HeatChart } from "@/components/charts/HeatChart";
+import SnapshotStats from "@/components/overview/SnapshotStats.astro";
+import FailedSources from "@/components/overview/FailedSources.astro";
+
+/** 右侧栏（xl 及以上）：数据快照 + 源产出图表 + 源健康提示 */
+---
+
+<div class="space-y-5">
+  <SnapshotStats />
+  <HeatChart client:visible sources={feed.sources} />
+  <FailedSources />
+</div>

@@ -1,0 +1,123 @@
+import { memo } from "react";
+import { Badge } from "@/components/ui/badge";
+import { sourceLabel } from "@/lib/data";
+import { formatFull, formatShort, heatText, relativeTime } from "@/lib/format";
+import type { FeedItem } from "@/lib/types";
+import { cn } from "@/lib/utils";
+
+export interface ItemRowProps {
+  item: FeedItem;
+  sourceLabel: string;
+  sourceColor: string;
+  /** 榜单名次（Top 榜用），从 1 开始 */
+  rank?: number;
+  read: boolean;
+  onOpen: (itemId: string) => void;
+  /** 相对时间基准（传 generatedAt）；缺省时退化为裸时间戳 */
+  nowIso?: string;
+}
+
+function rankBadgeClass(rank: number): string {
+  if (rank === 1) return "bg-heat text-primary-foreground";
+  if (rank === 2) return "bg-heat/70 text-primary-foreground";
+  if (rank === 3) return "bg-heat/40 text-foreground";
+  return "bg-muted text-muted-foreground";
+}
+
+/** 通用条目行：来源色点 + 标题 + 摘要 + 相对时间 + 热度徽章 */
+export const ItemRow = memo(function ItemRow({
+  item,
+  sourceLabel: itemSourceLabel,
+  sourceColor,
+  rank,
+  read,
+  onOpen,
+  nowIso,
+}: ItemRowProps) {
+  const heat = heatText(item);
+  const time = nowIso ? relativeTime(item.publishedAt, nowIso) : item.publishedAt ? formatShort(item.publishedAt) : null;
+  const matchedSources = (item.matchedSources ?? []).filter(Boolean);
+  const matchedLabels = matchedSources.map((sourceId) => sourceLabel(sourceId));
+
+  return (
+    <a
+      href={item.url}
+      target="_blank"
+      rel="noopener noreferrer"
+      onClick={() => onOpen(item.id)}
+      className={cn(
+        "group relative block rounded-lg px-3 py-2.5 transition-colors hover:bg-muted/50",
+        read && "opacity-55",
+      )}
+    >
+      <div className="flex items-baseline gap-2.5">
+        {rank !== undefined && (
+          <span
+            className={cn(
+              "num inline-flex size-5 shrink-0 translate-y-0.5 items-center justify-center rounded text-[11px] font-bold",
+              rankBadgeClass(rank),
+            )}
+          >
+            {rank}
+          </span>
+        )}
+        <div className="min-w-0 flex-1">
+          <div className="flex min-w-0 items-center gap-2 text-[11px] text-muted-foreground">
+            <span className="inline-flex min-w-0 items-center gap-1.5" title={`来源：${itemSourceLabel}`}>
+              <span
+                aria-hidden
+                className="size-1.5 shrink-0 rounded-full"
+                style={{ backgroundColor: sourceColor }}
+              />
+              <span className="truncate">{itemSourceLabel}</span>
+            </span>
+            {matchedSources.length > 0 && (
+              <span
+                className="shrink-0 text-[11px] text-muted-foreground/80"
+                title={`同时被这些源收录：${matchedLabels.join("、")}`}
+              >
+                +{matchedSources.length} 源
+              </span>
+            )}
+            {time ? (
+              <span
+                className="num shrink-0"
+                title={item.publishedAt ? `发布于 ${formatFull(item.publishedAt)}（UTC+8）` : undefined}
+              >
+                {time}
+              </span>
+            ) : (
+              <span
+                className="shrink-0 rounded bg-muted/70 px-1 py-px text-[10px] text-muted-foreground/80"
+                title={item.publishedAt ? undefined : "该源未提供发布时间"}
+              >
+                实时榜
+              </span>
+            )}
+            {heat && (
+              <Badge variant="heat" className="num ml-auto shrink-0 font-semibold">
+                {heat}
+              </Badge>
+            )}
+          </div>
+          <h3 className="mt-1 line-clamp-2 text-sm leading-snug font-medium text-foreground transition-colors group-hover:text-heat">
+            {item.title}
+          </h3>
+          {item.summary && (
+            <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-muted-foreground">
+              {item.summarySource === "ai" && (
+                <span
+                  className="relative -top-px me-1 inline-block rounded border border-border/80 px-1 text-[9px] leading-4 font-semibold tracking-wide text-muted-foreground/90 uppercase"
+                  title="由 AI 生成的摘要"
+                >
+                  AI
+                </span>
+              )}
+              {item.summary}
+            </p>
+          )}
+        </div>
+      </div>
+    </a>
+  );
+});

@@ -1,0 +1,65 @@
+---
+import { GROUPS, itemsInGroup, sortByRank, hasHeatData, sourceColor } from "@/lib/data";
+import { heatText } from "@/lib/format";
+import { withBase } from "@/lib/url";
+
+/** 阶梯式下钻的组入口卡：编号 + 顶部预览 + 前往详情；无热度组按最新预览并标注 */
+---
+
+<div class="grid gap-4 sm:grid-cols-2">
+  {
+    GROUPS.map((group, index) => {
+      const groupItems = itemsInGroup(group.id);
+      // byRankDesc：heatScore 优先，无分值的按发布时间倒序；整组无分值时自然退化为按最新
+      const items = sortByRank(groupItems).slice(0, 3);
+      const total = groupItems.length;
+      const byLatest = !hasHeatData(groupItems);
+      return (
+        <a
+          href={withBase(`/group/${group.id}/`)}
+          class="group relative overflow-hidden rounded-xl border bg-card/60 p-4 transition-colors hover:border-primary/40 hover:bg-card"
+        >
+          <span
+            aria-hidden
+            class="num absolute -top-2 right-3 text-5xl font-bold opacity-[0.06] select-none"
+          >
+            {String(index + 1).padStart(2, "0")}
+          </span>
+          <div class="flex items-center gap-2">
+            <span aria-hidden class="size-2 rounded-full" style={`background-color:${group.accent}`} />
+            <h2 class="text-sm font-semibold">{group.label}</h2>
+            {byLatest && (
+              <span class="rounded bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground">按最新</span>
+            )}
+            <span class="num ml-auto text-xs text-muted-foreground">{total} 条</span>
+          </div>
+          <p class="mt-1 text-xs text-muted-foreground">{group.description}</p>
+
+          <ol class="mt-3 space-y-1.5">
+            {items.map((item) => (
+              <li class="flex min-w-0 items-baseline gap-2 text-xs">
+                <span
+                  aria-hidden
+                  class="size-1.5 shrink-0 translate-y-[-1px] rounded-full"
+                  style={`background-color:${sourceColor(item.sourceId)}`}
+                />
+                <span class="min-w-0 flex-1 truncate text-muted-foreground group-hover:text-foreground">
+                  {item.title}
+                </span>
+                {heatText(item) && (
+                  <span class="num shrink-0 font-medium text-heat">{heatText(item)}</span>
+                )}
+              </li>
+            ))}
+            {items.length === 0 && <li class="text-xs text-muted-foreground">本轮暂无条目</li>}
+          </ol>
+
+          <span class="mt-3 inline-flex items-center gap-1 text-xs font-medium text-heat opacity-0 transition-opacity group-hover:opacity-100">
+            查看全部
+            <span aria-hidden>→</span>
+          </span>
+        </a>
+      );
+    })
+  }
+</div>

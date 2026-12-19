@@ -1,0 +1,57 @@
+---
+import { latestDailyDigest } from "@/lib/daily-summary";
+import { withBase } from "@/lib/url";
+
+/** 总览页顶部的「今日日报」入口卡：日期 + 今日概要 / 要点前 3 条 + 完整日报链接 */
+const digest = await latestDailyDigest();
+---
+
+{
+  digest && (
+    <a
+      href={withBase("/daily/")}
+      class="group relative block overflow-hidden rounded-xl border border-heat/25 bg-card/60 p-4 transition-colors hover:border-heat/50 hover:bg-card"
+      aria-label={`查看 ${digest.date} 日报`}
+    >
+      <span
+        aria-hidden
+        class="absolute inset-y-0 left-0 w-0.5 bg-gradient-to-b from-heat/80 to-heat/10"
+      />
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="font-display text-[15px] font-semibold">今日日报</span>
+        <span class="num rounded-full bg-heat/12 px-2 py-0.5 text-xs font-medium text-heat">{digest.date}</span>
+        {digest.statsLine && <span class="num text-xs text-muted-foreground">{digest.statsLine}</span>}
+        <span class="ml-auto inline-flex items-center gap-1 text-xs font-medium text-heat opacity-70 transition-opacity group-hover:opacity-100">
+          查看完整日报
+          <span aria-hidden>→</span>
+        </span>
+      </div>
+
+      {digest.overview && (
+        <p class="mt-2.5 line-clamp-2 border-l-2 border-heat/40 ps-2.5 text-xs leading-relaxed text-muted-foreground">
+          {digest.overview}
+        </p>
+      )}
+
+      <ol class="mt-3 space-y-2">
+        {digest.highlights.map((highlight, index) => (
+          <li class="flex min-w-0 items-baseline gap-2.5 text-sm">
+            <span class="num shrink-0 text-xs font-bold text-heat/80">{index + 1}.</span>
+            <div class="min-w-0">
+              <span class="line-clamp-1 font-medium">{highlight.title}</span>
+              {highlight.summary && (
+                <span class="line-clamp-1 block text-xs text-muted-foreground">{highlight.summary}</span>
+              )}
+            </div>
+            {highlight.source && (
+              <span class="ml-auto shrink-0 text-[11px] text-muted-foreground">来源：{highlight.source}</span>
+            )}
+          </li>
+        ))}
+        {digest.highlights.length === 0 && (
+          <li class="text-sm text-muted-foreground">今日要点尚未生成</li>
+        )}
+      </ol>
+    </a>
+  )
+}

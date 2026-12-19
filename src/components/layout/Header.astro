@@ -1,0 +1,79 @@
+---
+import { GROUPS, feed, groupCount } from "@/lib/data";
+import { formatFull } from "@/lib/format";
+import { withBase } from "@/lib/url";
+import { ThemeToggle } from "@/components/theme/ThemeToggle";
+import { FreshnessNotice } from "@/components/layout/FreshnessNotice";
+
+interface Props {
+  /** 当前所在组（导航高亮用）；overview / daily 传 "overview" / "daily" */
+  active?: string;
+}
+
+const { active = "overview" } = Astro.props;
+const navItems = [
+  { id: "overview", href: withBase("/"), label: "总览", count: null as number | null },
+  ...GROUPS.map((group) => ({
+    id: group.id,
+    href: withBase(`/group/${group.id}/`),
+    label: group.label,
+    count: groupCount(group.id),
+  })),
+  { id: "daily", href: withBase("/daily/"), label: "每日摘要", count: null as number | null },
+];
+const generatedAtText = formatFull(feed.generatedAt);
+---
+
+<header class="sticky top-0 z-40 border-b bg-background/80 backdrop-blur">
+  <div class="mx-auto flex h-14 max-w-7xl items-center gap-2.5 px-4 sm:gap-3">
+    <a href={withBase("/")} class="flex shrink-0 items-center gap-2">
+      <span
+        aria-hidden
+        class="flex size-7 items-center justify-center rounded-md bg-primary font-display text-[15px] font-bold text-primary-foreground"
+      >
+        日
+      </span>
+      <span class="hidden text-[15px] font-semibold tracking-tight sm:inline">AI 日报</span>
+    </a>
+
+    <span
+      class="num min-w-0 truncate text-[11px] text-muted-foreground md:text-xs"
+      title={`数据抓取时间：${generatedAtText}（UTC+8）`}
+    >
+      抓取于 {generatedAtText}
+    </span>
+
+    <div class="ml-auto flex shrink-0 items-center gap-1">
+      <a
+        href={withBase("/daily/")}
+        class:list={[
+          "rounded-md px-2.5 py-1.5 text-sm transition-colors",
+          active === "daily" ? "bg-muted font-medium" : "text-muted-foreground hover:bg-muted hover:text-foreground",
+        ]}
+      >
+        每日摘要
+      </a>
+      <ThemeToggle client:load />
+    </div>
+  </div>
+
+  <FreshnessNotice client:load generatedAt={feed.generatedAt} />
+
+  {/* 移动端：分组导航横向滚动条 */}
+  <nav class="scroll-thin flex gap-1 overflow-x-auto px-3 pb-2 lg:hidden" aria-label="分组导航">
+    {navItems.map((item) => (
+      <a
+        href={item.href}
+        class:list={[
+          "shrink-0 rounded-full px-3 py-1 text-xs whitespace-nowrap transition-colors",
+          active === item.id
+            ? "bg-primary font-medium text-primary-foreground"
+            : "bg-muted/60 text-muted-foreground hover:text-foreground",
+        ]}
+      >
+        {item.label}
+        {item.count !== null && <span class="num ml-1 opacity-70">{item.count}</span>}
+      </a>
+    ))}
+  </nav>
+</header>
