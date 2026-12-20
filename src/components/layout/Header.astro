@@ -7,7 +7,7 @@ import { FreshnessNotice } from "@/components/layout/FreshnessNotice";
 import { RefreshButton } from "@/components/layout/RefreshButton";
 
 interface Props {
-  /** 当前所在组（导航高亮用）；overview / daily 传 "overview" / "daily" */
+  /** 当前所在组（导航高亮用）；overview / daily / search 传对应值 */
   active?: string;
 }
 
@@ -21,8 +21,11 @@ const navItems = [
     count: groupCount(group.id),
   })),
   { id: "daily", href: withBase("/daily/"), label: "每日摘要", count: null as number | null },
+  { id: "search", href: withBase("/search/"), label: "搜索", count: null as number | null },
 ];
 const generatedAtText = formatFull(feed.generatedAt);
+/** 窄屏顶栏空间有限，只显示时间部分（完整时间在 title 与下方提示条 / 页脚里） */
+const generatedTimeShort = generatedAtText.split(" ")[1] ?? generatedAtText;
 ---
 
 <header class="sticky top-0 z-40 bg-background">
@@ -45,7 +48,8 @@ const generatedAtText = formatFull(feed.generatedAt);
       class="num min-w-0 truncate text-xs text-muted-foreground"
       title={`数据抓取时间：${generatedAtText}（UTC+8）`}
     >
-      抓取于 {generatedAtText}
+      <span class="hidden sm:inline">抓取于 {generatedAtText}</span>
+      <span class="sm:hidden">抓取于 {generatedTimeShort}</span>
     </span>
 
     <div class="ml-auto flex shrink-0 items-center gap-1">
@@ -59,6 +63,32 @@ const generatedAtText = formatFull(feed.generatedAt);
         ]}
       >
         每日摘要
+      </a>
+      <a
+        href={withBase("/search/")}
+        aria-label="搜索全部内容"
+        title="搜索全部内容"
+        aria-current={active === "search" ? "page" : undefined}
+        class:list={[
+          "inline-flex size-10 shrink-0 items-center justify-center rounded-md outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/50 sm:size-8",
+          active === "search"
+            ? "bg-surface-2 text-foreground"
+            : "text-muted-foreground hover:bg-surface-2 hover:text-foreground",
+        ]}
+      >
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          class="size-4"
+          aria-hidden
+        >
+          <circle cx="11" cy="11" r="8" />
+          <path d="m21 21-4.3-4.3" />
+        </svg>
       </a>
       <RefreshButton client:load generatedAt={feed.generatedAt} />
       <ThemeToggle client:load />
@@ -93,7 +123,8 @@ const generatedAtText = formatFull(feed.generatedAt);
       function centerActiveNavItem() {
         var nav = document.querySelector("[data-mobile-nav]");
         if (!nav) return;
-        var activeLink = nav.querySelector('[aria-current="page"]');
+        // 只在 [data-mobile-nav] 内部找当前项：顶栏搜索图标也有 aria-current，但不在这个 nav 里，互不影响
+        var activeLink = nav.querySelector('a[aria-current="page"]');
         if (!activeLink) return;
         var itemLeft = activeLink.offsetLeft - nav.offsetLeft;
         nav.scrollLeft = Math.max(0, itemLeft - (nav.clientWidth - activeLink.offsetWidth) / 2);

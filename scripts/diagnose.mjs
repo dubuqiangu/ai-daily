@@ -1,7 +1,8 @@
 // 诊断脚本：检查 data/latest.json 健康度（源状态、URL 合法性、热度覆盖、host 分布、每日 MD）
 // 用法：npm run diagnose           默认始终退出 0，只打印 WARN
 //       npm run diagnose -- --strict  有 WARN 时退出 1（需要门禁时再用）
-import { readFileSync, existsSync } from "node:fs";
+//       npm run diagnose -- --summary 额外输出 GitHub Flavored Markdown 摘要（GITHUB_STEP_SUMMARY 已设置时追加写入该文件）
+import { appendFileSync, existsSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parse as parseYaml } from "yaml";
@@ -10,10 +11,79 @@ const projectRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const latestPath = join(projectRoot, "data", "latest.json");
 const sourcesConfigPath = join(projectRoot, "sources.yaml");
 const strictMode = process.argv.includes("--strict");
+const summaryMode = process.argv.includes("--summary");
 
 function shanghaiDateStamp(now = new Date()) {
   // en-CA 的日期格式正好是 YYYY-MM-DD
   return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Shanghai" }).format(now);
+}
+
+function escapeMarkdownTableCell(value) {
+  return String(value ?? "")
+    .replace(/\r?\n/g, " ")
+    .replace(/\|/g, "\\|")
+    .trim();
+}
+
+function truncateText(value, maxCharacters = 120) {
+  const characters = Array.from(String(value ?? "").replace(/\s+/g, " ").trim());
+  if (characters.length <= maxCharacters) return characters.join("");
+  return `${characters.slice(0, maxCharacters - 1).join("")}…`;
+}
+
+/** 生成 GitHub Flavored Markdown 健康摘要（纯函数，供 --summary 与测试使用） */
+export function buildMarkdownSummary(report) {
+  const lines = [];
+  lines.push("## ai-daily 数据健康摘要");
+  lines.push("");
+  lines.push(`- generatedAt: \`${report.generatedAt ?? "(缺失)"}\``);
+  lines.push(`- 总条目: ${report.itemsCount}`);
+  lines.push(
+    `- 源数量: ${report.sourcesCount}（ok=${report.statusCounts.ok} / stale=${report.statusCounts.stale} / fail=${report.statusCounts.fail}）`,
+  );
+  lines.push(
+    `- 每日 MD（数据日期 Asia/Shanghai ${report.dataStamp}）: \`${report.dailyMdRelative}\` ${report.dailyMdExists ? "存在" : "缺失"}`,
+  );
+  lines.push(`- 无 URL 条目: ${report.urlCounts.empty}`);
+  lines.push(
+    `- 非法或非 http(s) URL 条目: ${report.urlCounts.invalid + report.urlCounts["non-http"]}（解析失败=${report.urlCounts.invalid}，非 http=${report.urlCounts["non-http"]}）`,
+  );
+  const heatNonNullCount = report.itemsCount - report.heatNullCount;
+  const heatCoveragePercent = report.itemsCount > 0 ? Math.round((heatNonNullCount / report.itemsCount) * 100) : 0;
+  lines.push(
+    `- 热度覆盖: heat 非空 ${heatNonNullCount}/${report.itemsCount}（${heatCoveragePercent}%）；heatScore 非空 ${report.heatScoreNonNullCount}/${report.itemsCount}`,
+  );
+  lines.push(`- 跨源合并条目（matchedSources 非空）: ${report.matchedCount}`);
+  lines.push(`- 摘要来源: feed=${report.feedSummaryCount} / ai=${report.aiSummaryCount}`);
+  lines.push("");
+  lines.push("### 源状态");
+  lines.push("");
+  lines.push("| 源 | 状态 | 条目数 | 说明 |");
+  lines.push("| --- | --- | ---: | --- |");
+  for (const entry of report.sourceEntries) {
+    const note = entry.error ? truncateText(entry.error, 120) : "-";
+    lines.push(`| ${escapeMarkdownTableCell(entry.id)} | ${entry.status} | ${entry.itemCount} | ${escapeMarkdownTableCell(note)} |`);
+  }
+  lines.push("");
+  lines.push("### 分组条目");
+  lines.push("");
+  lines.push("| 分组 | 总条目 | 有 heat | 有 heatScore |");
+  lines.push("| --- | ---: | ---: | ---: |");
+  for (const [groupKey, groupStat] of Object.entries(report.groupStats)) {
+    lines.push(
+      `| ${escapeMarkdownTableCell(groupKey)} | ${groupStat.total} | ${groupStat.withHeat} | ${groupStat.withHeatScore} |`,
+    );
+  }
+  lines.push("");
+  lines.push("### 告警");
+  lines.push("");
+  if (report.warnings.length === 0) {
+    lines.push("无告警");
+  } else {
+    for (const warning of report.warnings) lines.push(`- ${String(warning).replace(/\r?\n/g, " ")}`);
+  }
+  lines.push("");
+  return lines.join("\n");
 }
 
 function classifyUrl(rawUrl) {
@@ -161,11 +231,13 @@ function main() {
   const urlCounts = { empty: 0, invalid: 0, "non-http": 0, ok: 0 };
   const hostCounts = new Map();
   let heatNullCount = 0;
+  let heatScoreNonNullCount = 0;
   for (const item of items) {
     const { kind, host } = classifyUrl(item.url);
     urlCounts[kind] += 1;
     if (host) hostCounts.set(host, (hostCounts.get(host) ?? 0) + 1);
     if (item.heat == null) heatNullCount += 1;
+    if (item.heatScore != null) heatScoreNonNullCount += 1;
   }
 
   const statusCounts = { ok: 0, stale: 0, fail: 0 };
@@ -205,11 +277,17 @@ function main() {
   // 每组统计（回答"空榜单"）
   console.log("\n== group stats ==");
   const groupStats = {};
+  const summaryGroupStats = {};
+  const GROUP_ORDER = ["github", "ai-news", "papers", "newsletter", "cn"];
   for (const item of items) {
     const groupKey = item.group ?? "(missing)";
     groupStats[groupKey] ??= { total: 0, withHeat: 0 };
     groupStats[groupKey].total += 1;
     if (item.heat != null) groupStats[groupKey].withHeat += 1;
+    summaryGroupStats[groupKey] ??= { total: 0, withHeat: 0, withHeatScore: 0 };
+    summaryGroupStats[groupKey].total += 1;
+    if (item.heat != null) summaryGroupStats[groupKey].withHeat += 1;
+    if (item.heatScore != null) summaryGroupStats[groupKey].withHeatScore += 1;
   }
   console.log(JSON.stringify(groupStats, null, 2));
 
@@ -275,6 +353,48 @@ function main() {
   } else {
     console.log("\n未发现问题。");
   }
+
+  if (summaryMode) {
+    const orderedGroupKeys = [
+      ...GROUP_ORDER.filter((groupKey) => groupKey in summaryGroupStats),
+      ...Object.keys(summaryGroupStats).filter((groupKey) => !GROUP_ORDER.includes(groupKey)),
+    ];
+    const orderedGroupStats = {};
+    for (const groupKey of orderedGroupKeys) orderedGroupStats[groupKey] = summaryGroupStats[groupKey];
+
+    const markdown = buildMarkdownSummary({
+      generatedAt: data.generatedAt ?? null,
+      dataStamp,
+      dailyMdRelative,
+      dailyMdExists,
+      itemsCount: items.length,
+      sourcesCount: sources.length,
+      statusCounts,
+      urlCounts,
+      heatNullCount,
+      heatScoreNonNullCount,
+      matchedCount,
+      feedSummaryCount,
+      aiSummaryCount,
+      groupStats: orderedGroupStats,
+      sourceEntries: sources.map((sourceEntry) => ({
+        id: sourceEntry.id ?? "(missing)",
+        status: sourceStatusLabel(sourceEntry),
+        itemCount: Number(sourceEntry.itemCount ?? contributionCounts.get(sourceEntry.id) ?? 0),
+        error: typeof sourceEntry.error === "string" ? sourceEntry.error : null,
+      })),
+      warnings,
+    });
+
+    const stepSummaryPath = process.env.GITHUB_STEP_SUMMARY?.trim();
+    if (stepSummaryPath) {
+      appendFileSync(stepSummaryPath, `${markdown}\n`, "utf8");
+      console.log(`\n== GitHub Step Summary ==\n已追加写入 ${stepSummaryPath}`);
+    } else {
+      console.log(`\n${markdown}`);
+    }
+  }
 }
 
-main();
+const isMainModule = Boolean(process.argv[1]) && resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+if (isMainModule) main();

@@ -1,5 +1,6 @@
 ---
 import DailyPage from "@/components/daily/DailyPage.astro";
+import { buildDailyDescription } from "@/lib/daily-description";
 import { dailyDates, loadDailyMarkdown } from "@/lib/daily-docs";
 import { parseDailyDocument } from "@/lib/daily-document";
 
@@ -10,12 +11,19 @@ const dates = dailyDates;
 const latestDate = dates[0];
 const markdown = latestDate ? await loadDailyMarkdown(latestDate) : null;
 const doc = latestDate && markdown ? parseDailyDocument(latestDate, markdown) : null;
+const description = buildDailyDescription(doc);
 
 const fallbackLoader = latestDate ? docModules[`../../../docs/daily/${latestDate}.md`] : undefined;
 const rendered = doc?.unknown && fallbackLoader ? await fallbackLoader() : null;
 const FallbackContent = rendered?.Content ?? null;
 ---
 
-<DailyPage doc={doc} dates={dates} title="每日摘要 · AI 日报">
+<DailyPage
+  doc={doc}
+  dates={dates}
+  title="每日摘要 · AI 日报"
+  description={description}
+  canonicalPath={latestDate ? `/daily/${latestDate}/` : "/daily/"}
+>
   {FallbackContent && <FallbackContent slot="fallback" />}
 </DailyPage>

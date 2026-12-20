@@ -6,7 +6,7 @@ import { SourcePanel } from "@/components/feed/SourcePanel";
 
 interface Props {
   active?: string;
-  /** 日报页不渲染 SourcePanel（信息源筛选只和当日榜单联动） */
+  /** 日报页 / 搜索页不渲染 SourcePanel（信息源筛选只和榜单、分组列表联动） */
   showSources?: boolean;
 }
 
@@ -47,6 +47,37 @@ const sourceScopeHint =
             </li>
           ))}
         </ul>
+      </nav>
+
+      <nav aria-label="全站搜索" class="border-t border-hairline pt-4">
+        <a
+          href={withBase("/search/")}
+          aria-current={active === "search" ? "page" : undefined}
+          class:list={[
+            "relative flex min-h-10 items-center gap-2 rounded-md px-2.5 py-2 text-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/50",
+            active === "search"
+              ? "bg-surface-2 font-medium text-foreground"
+              : "text-muted-foreground hover:bg-surface-1 hover:text-foreground",
+          ]}
+        >
+          {active === "search" && (
+            <span aria-hidden class="absolute inset-y-1.5 left-0 w-0.5 rounded-full bg-primary" />
+          )}
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            class="size-3.5 shrink-0"
+            aria-hidden
+          >
+            <circle cx="11" cy="11" r="8" />
+            <path d="m21 21-4.3-4.3" />
+          </svg>
+          <span class="min-w-0 flex-1 truncate">全站搜索</span>
+        </a>
       </nav>
 
       {

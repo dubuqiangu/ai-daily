@@ -1,5 +1,6 @@
 ---
 import DailyPage from "@/components/daily/DailyPage.astro";
+import { buildDailyDescription } from "@/lib/daily-description";
 import { dailyDates, loadDailyMarkdown } from "@/lib/daily-docs";
 import { parseDailyDocument } from "@/lib/daily-document";
 
@@ -13,12 +14,13 @@ const docModules = import.meta.glob("../../../docs/daily/*.md");
 const { date } = Astro.params;
 const markdown = await loadDailyMarkdown(date);
 const doc = markdown ? parseDailyDocument(date, markdown) : null;
+const description = buildDailyDescription(doc);
 
 const fallbackLoader = doc?.unknown ? docModules[`../../../docs/daily/${date}.md`] : undefined;
 const rendered = fallbackLoader ? await fallbackLoader() : null;
 const FallbackContent = rendered?.Content ?? null;
 ---
 
-<DailyPage doc={doc} dates={dailyDates} title={`${date} 日报 · AI 日报`}>
+<DailyPage doc={doc} dates={dailyDates} title={`${date} 日报 · AI 日报`} description={description} canonicalPath={`/daily/${date}/`}>
   {FallbackContent && <FallbackContent slot="fallback" />}
 </DailyPage>

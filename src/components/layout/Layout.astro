@@ -2,15 +2,110 @@
 import "@/styles/global.css";
 import { feed } from "@/lib/data";
 import { formatFull } from "@/lib/format";
+import {
+  buildArticleJsonLd,
+  buildOpenGraph,
+  buildWebsiteJsonLd,
+  normalizeBasePath,
+  normalizeOrigin,
+  serializeJsonLd,
+  stripBasePath,
+} from "@/lib/seo";
 import { withBase } from "@/lib/url";
 
 interface Props {
   title: string;
   description?: string;
+  /** 页面类型：日报页传 "article"，其余默认 "website" */
+  type?: "website" | "article";
+  /** 不希望被搜索引擎收录（404 页） */
+  noindex?: boolean;
+  /** 日报日期（YYYY-MM-DD），用于 Article JSON-LD 的 headline 与 datePublished */
+  articleDate?: string | null;
+  /** 显式指定 canonical 路径（相对站内 base，如 "/daily/2026-12-20/"）；缺省取当前 pathname */
+  canonicalPath?: string;
 }
 
-const { title, description = "AI 与开源信息聚合 · 多源热度总览与每日摘要" } = Astro.props;
+const {
+  title,
+  description = "AI 与开源信息聚合 · 多源热度总览与每日摘要",
+  type = "website",
+  noindex = false,
+  articleDate = null,
+  canonicalPath,
+} = Astro.props;
+
+const SITE_NAME = "AI 日报";
+const SITE_DESCRIPTION = "AI 与开源信息聚合 · 多源热度总览与每日摘要";
+
 const generatedAtText = formatFull(feed.generatedAt);
+
+/**
+ * 只有配置了 SITE_URL（生产构建）才输出需要绝对 URL 的 canonical / og:url / og:image / JSON-LD；
+ * 本地默认构建 Astro.site 为空，这些标签整体跳过，绝不输出 localhost 或占位域名。
+ * noindex 页面（404）不输出 canonical 与结构化数据，避免把不存在的地址暴露给搜索引擎。
+ */
+const siteOrigin = normalizeOrigin(Astro.site);
+const basePath = normalizeBasePath(import.meta.env.BASE_URL);
+
+/**
+ * 绝对地址统一用 new URL(withBase(path), Astro.site) 解析（base 前缀由 withBase 负责，不手写 "/x"）；
+ * Astro.site 为空或非法时返回 null，调用方跳过对应标签，绝不输出 localhost 或占位域名。
+ */
+function absoluteUrl(path: string): string | null {
+  if (!siteOrigin) return null;
+  try {
+    return new URL(withBase(path), siteOrigin).toString();
+  } catch {
+    return null;
+  }
+}
+
+// /daily/ 聚合页与最新一期同内容，canonical 指向最新一期；/search/ 只认路径不带 q
+const canonicalUrl = noindex
+  ? null
+  : absoluteUrl(canonicalPath ?? stripBasePath(Astro.url.pathname, basePath));
+const homeUrl = absoluteUrl("/");
+const searchUrl = absoluteUrl("/search/");
+const ogImageUrl = absoluteUrl("/og-image.png");
+const rssUrl = withBase("/rss.xml");
+
+const socialMeta = buildOpenGraph({
+  title,
+  description,
+  url: canonicalUrl,
+  imageUrl: ogImageUrl,
+  imageAlt: "AI 日报：AI 与开源资讯聚合，每 2 小时更新",
+  type,
+  siteName: SITE_NAME,
+});
+
+const jsonLdBlocks: Record<string, unknown>[] = [];
+if (homeUrl && !noindex) {
+  jsonLdBlocks.push(
+    buildWebsiteJsonLd({
+      name: SITE_NAME,
+      url: homeUrl,
+      description: SITE_DESCRIPTION,
+      inLanguage: "zh-CN",
+      publisherName: SITE_NAME,
+      searchUrl,
+    }),
+  );
+  if (type === "article" && canonicalUrl && articleDate) {
+    jsonLdBlocks.push(
+      buildArticleJsonLd({
+        headline: `${SITE_NAME} · ${articleDate}`,
+        datePublished: articleDate,
+        description,
+        url: canonicalUrl,
+        inLanguage: "zh-CN",
+        publisherName: SITE_NAME,
+        websiteUrl: homeUrl,
+      }),
+    );
+  }
+}
 ---
 
 <!doctype html>
@@ -19,9 +114,24 @@ const generatedAtText = formatFull(feed.generatedAt);
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link rel="icon" type="image/svg+xml" href={withBase("/favicon.svg")} />
+    <title>{title}</title>
     <meta name="description" content={description} />
     <meta name="generator" content={Astro.generator} />
-    <title>{title}</title>
+    {canonicalUrl && <link rel="canonical" href={canonicalUrl} />}
+    <link rel="alternate" type="application/rss+xml" title="AI 日报 · 每日摘要" href={rssUrl} />
+    {noindex && <meta name="robots" content="noindex" />}
+    <meta name="theme-color" content="#010102" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    {socialMeta.map((tag) =>
+      tag.kind === "property" ? (
+        <meta property={tag.name} content={tag.content} />
+      ) : (
+        <meta name={tag.name} content={tag.content} />
+      ),
+    )}
+    {jsonLdBlocks.map((block) => (
+      <script type="application/ld+json" set:html={serializeJsonLd(block)} />
+    ))}
     <script is:inline>
       // 首屏前设定主题，避免深色优先下的闪烁；默认深色
       (function () {
@@ -51,6 +161,14 @@ const generatedAtText = formatFull(feed.generatedAt);
         <span>排名说明：每个来源内先按热度计分，再合并排序</span>
         <span aria-hidden class="hidden text-hairline-tertiary sm:inline">·</span>
         <span>偏好仅保存在本地浏览器</span>
+        <span aria-hidden class="hidden text-hairline-tertiary sm:inline">·</span>
+        <a
+          href={rssUrl}
+          class="inline-flex min-h-10 w-fit items-center rounded-sm px-1 outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 sm:min-h-8 sm:px-0"
+          title="订阅每日摘要 RSS（站内文件）"
+        >
+          RSS 订阅
+        </a>
       </div>
       <details class="group mx-auto max-w-7xl px-4 pb-4 text-xs leading-relaxed text-muted-foreground">
         <summary

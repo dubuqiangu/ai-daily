@@ -1,0 +1,96 @@
+---
+import Layout from "@/components/layout/Layout.astro";
+import Header from "@/components/layout/Header.astro";
+import Sidebar from "@/components/layout/Sidebar.astro";
+import { GlobalSearch } from "@/components/search/GlobalSearch";
+import { GROUPS, feed } from "@/lib/data";
+import { decodeHtmlEntities } from "@/lib/format";
+import { buildSearchIndex, searchEntries } from "@/lib/search";
+import { isSafeExternalUrl, withBase } from "@/lib/url";
+
+const description = `搜索 AI 日报全部 ${feed.items.length} 条内容：按标题、摘要或来源查找 GitHub 热榜、AI 新闻、论文、Newsletter 与中文源。`;
+
+/** 无 JS 兜底：服务端渲染按默认热度排序的前 10 条，直接在 HTML 里给出可点链接 */
+const fallbackEntries = searchEntries(buildSearchIndex(feed).entries, "", "all").slice(0, 10);
+const groupLabelById = new Map(GROUPS.map((group) => [group.id, group.label]));
+const fallbackLinkClass =
+  "rounded-sm text-heat outline-none underline-offset-2 hover:underline focus-visible:ring-2 focus-visible:ring-ring/50";
+---
+
+<Layout title="全站搜索 · AI 日报" description={description} canonicalPath="/search/">
+  <Header active="search" />
+
+  <div class="relative z-10 mx-auto w-full max-w-7xl gap-8 px-4 lg:grid lg:grid-cols-[224px_minmax(0,1fr)]">
+    {/* 搜索范围是全部条目，与信息源隐藏设置无关，因此不展示信息源筛选面板 */}
+    <Sidebar active="search" showSources={false} />
+
+    {/* scroll-mt 设成一屏高：「跳到主要内容」落回页面最顶端，避开 sticky 头部与提示条 */}
+    <main id="main-content" tabindex="-1" class="min-w-0 scroll-mt-[100vh] space-y-5 py-6 outline-none lg:py-8">
+      <header>
+        <h1 class="text-2xl font-semibold tracking-[-0.5px]">全站搜索</h1>
+        <p class="mt-1.5 text-sm text-muted-foreground">
+          在跨 {feed.sources.length} 个来源聚合的全部 {feed.items.length} 条内容中查找，支持标题、摘要与来源名。
+        </p>
+      </header>
+
+      {/* 无 JS 兜底：隐藏依赖 JavaScript 的搜索岛，改为服务端直出的导航链接与前 10 条内容 */}
+      <noscript>
+        <style>
+          [data-global-search] {
+            display: none;
+          }
+        </style>
+        <div class="rounded-lg border border-dashed border-hairline bg-surface-1 p-5 text-sm text-muted-foreground">
+          <p class="font-medium text-foreground">全站搜索需要启用 JavaScript。</p>
+          <p class="mt-1 text-xs leading-relaxed">
+            也可以直接从下面的页面开始浏览，或者先看看这 10 条热门内容：
+          </p>
+          <ul class="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs">
+            <li>
+              <a class={fallbackLinkClass} href={withBase("/")}>总览</a>
+            </li>
+            {GROUPS.map((group) => (
+              <li>
+                <a class={fallbackLinkClass} href={withBase(`/group/${group.id}/`)}>
+                  {group.label}
+                </a>
+              </li>
+            ))}
+            <li>
+              <a class={fallbackLinkClass} href={withBase("/daily/")}>
+                每日摘要
+              </a>
+            </li>
+          </ul>
+
+          <h2 class="mt-5 text-xs font-medium tracking-[0.4px] text-muted-foreground uppercase">
+            先看看这些
+          </h2>
+          <ol class="mt-2 space-y-2.5">
+            {fallbackEntries.map((entry) => (
+              <li class="min-w-0">
+                {isSafeExternalUrl(entry.url) ? (
+                  <a
+                    href={entry.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="text-sm font-medium text-foreground underline-offset-2 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring/50"
+                  >
+                    {decodeHtmlEntities(entry.title)}
+                  </a>
+                ) : (
+                  <span class="text-sm font-medium text-foreground">{decodeHtmlEntities(entry.title)}</span>
+                )}
+                <p class="mt-0.5 text-xs">
+                  {entry.sourceLabel} · {groupLabelById.get(entry.group) ?? entry.group}
+                </p>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </noscript>
+
+      <GlobalSearch client:load sources={feed.sources} nowIso={feed.generatedAt} />
+    </main>
+  </div>
+</Layout>

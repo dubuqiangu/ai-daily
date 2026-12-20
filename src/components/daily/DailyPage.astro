@@ -5,6 +5,7 @@ import Sidebar from "@/components/layout/Sidebar.astro";
 import DailyEntryRow from "@/components/daily/DailyEntryRow.astro";
 import DailyHistory from "@/components/daily/DailyHistory.astro";
 import { GROUPS, feed } from "@/lib/data";
+import { buildDailyDescription } from "@/lib/daily-description";
 import type { DailyDocument, DailyGroupSection } from "@/lib/daily-document";
 import { withBase } from "@/lib/url";
 
@@ -14,9 +15,14 @@ interface Props {
   /** 所有已有日报日期（newest first） */
   dates: string[];
   title: string;
+  /** 页面 meta description；缺省时由文档内容推导（今日概要优先） */
+  description?: string;
+  /** 显式 canonical 路径（/daily/ 聚合页指向最新一期） */
+  canonicalPath?: string;
 }
 
-const { doc, dates, title } = Astro.props;
+const { doc, dates, title, description, canonicalPath } = Astro.props;
+const metaDescription = description ?? buildDailyDescription(doc);
 
 const orderedDates = [...dates].sort().reverse();
 const historyDates = orderedDates.slice(0, 30);
@@ -63,7 +69,7 @@ const periodNavLinkClass =
   "num inline-flex h-10 items-center gap-1 rounded-md border border-hairline bg-surface-1 px-2.5 text-xs text-muted-foreground outline-none transition-colors hover:border-hairline-strong hover:bg-surface-2 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 sm:h-8";
 ---
 
-<Layout title={title}>
+<Layout title={title} description={metaDescription} type="article" articleDate={doc?.date ?? null} canonicalPath={canonicalPath}>
   <Header active="daily" />
 
   <div

@@ -8,6 +8,7 @@ on:
 
 permissions:
   contents: write
+  issues: write
 
 # 同一时间只跑一个抓取任务，避免并发提交互相覆盖；不取消进行中的任务，保证已抓数据落盘
 concurrency:
@@ -51,6 +52,10 @@ jobs:
         continue-on-error: true
         run: npm run daily
 
+      # 数据健康摘要写入 Actions job summary（exit 0，非硬门禁；失败/沿用源与 WARN 直接在运行页面可见）
+      - name: Diagnose data
+        run: node scripts/diagnose.mjs --summary
+
       # 提交前门禁：用本轮新数据跑类型检查、测试与站点构建；任一失败则不提交
       - name: Typecheck
         run: npm run typecheck
@@ -90,3 +95,59 @@ jobs:
 
           git commit -m "chore(data): update feed $(date -u +%FT%TZ)"
           git push origin "HEAD:${GITHUB_REF_NAME}"
+
+      # 失败告警：同一标题只保留一个 open issue，后续失败追加评论；建 issue 失败不影响原始失败状态
+      - name: Report failure issue
+        if: failure()
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          TITLE="[ops] 定时抓取失败"
+          RUN_URL="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          EXISTING_NUMBER="$(gh issue list --state open --limit 100 --json number,title --jq 'map(select(.title == "[ops] 定时抓取失败")) | .[0].number // empty' || true)"
+          EXISTING_NUMBER="$(printf '%s' "${EXISTING_NUMBER}" | tr -d '[:space:]')"
+          case "${EXISTING_NUMBER}" in
+            ''|*[!0-9]*) EXISTING_NUMBER="" ;;
+          esac
+          BODY="$(cat <<EOF
+          定时抓取工作流运行失败。
+
+          - 运行链接: ${RUN_URL}
+          - 触发事件: ${{ github.event_name }}
+          - commit: ${{ github.sha }}
+          - 失败时间 (UTC): $(date -u +%FT%TZ)
+          EOF
+          )"
+          if [ -n "$EXISTING_NUMBER" ]; then
+            echo "已有 open 告警 issue #${EXISTING_NUMBER}，追加评论"
+            gh issue comment "$EXISTING_NUMBER" --body "$BODY"
+          else
+            echo "创建新的告警 issue"
+            gh issue create --title "$TITLE" --body "$BODY"
+          fi
+
+      # 恢复通知：成功运行后关闭仍处于 open 状态的失败告警 issue
+      - name: Close failure issue on success
+        if: success()
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          RUN_URL="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          EXISTING_NUMBER="$(gh issue list --state open --limit 100 --json number,title --jq 'map(select(.title == "[ops] 定时抓取失败")) | .[0].number // empty' || true)"
+          EXISTING_NUMBER="$(printf '%s' "${EXISTING_NUMBER}" | tr -d '[:space:]')"
+          case "${EXISTING_NUMBER}" in
+            ''|*[!0-9]*) EXISTING_NUMBER="" ;;
+          esac
+          if [ -z "$EXISTING_NUMBER" ]; then
+            echo "没有 open 的失败告警 issue，无需关闭"
+            exit 0
+          fi
+          echo "关闭已恢复的告警 issue #${EXISTING_NUMBER}"
+          gh issue comment "$EXISTING_NUMBER" --body "本次运行已恢复：${RUN_URL}"
+          gh issue close "$EXISTING_NUMBER"

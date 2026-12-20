@@ -4,6 +4,11 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  # fetch 用默认 GITHUB_TOKEN push 时不会触发 push 事件；改由 fetch 完成后通过 workflow_run 触发部署
+  workflow_run:
+    workflows: [fetch]
+    types: [completed]
+    branches: [main]
 
 permissions:
   contents: read
@@ -19,6 +24,10 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    # workflow_run 仅在 fetch 成功完成时部署；push / workflow_dispatch 照常构建
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    outputs:
+      generated_at: ${{ steps.data-meta.outputs.generated_at }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -32,12 +41,39 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      # 数据新鲜度提示：按 data/latest.json 的 generatedAt 判断，超过 12 小时只告警不失败
+      - name: Check data freshness
+        run: |
+          node -e '
+          const fs = require("node:fs");
+          const data = JSON.parse(fs.readFileSync("data/latest.json", "utf8"));
+          const generatedAtMs = Date.parse(data.generatedAt);
+          if (Number.isNaN(generatedAtMs)) {
+            console.log("::warning::data/latest.json generatedAt is missing or invalid");
+            process.exit(0);
+          }
+          const ageHours = (Date.now() - generatedAtMs) / 3600000;
+          console.log("data generatedAt=" + data.generatedAt + " ageHours=" + ageHours.toFixed(2));
+          if (ageHours > 12) {
+            console.log("::warning::data is " + ageHours.toFixed(1) + "h old (generatedAt=" + data.generatedAt + ")");
+          }
+          '
+
       - name: Build site
+        id: build
         env:
           # 项目站部署在 https://<owner>.github.io/<repo>/ 子路径下
           BASE_PATH: /${{ github.event.repository.name }}
           SITE_URL: https://${{ github.repository_owner }}.github.io
         run: npm run build
+
+      # 导出本次构建产物的 generatedAt，供 deploy 后冒烟检查断言线上 meta.json 是否更新
+      - name: Export generatedAt
+        id: data-meta
+        run: |
+          GENERATED_AT="$(node -p "require('./data/latest.json').generatedAt")"
+          echo "generated_at=${GENERATED_AT}" >> "$GITHUB_OUTPUT"
+          echo "generated_at=${GENERATED_AT}"
 
       - name: Configure Pages
         uses: actions/configure-pages@v5
@@ -49,7 +85,9 @@ jobs:
 
   deploy:
     needs: build
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -57,3 +95,78 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
+
+      # 部署本身已成功；以下仅为冒烟检查（绕开 Pages CDN 缓存），失败只告警不改部署结果
+      - name: Verify deployed site (smoke check; deploy already succeeded)
+        continue-on-error: true
+        timeout-minutes: 5
+        env:
+          DEPLOY_URL: ${{ steps.deployment.outputs.page_url }}
+          EXPECTED_GENERATED_AT: ${{ needs.build.outputs.generated_at }}
+          SMOKE_ID: ${{ github.run_id }}
+        run: |
+          set -uo pipefail
+          BASE_URL="${DEPLOY_URL%/}"
+          echo "部署已成功，开始冒烟检查（仅告警，不影响部署结果）: BASE_URL=${BASE_URL}"
+          SMOKE_FAILED=0
+          warn() { echo "::warning::$*"; }
+
+          HOME_FILE="$(mktemp)"
+          HOME_URL="${BASE_URL}/?smoke=${SMOKE_ID}"
+          echo "校验首页: ${HOME_URL}"
+          if ! HOME_CODE="$(curl -fsS --retry 6 --retry-delay 10 --retry-all-errors -o "${HOME_FILE}" -w "%{http_code}" "${HOME_URL}")"; then
+            HOME_CODE="000"
+          fi
+          echo "首页 HTTP 状态: ${HOME_CODE}"
+          if [ "${HOME_CODE}" != "200" ]; then
+            warn "部署已成功，仅冒烟检查未通过：首页 HTTP ${HOME_CODE} (${HOME_URL})"
+            SMOKE_FAILED=1
+          elif grep -qF '<link rel="canonical"' "${HOME_FILE}"; then
+            echo "首页包含 canonical 链接"
+          else
+            warn "部署已成功，仅冒烟检查告警：首页未找到 <link rel=\"canonical\">（可能 SEO/canonical 产物尚未上线）"
+          fi
+          rm -f "${HOME_FILE}" || true
+
+          META_FILE="$(mktemp)"
+          META_URL="${BASE_URL}/meta.json?smoke=${SMOKE_ID}"
+          echo "校验 meta.json: ${META_URL}"
+          if ! META_CODE="$(curl -fsS --retry 6 --retry-delay 10 --retry-all-errors -o "${META_FILE}" -w "%{http_code}" "${META_URL}")"; then
+            META_CODE="000"
+          fi
+          echo "meta.json HTTP 状态: ${META_CODE}"
+          if [ "${META_CODE}" != "200" ]; then
+            warn "部署已成功，仅冒烟检查未通过：meta.json HTTP ${META_CODE} (${META_URL})"
+            SMOKE_FAILED=1
+          else
+            ACTUAL_GENERATED_AT="$(sed -nE 's/.*"generatedAt"[[:space:]]*:[[:space:]]*"([^"]*)".*/\1/p' "${META_FILE}" | head -n 1 || true)"
+            echo "meta.json 内容预览: $(head -c 300 "${META_FILE}")"
+            echo "expected generatedAt=${EXPECTED_GENERATED_AT:-<empty>}"
+            echo "actual   generatedAt=${ACTUAL_GENERATED_AT:-<empty>}"
+            if [ -z "${EXPECTED_GENERATED_AT:-}" ]; then
+              warn "部署已成功，仅冒烟检查告警：构建产物缺少 expected generatedAt"
+            elif [ "${ACTUAL_GENERATED_AT}" != "${EXPECTED_GENERATED_AT}" ]; then
+              warn "部署已成功，仅冒烟检查未通过：meta.json generatedAt 与本次构建不一致（expected=${EXPECTED_GENERATED_AT} actual=${ACTUAL_GENERATED_AT:-<empty>}）"
+              SMOKE_FAILED=1
+            elif ! grep -qF "\"generatedAt\":\"${EXPECTED_GENERATED_AT}\"" "${META_FILE}"; then
+              echo "提示：meta.json 文本未匹配紧凑格式 \"generatedAt\":\"${EXPECTED_GENERATED_AT}\"，但解析值一致，按通过处理"
+            fi
+          fi
+          rm -f "${META_FILE}" || true
+
+          # 可选产物：线上未提供或未就绪时仅告警，不判失败
+          for OPTIONAL_PATH in sitemap.xml rss.xml; do
+            OPTIONAL_URL="${BASE_URL}/${OPTIONAL_PATH}?smoke=${SMOKE_ID}"
+            OPTIONAL_CODE="$(curl -sS --retry 6 --retry-delay 10 --retry-all-errors -o /dev/null -w "%{http_code}" "${OPTIONAL_URL}" || true)"
+            if [ "${OPTIONAL_CODE}" = "200" ]; then
+              echo "可选产物 ${OPTIONAL_PATH}: HTTP 200"
+            else
+              warn "可选产物 ${OPTIONAL_PATH} 未就绪（HTTP ${OPTIONAL_CODE:-000}），不视为失败"
+            fi
+          done
+
+          if [ "${SMOKE_FAILED}" != "0" ]; then
+            warn "部署已成功，仅冒烟检查未通过；请查看上方告警排查 CDN / 内容问题，不要误以为部署失败"
+            exit 1
+          fi
+          echo "冒烟检查通过：首页与 meta.json 内容符合预期"

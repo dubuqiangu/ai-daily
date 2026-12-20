@@ -18,14 +18,18 @@
 - **结构化日报页**：`/daily/`（最新一期）与 `/daily/YYYY-MM-DD/`（历史归档）在构建期解析 Markdown 为结构化视图，解析失败回退原始 Markdown
 - **纯静态**：无数据库、无服务端；构建时读取 `data/latest.json` 与 `docs/daily/`，支持子路径部署（GitHub Pages 项目站）；访问时无法服务端重新抓取，数据更新由 GitHub Actions 或本地脚本完成
 - **静态站刷新检查**：构建期产出 `/meta.json`（仅抓取时间与计数），页面头部「刷新」按钮与过期提示可检查是否有新版本；有新版本时带缓存破坏参数重新加载当前页
-- **自动化**：GitHub Actions 每 2 小时抓取、校验、提交数据（支持 `workflow_dispatch` 手动触发）；push 到 `main` 自动构建部署 Pages；本地可用 `npm run refresh` 一次完成抓取 + 日报
+- **自动化**：GitHub Actions 每 2 小时抓取、校验、提交数据（支持 `workflow_dispatch` 手动触发）；push 到 `main` 或 `fetch` 成功完成后（`workflow_run`）自动构建部署 Pages；本地可用 `npm run refresh` 一次完成抓取 + 日报
+- **全站搜索（`/search/`）**：构建期生成静态索引 `/search-index.json`（精简字段），页面挂载后按需拉取；React 岛屿 + 分组筛选（全部 / GitHub / 新闻 / 论文 / Newsletter / 中文），ASCII 按整词边界、中文按子串、多词 AND，标题命中排在摘要与来源之前；`?q=` / `?group=` 写入地址栏可分享与刷新还原；结果行复用 `ItemRow`（已读状态与全站一致）；无 JS 时 `<noscript>` 给出导航链接与前 10 条热门内容兜底
+- **SEO 与订阅**：`/rss.xml`（最近 30 期日报）、`/sitemap.xml`（总览、5 个分组、`/daily/`、各期日报与 `/search/`）、`/robots.txt`、404 页（`noindex`）；`canonical`、Open Graph / Twitter Card（`public/og-image.png` 1200×630）、JSON-LD（WebSite + SearchAction、日报页 Article）；仅在配置 `SITE_URL` 时输出绝对 URL，未配置时跳过这些标签，不输出 localhost 或占位域名
+- **运维可观测**：`node scripts/diagnose.mjs --summary` 输出 GitHub Flavored Markdown 数据健康摘要（`GITHUB_STEP_SUMMARY` 存在时追加写入 job summary，否则打印 stdout）；`fetch.yml` 失败自动创建/评论 `[ops] 定时抓取失败` issue、恢复后评论并关闭；`pages.yml` 部署后带缓存破坏参数冒烟检查首页 `canonical` 与 `/meta.json` 的 `generatedAt`（只告警，不改部署结论）
 
 ## 技术栈
 
 - **前端**：Astro 5 + React 19 岛屿 + Tailwind CSS 4 + Recharts + Radix UI，静态导出；视觉遵循根目录 [DESIGN.md](DESIGN.md)（Linear 基底 + 翠绿热度强调色，深色默认 + 浅色两套表面阶梯，不引入新字体包/新 UI 库，继续用 Inter Variable + Noto Sans SC + Tailwind 4 + lucide + Radix）；`/meta.json` 由 `src/pages/meta.json.ts` 在构建期生成；日报回退 Markdown 经 `rehype-sanitize` 白名单净化，站外链接由 `rehypeDailyExternalLinks` 统一补 `target/rel`
 - **数据脚本**：TypeScript（`tsx` 直接运行），`rss-parser`、`yaml`，零数据库
 - **测试**：`node:test` + `tsx --test`，TypeScript 类型检查 `tsc --noEmit`
-- **CI/CD**：GitHub Actions（`fetch.yml` / `pages.yml`）+ GitHub Pages
+- **搜索与 SEO 纯函数**：`src/lib/search.ts` / `seo.ts` / `xml.ts` / `rss.ts` / `sitemap.ts` 不依赖 Astro 运行时，搜索岛、构建期端点与单测共用同一套实现；不新增依赖包
+- **CI/CD**：GitHub Actions（`fetch.yml` / `pages.yml`）+ GitHub Pages；失败告警通过 issue 跟踪，部署后冒烟检查用 `curl`
 - **运行时**：Node.js >= 20
 
 ## 目录结构
@@ -33,12 +37,12 @@
 ```
 ai-daily/
 ├─ .github/workflows/
-│  ├─ fetch.yml           # 每 2 小时抓取 → 日报 → 门禁（typecheck/test/build）→ 提交 data/ 与 docs/daily/
-│  └─ pages.yml           # push main 后构建并部署到 GitHub Pages
+│  ├─ fetch.yml           # 每 2 小时抓取 → 日报 → diagnose --summary → 门禁（typecheck/test/build）→ 提交 data/ 与 docs/daily/；失败开/评论告警 issue，恢复后关闭
+│  └─ pages.yml           # push main / workflow_dispatch / fetch 成功后 workflow_run 构建并部署 Pages，部署后冒烟检查
 ├─ scripts/
 │  ├─ fetch-all.ts        # 抓取编排：并发抓取 → 源内过滤 → 规范化/去重 → per-source cap → heatScore → 失败回填 → 写 data/
 │  ├─ generate-daily.ts   # 读 latest.json → 可选 AI 摘要（逐条 + 今日概要，回写数据）→ 生成每日 Markdown（摘要截断 150 字 + 转义）
-│  ├─ diagnose.mjs        # 数据健康诊断（源状态、归属贡献、URL 合法性、热度覆盖、host 分布、源域名直链、每日 MD）
+│  ├─ diagnose.mjs        # 数据健康诊断（源状态、归属贡献、URL 合法性、热度覆盖、host 分布、源域名直链、每日 MD）；--summary 输出 Markdown 摘要，导出 buildMarkdownSummary
 │  └─ lib/
 │     ├─ config.ts        # sources.yaml 加载/校验（含必填 site 的 http(s) 校验）、filterPreset 合并、fieldMap
 │     ├─ sources.ts       # rss / rsshub / json / html 各源 adapter 与解析器
@@ -56,13 +60,20 @@ ai-daily/
 ├─ src/
 │  ├─ pages/
 │  │  ├─ index.astro          # 总览页
+│  │  ├─ 404.astro            # 404 页（noindex；返回总览 / 每日摘要 / 搜索 / 分组入口）
 │  │  ├─ meta.json.ts         # 构建期静态端点 /meta.json（generatedAt / itemCount / sourceCount）
+│  │  ├─ search.astro         # 全站搜索页 /search/（GlobalSearch 岛 + <noscript> 兜底）
+│  │  ├─ search-index.json.ts # 构建期静态端点 /search-index.json（精简搜索索引）
+│  │  ├─ rss.xml.ts           # 构建期静态端点 /rss.xml（最近 30 期日报）
+│  │  ├─ sitemap.xml.ts       # 构建期静态端点 /sitemap.xml
+│  │  ├─ robots.txt.ts        # 构建期静态端点 /robots.txt
 │  │  ├─ group/[group].astro  # 5 个分组页
 │  │  └─ daily/
-│  │     ├─ index.astro       # /daily/ 最新一期日报
+│  │     ├─ index.astro       # /daily/ 最新一期日报（canonical 指向最新一期）
 │  │     └─ [date].astro      # /daily/YYYY-MM-DD/ 历史日报
 │  ├─ components/
-│  │  ├─ layout/              # Layout、Header、Sidebar、FreshnessNotice、RefreshButton
+│  │  ├─ layout/              # Layout（SEO meta / JSON-LD / 页脚 RSS）、Header、Sidebar、FreshnessNotice、RefreshButton
+│  │  ├─ search/              # GlobalSearch（索引拉取、查询与分组、URL 同步）、SearchGroupChips、SearchResults、SearchGuide、SearchEmptyState、SearchStatusPanel
 │  │  ├─ overview/            # DailyDigestCard、SnapshotStats、FailedSources、SourceCredibility、UsageTips、GroupCards、OverviewRail
 │  │  ├─ feed/                # TopBoard、FeedList、ItemRow、SourcePanel
 │  │  ├─ daily/               # DailyPage、DailyEntryRow、DailyHistory
@@ -71,24 +82,36 @@ ai-daily/
 │  │  └─ ui/                  # badge / button / switch
 │  ├─ lib/
 │  │  ├─ data.ts              # feed 数据、分组、排序（byRankDesc / byPublishedDesc）与 Top 榜候选池
+│  │  ├─ daily-description.ts # 日报页 meta description（今日概要优先，截到 150 字）
 │  │  ├─ daily-document.ts    # 解析 docs/daily/*.md 为结构化日报（按 URL 从 latest.json 回填来源/时间等）
 │  │  ├─ daily-docs.ts        # 构建期扫描日报文件并按需加载原始 Markdown
 │  │  ├─ daily-summary.ts     # 总览页「今日日报」卡片摘要（复用 daily-document 解析后裁剪）
 │  │  ├─ format.ts            # 时间/相对时间/热度文案/HTML 实体解码/数据过期判断
 │  │  ├─ prefs.ts             # localStorage 偏好（主题、隐藏源、已读、信息源筛选展开状态）
 │  │  ├─ refresh.ts           # 刷新状态机：带时间戳拉 /meta.json 比对 generatedAt（检查 / 刷新 / 静默检查）
+│  │  ├─ search.ts            # 全站搜索纯逻辑：分词、整词/CJK 匹配、相关性排序、分组筛选、索引构建
+│  │  ├─ seo.ts               # canonical / Open Graph / JSON-LD 构建（重导出 xml / rss / sitemap）
+│  │  ├─ xml.ts               # XML 转义与东八区日期（xmlDate）
+│  │  ├─ rss.ts               # RSS 2.0 XML 构建与 RFC 822 发布时间
+│  │  ├─ sitemap.ts           # sitemap.xml 构建
 │  │  ├─ types.ts / url.ts / utils.ts
 │  └─ styles/global.css       # 深/浅色 token（canvas / surface-1..4 / hairline / ink / accent / warning / danger）、@theme inline 暴露 Tailwind 颜色、.num / .edge-top / .scroll-thin / .scroll-side / .daily-prose / .skip-link 样式与 prefers-reduced-motion 降级
 ├─ public/
-│  └─ favicon.svg             # 站点图标
+│  ├─ favicon.svg             # 站点图标
+│  └─ og-image.png            # 社交分享图（1200×630）
 ├─ data/                  # 自动生成：latest.json、YYYY-MM-DD.json 当日归档（启用 AI 摘要时另有 ai-cache.json）
 ├─ docs/
 │  ├─ contract.md         # 数据契约 v2
 │  └─ daily/              # 自动生成：每日 Markdown 日报 YYYY-MM-DD.md
 ├─ tests/
+│  ├─ daily-description.test.ts # 日报 meta description 回退顺序与截断
 │  ├─ date.test.ts        # Asia/Shanghai 日期/时间
+│  ├─ diagnose-summary.test.ts # buildMarkdownSummary：标题、计数、表格转义/截断、无告警
+│  ├─ feed-output.test.ts # escapeXml、xmlDate、rssPubDate、buildRssXml、buildSitemapXml
 │  ├─ heat.test.ts        # heatScore 名次分、cumulative 源与跨源排序
 │  ├─ markdown.test.ts    # Markdown 转义、安全链接、摘要标点边界截断与清洗
+│  ├─ search.test.ts      # tokenizeQuery、整词/CJK 匹配、相关性排序、分组筛选、buildSearchIndex
+│  ├─ seo.test.ts         # buildCanonical、normalize*、stripBasePath、Open Graph、JSON-LD、clampText
 │  ├─ sources.test.ts     # 源解析辅助、外链提取、关键词边界、源内过滤与 sources.yaml site 必填校验
 │  └─ url.test.ts         # URL 规范化、跨源去重合并（含累计源优先级）与归属贡献计数
 ├─ sources.yaml           # 信息源、过滤预设与每日摘要配置
@@ -110,11 +133,12 @@ npm run build        # 构建静态站点到 dist/
 npm run typecheck    # TypeScript 类型检查
 npm run test         # 运行单元测试
 npm run diagnose     # 诊断 data/latest.json（源状态、归属贡献、URL 合法性、host 分布等）
+node scripts/diagnose.mjs --summary   # 额外输出 Markdown 健康摘要（有 GITHUB_STEP_SUMMARY 时追加写入）
 ```
 
 无需数据库、无需服务端：站点是纯静态产物（`dist/`），`data/` 与 `docs/daily/` 都是仓库内的普通文件，由抓取脚本生成并提交。页面右上角「刷新」只检查构建产物是否有更新版本（见「刷新与数据更新」），不会在服务端重新抓取。
 
-`npm run diagnose` 默认退出码为 0（问题以 `WARN:` 打印，仅有 WARN 不影响退出码）；需要 CI 门禁时可用 `npm run diagnose:strict`（等价 `node scripts/diagnose.mjs --strict`；Windows 下 `npm run diagnose -- --strict` 在部分 npm 版本会被当成 npm 自身参数而报错），存在告警时退出码为 1。`data/latest.json` 缺失或 JSON 解析失败时始终退出 1。注意「每日 MD 是否存在」按 **数据抓取时间对应的 Asia/Shanghai 日期**（`latest.json` 的 `generatedAt`）判断：若 `data` 更新后还没跑 `npm run daily`，会报一条对应日期 MD 缺失的 WARN。2026-12-20 数据实测：`npm run diagnose:strict` 退出码 0、无 WARN（466 条 / 27 源全部 `ok`）。
+`npm run diagnose` 默认退出码为 0（问题以 `WARN:` 打印，仅有 WARN 不影响退出码）；需要 CI 门禁时可用 `npm run diagnose:strict`（等价 `node scripts/diagnose.mjs --strict`；Windows 下 `npm run diagnose -- --strict` 在部分 npm 版本会被当成 npm 自身参数而报错），存在告警时退出码为 1。`data/latest.json` 缺失或 JSON 解析失败时始终退出 1。加 `--summary`（`node scripts/diagnose.mjs --summary`）会额外输出 Markdown 健康摘要：设置了 `GITHUB_STEP_SUMMARY` 时追加写入该文件，否则打印到 stdout；摘要由导出的纯函数 `buildMarkdownSummary` 生成，测试可直接 import，主流程有 `resolve(process.argv[1]) === fileURLToPath(import.meta.url)` 守卫，import 不会触发运行。注意「每日 MD 是否存在」按 **数据抓取时间对应的 Asia/Shanghai 日期**（`latest.json` 的 `generatedAt`）判断：若 `data` 更新后还没跑 `npm run daily`，会报一条对应日期 MD 缺失的 WARN。2026-12-20 数据实测：`npm run diagnose:strict` 退出码 0、无 WARN（466 条 / 27 源全部 `ok`）。
 
 ## 数据流与规则
 
@@ -177,7 +201,32 @@ sources.yaml
   - 检查中 / 刷新中按钮禁用并带 `aria-busy`，避免重复点击；SSR 初始态固定为 `idle`，不会出现 hydration 警告。
 - **过期提示联动**：`FreshnessNotice`（抓取超过 6 小时）除提示外提供「立即刷新」按钮（运行中带 `aria-busy`），检查结果（已是最新 / 失败原因 / 正在刷新）显示在同一提示条内，失败可重试；第 6 轮起提示条位于 sticky 顶栏之外、随页面滚动滚走，不再长期占用视口顶部。
 - **页面重新可见时静默检查**：`RefreshButton` 监听 `visibilitychange`，页面重新可见且距上次检查超过 5 分钟时静默拉取 `meta.json`；有新版本只在页面右下角弹出非侵入提示「发现新版本 / 点击刷新 / 关闭」，不强制自动刷新；静默检查失败不打扰阅读。
-- **真正更新数据**：GitHub Actions 的 `fetch.yml` 定时每 2 小时抓取（`0 */2 * * *`）并支持在 Actions 页面手动 `workflow_dispatch` 触发；提交 `data/` 与 `docs/daily/` 后由 `pages.yml` 重新构建部署 Pages，刷新按钮才能看到新的 `generatedAt`。本地更新可跑 `npm run refresh`（= `npm run fetch && npm run daily`），再 `npm run build`。
+- **真正更新数据**：GitHub Actions 的 `fetch.yml` 定时每 2 小时抓取（`0 */2 * * *`）并支持在 Actions 页面手动 `workflow_dispatch` 触发；提交 `data/` 与 `docs/daily/` 后由 `pages.yml` 重新构建部署 Pages（`fetch` 成功完成也会通过 `workflow_run` 触发一次部署），刷新按钮才能看到新的 `generatedAt`。本地更新可跑 `npm run refresh`（= `npm run fetch && npm run daily`），再 `npm run build`。
+
+## 全站搜索（`/search/`）
+
+- **入口**：顶栏右侧搜索图标（`aria-label="搜索全部内容"`，当前页带 `aria-current="page"`）、左侧栏「全站搜索」、移动端横滑导航「搜索」项；404 页也提供入口。
+- **静态索引**：`/search-index.json` 由 `src/pages/search-index.json.ts` 在构建期用 `buildSearchIndex(feed)` 生成：每条保留 `id` / 标题 / URL / 来源 id 与 label / 分组 / 摘要（截断到 200 字）/ 发布时间 / `heatLabel`（去首尾空白）/ `heatScore` / 累计型源的 `heatMode: "cumulative"` / `matchedSources`，空字段省略；不含凭据。搜索页挂载后才按需 `fetch`（带 `BASE_PATH` 前缀），同一页面会话内缓存，失败时显示原因并可「重试」。
+- **搜索规则**（`src/lib/search.ts`，客户端岛屿与单测共用）：
+  - 查询按空白拆词、转小写、去重，多词之间为 **AND**（每个词都要命中标题、摘要或来源名之一）；
+  - ASCII 词按整词边界匹配（`ai` 不命中 `OpenAI`，`openai` 命中 `OpenAI-compatible`）；CJK 按子串匹配（`开源` 命中 `开源模型`）；
+  - 排序：相关性（标题命中 3 分 > 摘要命中 2 分 > 来源名命中 1 分，逐词累加）降序，同分按 `heatScore` 降序 → `publishedAt` 降序 → `id` 升序；
+  - 空查询按上述默认排序返回当前分组全部条目；分组筛选为 `all` / `github` / `ai-news` / `papers` / `newsletter` / `cn`（与 TopBoard 同名同序）。
+- **交互**：查询与分组经 150ms 防抖写回地址栏 `?q=` / `?group=`（刷新或分享链接可还原）；结果按 100 条一页渲染，底部「显示更多（还有 N 条）」追加；空查询时显示引导（建议词 + 前 10 条热门预览）；无结果空态按是否筛选分组提供「清空搜索 / 查看全部分组」；结果行复用 `ItemRow`，来源官网外链与已读状态与全站一致；搜索范围覆盖全部条目，不受信息源隐藏设置影响。
+- **无 JS 兜底**：`<noscript>` 隐藏搜索岛，服务端直出总览 / 5 个分组 / 每日摘要导航与前 10 条热门内容链接。
+
+## SEO、订阅与站点发现
+
+- **页面 meta（`src/components/layout/Layout.astro` + `src/lib/seo.ts`）**：
+  - `canonical`：默认取当前路径（去掉 `BASE_PATH` 前缀）；`/daily/` 聚合页显式指向最新一期；`/search/` 只认路径本身（不带 `q`）；404 页 `noindex` 且不输出 canonical 与 JSON-LD；
+  - Open Graph / Twitter Card：`og:title` / `og:description` / `og:type`（日报页 `article`，其余 `website`）/ `og:site_name` / `og:locale=zh_CN`；有 canonical 时输出 `og:url`；有站点配置时输出 `og:image`（`/og-image.png`，1200×630）与 `summary_large_image`，无图时为 `summary`；
+  - JSON-LD：全站 `WebSite`（含 `SearchAction`，目标 `/search/?q={search_term_string}`），日报页额外输出 `Article`（`datePublished`、`publisher`、`isPartOf` 指回 `WebSite`）；序列化时转义 `<`、`>`、`&` 与行分隔符，避免标题中的 `</script>` 逃逸；
+  - **仅配置 `SITE_URL` 时输出**：本地默认构建 `Astro.site` 为空，canonical / `og:url` / `og:image` / JSON-LD 整体跳过，绝不输出 localhost 或占位域名。
+- **RSS（`/rss.xml`）**：`src/pages/rss.xml.ts` 取最近 30 期 `docs/daily/*.md`，每期一条 `<item>`（链接与 `guid isPermaLink="true"` 都指向 `/daily/YYYY-MM-DD/`，`pubDate` 按东八区当天 00:00 换算为 RFC 822）；描述优先「今日概要」，否则「统计行：标题（来源：X）；…」，截到约 300 字；标题 / 链接 / 描述经 XML 转义；有 `SITE_URL` 时输出绝对地址，否则退回站内相对路径。
+- **sitemap（`/sitemap.xml`）**：总览、5 个分组、`/daily/`、各期日报与 `/search/`；`lastmod` 取东八区日期（`xmlDate`），无有效时间则省略；无 `SITE_URL` 时退回相对路径（仍是合法 XML，构建不失败）。
+- **robots（`/robots.txt`）**：`User-agent: *` + `Allow: /`；有 `SITE_URL` 时追加 `Sitemap: <绝对地址>/sitemap.xml`。
+- **404 页（`404.astro`）**：标题「没有找到这个页面」，提供「返回总览 / 查看每日摘要 / 全站搜索」与 5 个分组入口；`noindex`，不输出 canonical 与 JSON-LD。
+- **页脚 RSS 入口**：全站页脚信息条末尾新增「RSS 订阅」链接（站内 `/rss.xml`）；`Layout` 的 `<head>` 同时输出 `<link rel="alternate" type="application/rss+xml">`。
 
 ## 信息源管理
 
@@ -378,8 +427,9 @@ npm run daily
 - **右栏（xl 及以上，`OverviewRail`）**：数据概况（`SnapshotStats`：本期条目、正常来源、最热条目（标题与来源官网外链）、抓取于时间）→ 失败源（`FailedSources`，仅当有失败源时出现；标题「这些来源这次没抓到新内容」，源名可点官网，stale 显示「沿用上次」，底部提供按钮「打开信息源筛选 →」打开并定位面板）→ 数据说明（`SourceCredibility`：4 条摘要 + `<details>`「展开完整说明 / 收起完整说明」：计分、排序、原始热度与累计型、过滤与截断、归档）→ 怎么用（`UsageTips`：5 条提示，含右上角「刷新」）→ 各来源条目数图表（`HeatChart`，`各来源条目数 · 前 8`，Y 轴来源名与 Tooltip 可点官网，失败/沿用条灰化）。小于 xl 时顶部显示紧凑快照条，「数据说明」与「信息源筛选」收进折叠区。
 - **条目行（`ItemRow`）**：来源色点与名称（`sourceSite` 合法时为官网外链，带 ↗ 图标与新窗口 `title`，否则纯文本）、`+N 源`（悬停显示同时收录的来源）、相对时间（悬停显示完整 UTC+8 时间）或「未注明时间」小标、热度徽章（悬停说明：无 `heatScore` 时为"该来源没有排名分数（如累计型指标），只展示原始热度"，有分时为"该来源自己的原始热度指标，不同来源不可直接比较"）、标题末尾外链 ↗ 图标、AI 摘要标签（`summarySource === "ai"` 时显示 `AI` 小标）、已读条目淡化。
 - **分组页**：完整列表支持「热度优先 / 最新优先」排序（无任何 `heatScore` 时热度项禁用并说明原因「本组来源暂未提供热度数据，无法按热度排序」，列表上方也提示已按发布时间排列）、全部/未读筛选、标题/摘要搜索（搜索框 `aria-label="搜索标题或摘要"`）、信息源筛选联动；搜索 / 「只看未读」/ 隐藏来源生效时，列表上方以 `role="status" aria-live="polite"` 实时显示「显示 N / 共 M 条 · 搜索「x」/ 只看未读 / 已隐藏 K 个来源」，搜索或未读生效时提供「清空筛选」；无结果空态按原因给「清空搜索 / 查看全部条目 / 恢复全部来源」按钮（隐藏源时另有「恢复全部」文字按钮）；条目数 >120 时 SSR 先直出前 24 条，水合后切虚拟滚动（Newsletter 173 条仍走虚拟列表）。
-- **全站页脚**：信息条（源数量、抓取于时间（UTC+8）、GitHub Actions 每 2 小时自动更新且可点右上角「刷新」检查、排名说明「每个来源内先按热度计分，再合并排序」、偏好仅存本地）+ 可展开的「数据说明」（热度与排名、去重、过滤、归档），**不包含任何外链**。
-- **移动端**：sticky 区域只含 56px 顶栏 + 横向滚动分组导航（共 ≈105px，过期提示条在其外随页面滚走）；顶栏按钮统一为 40×40 触控目标（`RefreshButton` 40×40、`ThemeToggle` 40×40，`sm:` 起收回 32px），分段选择器 / 排序与筛选控件高 40px（桌面 32px）；分组导航为横向滚动条（分组胶囊当前项 `surface-3` 底、其余 `surface-2` hover，高度 40px），加载/缩放时自动把当前所在项滚动到可视区中间；首页日报卡精简为 2 条要点；总览页与分组页的「信息源筛选」收进原生 `<details>` 折叠面板（标题「信息源筛选（N 个源）」，内部 `collapsible={false}`，不重复标题与箭头，显示「已隐藏 N 个源」+ 恢复全部 + 作用域提示；日报页不渲染信息源筛选）；条目行与来源名外链在移动端同样可用。
+- **全站页脚**：信息条（源数量、抓取于时间（UTC+8）、GitHub Actions 每 2 小时自动更新且可点右上角「刷新」检查、排名说明「每个来源内先按热度计分，再合并排序」、偏好仅存本地、「RSS 订阅」→ 站内 `/rss.xml`）+ 可展开的「数据说明」（热度与排名、去重、过滤、归档），**不包含任何站外链接**。
+- **全站搜索页（`/search/`）**：见上文「全站搜索（`/search/`）」；页面沿用 Layout / Header / Sidebar（`showSources={false}`，不渲染信息源筛选），结果行样式与已读状态与全站一致。
+- **移动端**：sticky 区域只含 56px 顶栏 + 横向滚动分组导航（共 ≈105px，过期提示条在其外随页面滚走）；顶栏按钮统一为 40×40 触控目标（搜索图标、`RefreshButton`、`ThemeToggle` 均为 40×40，`sm:` 起收回 32px；桌面顶栏保留「每日摘要」文字入口），分段选择器 / 排序与筛选控件高 40px（桌面 32px）；分组导航为横向滚动条（分组胶囊当前项 `surface-3` 底、其余 `surface-2` hover，高度 40px，含「搜索」项），加载/缩放时自动把当前所在项滚动到可视区中间；首页日报卡精简为 2 条要点；总览页与分组页的「信息源筛选」收进原生 `<details>` 折叠面板（标题「信息源筛选（N 个源）」，内部 `collapsible={false}`，不重复标题与箭头，显示「已隐藏 N 个源」+ 恢复全部 + 作用域提示；日报页与搜索页不渲染信息源筛选）；条目行与来源名外链在移动端同样可用。
 - **主题与滚动**：默认深色（`#010102` canvas），浅色按 DESIGN.md 的 inverse 表面阶梯反转（`#ffffff` canvas + `surface-1..4` 灰阶），两套 token 均由 `src/styles/global.css` 定义，浅色下对比度按 WCAG AA 校验；主题切换持久化到 `localStorage`（`aidaily:theme`）并在首屏前由内联脚本恢复，避免闪烁。每页首位是「跳到主要内容」skip link（`.skip-link`，聚焦显示、目标 `#main-content`）；`prefers-reduced-motion: reduce` 下关闭过渡/动画并把平滑滚动改为 `auto`；按钮、链接、开关与折叠标题均带 `focus-visible` 焦点环；侧栏与右栏使用细滚动条（`.scroll-side`，列表区 `.scroll-thin`），侧栏底部不再有渐隐遮罩（第 5 轮已移除，层次由发丝边框承担）。
 - **偏好存储**：主题、隐藏源、已读状态、信息源筛选展开状态仅保存在当前浏览器 `localStorage`（`aidaily:*`），隐私模式下退回内存兜底。
 
@@ -419,14 +469,22 @@ npm run daily
 - **动效**：`src/styles/global.css` 新增 `@media (prefers-reduced-motion: reduce)`（关闭过渡/动画时长，`scroll-behavior` 设为 `auto`）与 `.skip-link` 样式。
 - **验证**：`npm run typecheck` 0 / `npm run test` 41/41 / `npm run build` 0（9 页）；9 路由 × 1440 / 390 × 深 / 浅共 36 组全 200，0 console error / pageerror / 失败请求，横向溢出 0，嵌套 `<a>` / 空 href / 外链缺 `_blank` 或 `rel` 均 0，`box-shadow` 0，渐变仅 TopBoard 10 条单色渐隐条；实测 1440 滚动后 header 高 56、侧栏/右栏顶 80，390 滚动后 sticky 高 105 且提示条滚出视口；skip link 首次 Tab 聚焦、Enter 后焦点落 `MAIN#main-content`；搜索 `OpenAI` 显示 22/173、`the` 显示 95/173；日报 12-20 底部上一期跳 12-19、12-19 底部下一期跳 12-20、回到顶部后 `scrollY` 回到 0；reduced-motion 下 `scroll-behavior: auto`。
 
+### 本轮新增记录（2026-12-20 第 7 轮：搜索、SEO 与运维工作流）
+
+- **搜索页 `/search/`**：新增 `src/pages/search.astro`、静态索引端点 `/search-index.json` 与 `src/components/search/*` 搜索岛（`GlobalSearch` + 分组 chips、结果列表、引导、空态、加载/失败状态面板）；Header 顶栏新增搜索图标，侧栏与移动端导航加「搜索」，页脚加「RSS 订阅」；检索逻辑集中在 `src/lib/search.ts`（纯函数，供岛屿与单测复用）。
+- **SEO / 订阅 / 404**：`Layout.astro` 输出 canonical、RSS alternate、Open Graph / Twitter、JSON-LD（WebSite + SearchAction、日报 Article），`noindex` 用于 404；新增 `/rss.xml`、`/sitemap.xml`、`/robots.txt` 构建期端点与 `src/lib/{seo,xml,rss,sitemap}.ts`；`DailyPage` 与日报路由使用 `buildDailyDescription` 生成 meta description，`/daily/` canonical 指向最新一期；新增 `public/og-image.png`（1200×630）。
+- **运维工作流**：`fetch.yml` 新增 `issues: write`、`timeout-minutes: 15`、`Diagnose data`（`node scripts/diagnose.mjs --summary`）、失败时 `Report failure issue`（`[ops] 定时抓取失败`，已有 open issue 则追加评论）与成功时 `Close failure issue on success`（评论恢复链接并关闭）；`pages.yml` 新增 `workflow_run`（监听 `fetch` 完成且仅 `conclusion == 'success'` 时构建部署，因默认 `GITHUB_TOKEN` push 不触发 `push` 事件）、`timeout-minutes`、构建前数据新鲜度检查（`generatedAt` 超过 12h 只告警）、构建导出 `generatedAt`、部署后冒烟检查（`?smoke=<run_id>` 绕 CDN 缓存；校验首页 HTTP 200 与 `canonical`、`/meta.json` 的 `generatedAt` 与本次构建导出的值一致，另可选探测 `sitemap.xml` / `rss.xml`；`continue-on-error` 只告警不影响部署结论）。
+- **测试**：新增 5 个测试文件（`search` / `seo` / `feed-output` / `diagnose-summary` / `daily-description`），测试文件总数 10、用例 78 项；`scripts/diagnose.mjs` 导出 `buildMarkdownSummary` 并保留 `resolve(process.argv[1]) === fileURLToPath(import.meta.url)` 主模块守卫（import 不触发主流程）。
+
 ## 部署到 GitHub Pages
 
 1. 在 GitHub 新建仓库并推送 `main` 分支。
 2. 仓库 **Settings → Pages → Build and deployment → Source** 选择 **GitHub Actions**。
-3. 之后每次 push 到 `main`（包括 `fetch` workflow 提交的新数据）都会触发 `.github/workflows/pages.yml`：
-   - `build` job：`npm ci` → `npm run build`（`BASE_PATH=/${{ github.event.repository.name }}`、`SITE_URL=https://${{ github.repository_owner }}.github.io`）→ `configure-pages` → 上传 `dist/` 作为 Pages artifact；
-   - `deploy` job：部署到 `github-pages` 环境。
-4. 定时抓取由 `.github/workflows/fetch.yml` 负责（每 2 小时 `0 */2 * * *` + 手动 `workflow_dispatch`，`concurrency` 组 `fetch-data` 串行、不取消进行中的任务）：`npm ci` → `npm run fetch` → `npm run daily`（`continue-on-error`，失败不阻断）→ 门禁 `npm run typecheck` / `npm run test` / `npm run build`（用本轮新数据）→ 有变更才 `git pull --rebase --autostash` 后提交 `data/` 与 `docs/daily/` 并 push。采集步骤或门禁失败则不提交。
+3. 之后 `push` 到 `main`、Actions 页手动 `workflow_dispatch`，或 `fetch` workflow 成功完成（`workflow_run`，仅 `conclusion == 'success'`）都会触发 `.github/workflows/pages.yml`：
+   - `build` job（`timeout-minutes: 15`）：`npm ci` → 数据新鲜度检查（按 `data/latest.json` 的 `generatedAt`，超过 12 小时输出 `::warning::`，不失败）→ `npm run build`（`BASE_PATH=/${{ github.event.repository.name }}`、`SITE_URL=https://${{ github.repository_owner }}.github.io`）→ 导出本次构建的 `generatedAt` → `configure-pages` → 上传 `dist/` 作为 Pages artifact；
+   - `deploy` job（`timeout-minutes: 10`）：部署到 `github-pages` 环境；部署成功后做冒烟检查（`continue-on-error`，仅告警不影响部署结论）：带 `?smoke=<run_id>` 绕开 Pages CDN 缓存拉取首页与 `/meta.json`，断言首页 HTTP 200 且含 `<link rel="canonical"`、`meta.json.generatedAt` 与本次构建导出的值一致，并可选探测 `sitemap.xml` / `rss.xml`（未就绪只告警）。
+   - 说明：`fetch` workflow 使用默认 `GITHUB_TOKEN` 推送时 **不会触发 `push` 事件**，因此 `pages.yml` 通过 `workflow_run` 在 `fetch` 成功后触发部署；该改动推送到 `main` 后才生效。
+4. 定时抓取由 `.github/workflows/fetch.yml` 负责（每 2 小时 `0 */2 * * *` + 手动 `workflow_dispatch`，`timeout-minutes: 15`，`concurrency` 组 `fetch-data` 串行、不取消进行中的任务；`permissions` 含 `contents: write` 与 `issues: write`）：`npm ci` → `npm run fetch` → `npm run daily`（`continue-on-error`，失败不阻断）→ `Diagnose data`（`node scripts/diagnose.mjs --summary`，摘要追加到 job summary）→ 门禁 `npm run typecheck` / `npm run test` / `npm run build`（用本轮新数据）→ 有变更才 `git pull --rebase --autostash` 后提交 `data/` 与 `docs/daily/` 并 push。采集步骤或门禁失败则不提交；`failure()` 时由 `Report failure issue` 创建或评论 `[ops] 定时抓取失败` issue（已有 open 则追加评论，不重复建），`success()` 时由 `Close failure issue on success` 评论本次恢复链接并关闭该 issue（两个步骤均 `continue-on-error`，不影响原始成功/失败状态）。
 
 ### 本地验证子路径构建（PowerShell）
 
@@ -448,20 +506,26 @@ npm run preview     # 检查资源路径是否带 /ai-daily/ 前缀
 
 ```powershell
 npm run typecheck    # tsc --noEmit
-npm run test         # node:test 单元测试（tests/*.test.ts，5 个文件共 41 项）
+npm run test         # node:test 单元测试（tests/*.test.ts，10 个文件共 78 项）
 npm run build        # Astro 构建（验证数据契约与前端兼容）
 npm run diagnose     # 数据健康诊断（默认始终退出 0，打印 WARN）
+node scripts/diagnose.mjs --summary   # 额外输出 Markdown 健康摘要（有 GITHUB_STEP_SUMMARY 时追加写入）
 npm run diagnose:strict   # 有 WARN 时退出码 1
 ```
 
-- 当前 5 个测试文件共 **41 项**（2026-12-20 口径）：
+- 当前 10 个测试文件共 **78 项**（2026-12-20 口径，第 7 轮新增 5 个文件 37 项）：
   - `date.test.ts`（4 项）：Asia/Shanghai 跨日界与时间格式化；
   - `heat.test.ts`（7 项）：源内名次分、并列按时间、无 `heat` 为 `null` 不占名次、分源排名、跨源排序，以及 **`heatMode: cumulative` 源 `heatScore=null` 仍保留 `heat/heatLabel`**、**累计源条目在跨源排序中按发布时间参与**；
   - `markdown.test.ts`（8 项）：Markdown 转义、含括号 URL 包裹、非 http(s) 链接只输出纯文本、`toSafeHttpUrl`、`truncateChars`、**`truncateAtBoundary` 标点边界截断（约 150 字）**、**截断后转义仍不超长且不产出脚本**、摘要清洗；
   - `sources.test.ts`（10 项）：alphaXiv URL 解析、Techmeme 外链提取（自站/子域/伪装后缀）、AI 关键词词边界、源内过滤（`maxAgeDays`、`skipUndated` 与关键词组合），以及 **`site` 必填与 http(s) 校验**（缺 `site` / 非法 `site` 报错、合法 `site` 通过、真实 `sources.yaml` 通过且 30 个源均有合法 `site`）；
-  - `url.test.ts`（12 项）：URL 规范化与 arXiv 去版本、item id、非法 URL 丢弃、跨源去重（heat 优先/高者胜/时间新者胜/三方合并）、**累计源与正常源同 URL 时正常源为主来源且拿名次分**、**累计源对累计源按 heat 高者胜且最终 `heatScore=null`**、归属贡献计数。
+  - `url.test.ts`（12 项）：URL 规范化与 arXiv 去版本、item id、非法 URL 丢弃、跨源去重（heat 优先/高者胜/时间新者胜/三方合并）、**累计源与正常源同 URL 时正常源为主来源且拿名次分**、**累计源对累计源按 heat 高者胜且最终 `heatScore=null`**、归属贡献计数；
+  - `search.test.ts`（12 项，第 7 轮新增）：`tokenizeQuery` 小写/去重/空串；ASCII 整词边界（`ai` 不命中 `OpenAI`、`openai` 命中 `OpenAI-compatible` 但不命中 `openaicom`）；CJK 子串；多词 AND；大小写与多余空白；`relevanceScore` 3/2/1 权重与累加；`searchEntries` 排序（标题 > 摘要 > 来源，同分按 `compareByRank`）；分组筛选；空查询默认排序返回全部且不修改入参；`compareByRank` 降序链；`buildSearchIndex`（摘要截断 200、省略空字段、来源 label 回填、`heatMode: cumulative` 保留、`matchedSources` 保留）；`SEARCH_GROUP_CHIPS` 与 `isSearchGroupFilter`；
+  - `seo.test.ts`（11 项，第 7 轮新增）：`buildCanonical` 子路径拼接与去重、无 origin / 非法 origin / `localhost` 返回 null；`normalizeOrigin`；`normalizeBasePath`；`stripBasePath` 幂等；`buildOpenGraph` 无/有 url、image 的 `twitter:card` 与 `og:image` 尺寸；`serializeJsonLd` 转义 `<` / `>` / `&` / `\u2028` / `\u2029` 且 `JSON.parse` 可还原、标题含 `</script><script>alert(1)</script>` 不出现原始 `</script>`；`buildWebsiteJsonLd` 有/无 `searchUrl`；`buildArticleJsonLd` 的 `isPartOf` / `publisher`；`clampText` 按码点截断不切坏 emoji；
+  - `feed-output.test.ts`（7 项，第 7 轮新增）：`escapeXml` 五实体；`xmlDate` 东八区日期与非法值 null；`rssPubDate` 东八区零点和 RFC 822；`rssPubDate` 非法回退 fallback / Unix 纪元；`buildRssXml`（XML 声明、`atom:link`、条目转义、`guid isPermaLink="true"`）；`buildRssXml` 省略可选字段与空条目；`buildSitemapXml`（urlset 命名空间、有/无 lastmod、转义、空列表）；
+  - `diagnose-summary.test.ts`（4 项，第 7 轮新增）：`buildMarkdownSummary` 标题/总览计数/源状态表/分组表；表格 `|` 与换行转义、超长 error 截断 120 字；warnings 为空显示「无告警」、非空逐条输出并压平换行；缺失 `generatedAt` / 每日 MD / 0 条目不出现 `NaN`（同时验证 import 不触发主流程）；
+  - `daily-description.test.ts`（3 项，第 7 轮新增）：`buildDailyDescription` 无文档默认描述；今日概要优先（解码实体、压空白、截到 150 字）；无概要时回退条目统计 → 统计行 → 默认描述。
 - `fetch.yml` 在提交前依次跑 `typecheck` / `test` / `build`（用本轮新数据），任一失败则不提交，保证仓库数据与前端始终可构建。
-- `diagnose` 输出：总条目、源数量与状态（ok / stale / fail）、源 `itemCount` 合计（归属贡献数，可大于条目数）、无 URL 与非 http(s) URL 计数、`heat` 为 null 计数、数据日期对应的每日 MD 是否存在、逐源明细（`itemCount` / `contributed` / `primary` / `withHeat` / `withHeatScore` 等）、group stats、各 host 分布 top 15、源域名直链统计（RSS 发布方链向自家域名属正常，只有聚合站 Techmeme/AIHOT/Trendshift 自链才报 WARN）、摘要来源与跨源合并条目统计。
+- `diagnose` 输出：总条目、源数量与状态（ok / stale / fail）、源 `itemCount` 合计（归属贡献数，可大于条目数）、无 URL 与非 http(s) URL 计数、`heat` 为 null 计数、数据日期对应的每日 MD 是否存在、逐源明细（`itemCount` / `contributed` / `primary` / `withHeat` / `withHeatScore` 等）、group stats、各 host 分布 top 15、源域名直链统计（RSS 发布方链向自家域名属正常，只有聚合站 Techmeme/AIHOT/Trendshift 自链才报 WARN）、摘要来源与跨源合并条目统计；加 `--summary` 额外输出「## ai-daily 数据健康摘要」Markdown（源状态表 / 分组表 / 告警；表格单元格转义 `|` 与换行，error 截断 120 字），写入 `GITHUB_STEP_SUMMARY` 或 stdout。
 
 ## 已知限制
 
@@ -474,6 +538,11 @@ npm run diagnose:strict   # 有 WARN 时退出码 1
 - **静态快照不随信息源筛选变化**：分组卡片、首页日报卡与日报页在构建期生成，不会因本地隐藏源而改变；日报页条目时间/来源回填依赖构建期的 `data/latest.json`。
 - **数据新鲜度取决于定时任务**：仓库 Actions 的 schedule 可能有延迟；需要立即更新时手动触发 `fetch` workflow。静态站抓取时间写死在构建产物里，浏览器侧超过 6 小时会看到「数据可能过期」提示（`FreshnessNotice`，提供「立即刷新」），右上角「刷新」按钮可随时检查是否有新版本（有则带 `?r=时间戳` 重载当前页），但真正重新抓取仍只能靠 Actions / 本地脚本。
 - **未启用的源**：`sources.yaml` 中 `enabled: false` 的 3 个源（`newsminimalist`、`semantic-scholar`、`the-batch`）未接入抓取，开启前需确认端点/密钥可用（见上文清单与 `sources.yaml` 注释）。
+- **搜索索引随构建期数据静态生成**：`/search-index.json` 只包含构建时 `data/latest.json` 的精简字段（标题 / 摘要 / 来源名等，摘要截到 200 字），不是全文检索，也不做关键词高亮；索引在 `/search/` 挂载后拉取，搜索页在禁用 JavaScript 时只能看 `<noscript>` 兜底的前 10 条热门与导航链接。
+- **SEO 依赖 `SITE_URL`**：本地默认构建不配置 `SITE_URL` 时，`canonical` / `og:url` / `og:image` / JSON-LD 整体跳过（避免输出 localhost），`/rss.xml` 与 `/sitemap.xml` 退回站内相对路径；线上绝对地址与 `robots.txt` 的 `Sitemap:` 行由 `pages.yml` 注入的 `SITE_URL` 决定。
+- **robots.txt / sitemap.xml 需手动提交搜索引擎**：站点只输出这两个文件，未接入 Google Search Console / Bing Webmaster Tools 的自动提交；需要在对应后台手动提交 `sitemap.xml` 才会被收录。
+- **工作流改动需推送到 `main` 后生效**：`pages.yml` 的 `workflow_run` 触发、部署后冒烟检查、`fetch.yml` 的告警 issue 与 `--summary` 步骤只在远端 `main` 上的新版本工作流运行时生效；本地无法验证 GitHub Actions 的实际触发与 issue 写入行为。
+- **部署后冒烟检查只告警**：`pages.yml` 的冒烟检查设置了 `continue-on-error: true`，失败会输出 `::warning::` 并把该步骤标黄，但不会改变部署结论；若发现告警需查看运行日志排查 CDN 缓存或产物问题。
 
 ## License
 

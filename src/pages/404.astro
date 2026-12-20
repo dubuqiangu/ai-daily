@@ -1,0 +1,56 @@
+---
+import Layout from "@/components/layout/Layout.astro";
+import Header from "@/components/layout/Header.astro";
+import { GROUPS } from "@/lib/data";
+import { withBase } from "@/lib/url";
+
+const description = "这个地址可能已经变更、被移除，或者链接里有一个拼写错误。可以从总览、每日摘要、全站搜索或各分组继续浏览 AI 日报。";
+
+const primaryActionClass =
+  "inline-flex h-10 items-center justify-center gap-1.5 rounded-md bg-primary px-3.5 text-sm font-medium text-primary-foreground outline-none transition-colors hover:bg-accent-hover active:bg-accent-pressed focus-visible:ring-2 focus-visible:ring-ring/50 sm:h-8";
+const secondaryActionClass =
+  "inline-flex h-10 items-center justify-center gap-1.5 rounded-md border border-hairline bg-surface-1 px-3.5 text-sm font-medium text-foreground outline-none transition-colors hover:border-hairline-strong hover:bg-surface-2 focus-visible:ring-2 focus-visible:ring-ring/50 sm:h-8";
+const groupLinkClass =
+  "inline-flex h-10 items-center gap-1.5 rounded-full border border-hairline bg-surface-1 px-3 text-xs text-muted-foreground outline-none transition-colors hover:border-hairline-strong hover:bg-surface-2 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 sm:h-8";
+---
+
+<Layout title="页面不存在 · AI 日报" description={description} noindex>
+  <Header active="not-found" />
+
+  {/* scroll-mt 设成一屏高：「跳到主要内容」落回页面最顶端，避开 sticky 头部与提示条 */}
+  <main
+    id="main-content"
+    tabindex="-1"
+    class="relative z-10 mx-auto w-full max-w-7xl flex-1 scroll-mt-[100vh] px-4 py-12 outline-none lg:py-16"
+  >
+    <div class="max-w-2xl">
+      <p aria-hidden class="num text-[13px] font-semibold tracking-[1.2px] text-heat">404</p>
+      <h1 class="mt-2 text-[26px] leading-[1.15] font-semibold tracking-[-0.5px] sm:text-[32px] sm:tracking-[-0.8px]">
+        没有找到这个页面
+      </h1>
+      <p class="mt-2.5 text-sm leading-relaxed text-muted-foreground">{description}</p>
+
+      <nav aria-label="从这里继续" class="mt-6 flex flex-wrap items-center gap-2">
+        <a href={withBase("/")} class={primaryActionClass}>返回总览</a>
+        <a href={withBase("/daily/")} class={secondaryActionClass}>查看每日摘要</a>
+        <a href={withBase("/search/")} class={secondaryActionClass}>全站搜索</a>
+      </nav>
+
+      <section aria-labelledby="not-found-groups" class="mt-10">
+        <h2 id="not-found-groups" class="text-xs font-medium tracking-[0.4px] text-muted-foreground uppercase">
+          或按分组浏览
+        </h2>
+        <ul class="mt-2.5 flex flex-wrap gap-1.5">
+          {GROUPS.map((group) => (
+            <li>
+              <a href={withBase(`/group/${group.id}/`)} class={groupLinkClass}>
+                <span aria-hidden class="size-1.5 shrink-0 rounded-full" style={`background-color:${group.accent}`} />
+                {group.label}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
+    </div>
+  </main>
+</Layout>

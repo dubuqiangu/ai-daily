@@ -488,6 +488,15 @@ Linear 原版只有深色；本站保留浅色模式（`data-theme="light"`）�
 - **动效**：只用 150ms（hover/focus）与 250–300ms（展开/指示条）两档；`prefers-reduced-motion: reduce` 下关闭过渡与平滑滚动；错误/状态信息不自动消失。
 - **链接与外部跳转**：外链统一 `↗` 提示 + `target="_blank" rel="noopener noreferrer"`，可访问名包含「新窗口」；行内可点击链接保持可见 hover/focus 反馈。
 
+## 搜索、分享与 404 规范（第 7 轮补充）
+
+- **全站搜索 `/search/`**：沿用现有 `surface-1 + hairline` 面板与 `ItemRow` 行样式；输入框 `type="search"` + `aria-label="搜索全部内容"`，移动端高 40px / 桌面 32px；分组 chip 与 TopBoard 同语义同顺序；计数用 `role="status" aria-live="polite"`（「找到 N / 共 M 条 · 搜索「x」· 分组」）。空查询给引导 + 建议词 + 前 10 条预览，不出现空白面板；无结果给虚线空态面板 + 「清空搜索」/「查看全部分组」；索引加载失败给原因 + 「重试」。无 JS 时由 `<noscript>` 隐藏搜索岛并直出站点/分组链接与 10 条热点，不白屏。
+- **搜索入口**：顶部右侧搜索图标（移动 40×40 / 桌面 32×32，`aria-label="搜索全部内容"`，`aria-current="page"` 高亮）、移动横滑导航「搜索」项、侧栏「全站搜索」条目；三处均不挤爆 390px；移动端当前项高亮查询限定在 `[data-mobile-nav]` 内，避免与顶栏搜索图标冲突。
+- **404 页**：`noindex`、无 canonical/JSON-LD；保留 Header 与 skip link，首个 heading 为 H1「没有找到这个页面」；给「返回总览 / 查看每日摘要 / 全站搜索」按钮与 5 个分组快捷链接，按钮触控 ≥40px。
+- **分享与 SEO**：`public/og-image.png` 1200×630（深色 canvas + 翠绿标识 + 站名/副标题/统计，无渐变投影）；页面 head 由纯函数 `src/lib/seo.ts` 输出 canonical / Open Graph / Twitter card / theme-color（深 `#010102`、浅 `#ffffff`）/ JSON-LD（全站 WebSite + SearchAction；日报 Article）；只有配置 `SITE_URL` 时才输出绝对 URL，本地构建不出现 localhost 或占位域名；`/daily/` canonical 指向最新一期，`/search/` canonical 不带查询串。
+- **订阅文件**：`/rss.xml`（每期日报一条，最近 30 期）、`/sitemap.xml`（总览 + 5 分组 + 每日摘要 + 各期日报 + 搜索，共 10 个 URL）、`/robots.txt` 由构建期端点生成；页脚信息条提供站内「RSS 订阅」链接（40px 触控）。
+- **文案口径**：搜索范围说明「覆盖全部 N 条内容，不受信息源筛选隐藏设置影响」；不写「实时」「全网」等超出数据能力的话术。
+
 ## Known Gaps
 
 - Inter / Noto Sans SC 是 Linear 商业字体的开源替代；中文粗体可用 Noto Sans SC 700 包，但正文避免 700。

@@ -126,6 +126,21 @@
 - 纯静态站不提供「服务端重新抓取」；真正更新数据仍由 `fetch.yml`（定时 + `workflow_dispatch`）完成，本地用 `npm run refresh`。
 - 页面重新可见且距上次检查超过 5 分钟时静默检查，有新版本只显示非侵入提示，不强制自动刷新。
 
+## 构建期静态端点（第 7 轮新增）
+
+- `/search-index.json`：`src/pages/search-index.json.ts` 构建期生成，`buildSearchIndex(feed)` 输出 `{ generatedAt, total, entries[] }`；条目为精简 `SearchEntry`（id/title/url/sourceId/sourceLabel/group/publishedAt，可选 summary≤200 字/summarySource/heat/heatLabel/heatScore/heatMode/matchedSources），仅客户端在 `/search/` 懒加载并模块级缓存，不包含任何凭据。
+- `/rss.xml`：RSS 2.0（`application/rss+xml; charset=utf-8`），每日一期一条（最多 30 期，新→旧），`link`/`guid` 为 `/daily/<date>/` 绝对地址，`pubDate` 按东八区当天 00:00 转 RFC 822，描述优先今日概要（先解码 HTML 实体再 XML 转义，≤300 字），`atom:link rel="self"` 指向 `/rss.xml`。
+- `/sitemap.xml`：总览、5 个分组、`/daily/`、各期日报、`/search/`；绝对地址含 `BASE_PATH`；排除 404、`meta.json`、`search-index.json`；`lastmod` 总览/分组/搜索取 `generatedAt` 的东八区日期，日报取日期。
+- `/robots.txt`：`User-agent: *\nAllow: /\n`，配置 `SITE_URL` 时附 `Sitemap: <绝对地址>/sitemap.xml`。
+- SEO 纯函数（`src/lib/seo.ts` / `xml.ts` / `rss.ts` / `sitemap.ts`）不依赖 Astro/DOM，可被 `tests/` 直接 import；绝对 URL 规则统一为 `new URL(withBase(path), origin)`，无 `SITE_URL` 时跳过 canonical / og:url / og:image / JSON-LD。JSON-LD 序列化需转义 `<`/`>`/`&` 与 U+2028/U+2029。
+- `/daily/` 与 `/daily/<最新日期>/` 内容相同，前者 canonical 指向后者；`/search/` canonical 固定为路径不带 `?q=`；`404.html` 输出 `noindex` 且无 canonical/JSON-LD。
+
+## 运维可观测性（第 7 轮新增）
+
+- `scripts/diagnose.mjs --summary`：默认/`--strict` 行为不变；`--summary` 在控制台诊断后生成 GFM 摘要（`buildMarkdownSummary` 纯函数），设置 `GITHUB_STEP_SUMMARY` 时追加写入，否则打印 stdout。
+- `fetch.yml`：`permissions` 含 `contents: write` + `issues: write`；`Generate daily digest` 后执行 `node scripts/diagnose.mjs --summary`（exit 0，非硬门禁）；失败时自动创建/评论固定标题 `[ops] 定时抓取失败` issue，成功后评论并关闭；issue 步骤 `continue-on-error` 不掩盖原始失败。
+- `pages.yml`：`push` + `workflow_dispatch` + `workflow_run`（`fetch` 完成且 `conclusion == 'success'`；因默认 `GITHUB_TOKEN` push 不触发 `push` 事件）；构建前 `data/latest.json` 年龄 >12h 发 `::warning::`；构建导出 `generatedAt` 供部署后冒烟断言；冒烟请求带 `?smoke=<run_id>` 绕 Pages CDN 缓存，断言首页 200 且含 canonical、`meta.json.generatedAt` 等于本次构建值；冒烟步骤 `continue-on-error` 仅告警，不改变部署成功结论。
+
 ## 分工边界
 
 - `scripts/`、`.github/workflows/`、`sources.yaml`、`data/`、`docs/daily/`、`tests/`、`README.md` → 数据 lane（fixer）
