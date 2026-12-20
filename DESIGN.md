@@ -557,6 +557,31 @@ Linear 原版只有深色；本站保留浅色模式（`data-theme="light"`）�
 - 详情各 section 标题上的「N 条」保留为分区就地标签；移动端历史折叠、今日要点、分组 sections、底部导航、空态、`doc.unknown` 回退渲染保持原样。
 - 首页「今日日报」卡保持紧凑：复用回退摘要与生成说明（段落下方 11px 说明），不加数字/占比/刷新按钮（顶栏已有全局刷新）。
 
+## 首页热门榜周榜规范（第 10 轮补充）
+
+首页「全站热门 Top 10」（`TopBoard`）扩展为日榜 / 周榜双周期榜单，不新增页面或卡片。数据契约见 `docs/contract.md`「首页周榜（第 10 轮新增）」：构建期由 `loadWeeklyBoard()` 读取 `data/YYYY-MM-DD.json` 近 7 天归档，经 `buildWeeklyBoard` 汇总后作为 `weekly` prop 传入（纯函数在 `src/lib/weekly-board.ts`）。
+
+### 周期切换（`src/components/feed/BoardPeriodSwitch.tsx`）
+- 两枚 `aria-pressed` 按钮组成分段控件（`role="group"`，`aria-label="榜单周期"`）：日榜（`CalendarDays`）/ 周榜（`CalendarRange`），默认日榜；左右方向键可切换并移动焦点。
+- 外观与分组 chips 同族但区分形状：容器 `rounded-lg`（8px）+ `border-hairline` + `bg-surface-1/70` + `p-0.5`；选中 = `bg-surface-3` + 1px `ring-hairline-strong` + 顶边内高光，未选中 = `text-muted-foreground` hover `surface-2`；`focus-visible` 沿用 2px `ring-ring/50`。
+- 触控：`h-10`（移动 40px）/ `sm:h-8`（桌面 32px），与 chips 一致。位置在标题区下方工具栏左侧，分组 chips `sm:ml-auto` 在右侧；390px 自动折成两行（切换在上、chips 横向滚动在下），不横向溢出。
+- 切换周期保留当前分组与隐藏源筛选；标题区徽章与说明行随周期切换。
+
+### 周榜语义与徽章
+- 标题徽章：日榜保持「按热度」；周榜显示「周榜 · 近 N 天」（N = `days.length`，无归档时只写「周榜」）。「按最新」退化徽标：日榜沿用 `!hasHeatData`；周榜仅在 `weeklyScoped.length > 0 && !weeklyScopeHasScore`（范围全未计分）时显示，范围为空不显示。
+- 条目行（复用 `ItemRow` 的可选 `scoreBadge` / `metaBadge` / `heatTitle`，不传时行为不变）：
+  - 主徽章（右侧上方）：已计分（`scoredDays > 0`）用 heat 变体 `累计 N 分`（`totalScore`，`h-6`、11.5px、`.num`），悬停说明写「近 N 天归档累计 X 分（M 天计分…）」；未计分用 secondary `未计分`，悬停说明写清排在计分条目之后按发布时间排列。
+  - 原始热度小徽章（右侧下方，`secondary` `h-5` 10px）：仍是来源自己的 `heatLabel`；`heatTitle` 覆盖为「与周榜累计分无关」的说明，禁止显示日榜默认的「该来源没有排名分数」提示。
+  - 元信息行在「+N 源」与时间之间插入 `上榜 N 天` 小胶囊（`border-hairline-soft` + `bg-surface-2`，`text-ink-secondary`），悬停说明「近 N 天归档里出现过 N 天」；时间基准仍为 `generatedAt`。
+- 表头第三列：日榜「热度」；周榜「累计分」。
+- 热度条口径：日榜不变（`heatScore` 0–100 直接作宽度）；周榜宽度 = `totalScore / 整张周榜候选池的最高累计分`（分母不随分组 / 隐藏源变化，切筛选时条长不跳）。两者同为 2px、`bg-primary/60`、`bar-grow` 错峰（140ms 起每行 +40ms）；周榜未计分不画条（不画空轨），`totalScore` 为 0 也不画。
+- 排序与候选池完全由 `compareWeeklyEntries` / `buildWeeklyBoard` 决定（见契约），前端不再重排；隐藏源按主 `sourceId` 过滤，未读状态按条目 `id` 与日榜共享。
+
+### 说明行与空态（周榜）
+- 说明行替换为周榜口径：前缀热色胶囊「近 7 天 · 已有 N 天」（`days.length < windowDays`；满窗只写「近 7 天」），正文「同一条内容每天在自己来源内按排名计分（第 1 名 100 分、第 2 名 90 分…），多天出现就累加，再按累计分从高到低排；「上榜 N 天」是出现过的归档天数；大徽章是累计分，小徽章仍是来源原始热度，不能直接比较；累计型数字不计分；底部细条是累计分相对最高累计分的比例。」。日榜说明文案逐字不变。
+- 无归档空态（`weekly.entries.length === 0`）：虚线面板 + `CalendarRange` 图标 +「还没有可用的归档，周榜暂时为空」+ 说明「周榜由每天的归档累计而成，目前还没有读取到任何一天的归档数据；日榜不受影响。」+「查看日榜」按钮切回日榜。
+- 有池但当前范围为空：沿用遮眼图标空态；有隐藏源时给「恢复全部」，否则写「这个分组在近 7 天归档里没有内容」。
+
 ## Known Gaps
 
 - Inter / Noto Sans SC 是 Linear 商业字体的开源替代；中文粗体可用 Noto Sans SC 700 包，但正文避免 700。

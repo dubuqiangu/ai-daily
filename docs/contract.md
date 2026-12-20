@@ -112,6 +112,36 @@
 - 日报页 `DailyPage.astro`：本期数字（条目/来源/覆盖分组/各组条数与占比）只由 `DailyOverviewCard.astro` 呈现，页头统计条与右栏旧「本期概况」已移除；右栏改为「本期目录」页内锚点（`#daily-highlights`、`#daily-section-N`，`scroll-mt-24`）。
 - 卡内刷新 `OverviewRefreshButton.tsx` 复用 `useFeedRefresh(generatedAt, { watchVisibility: false })`（静默可见性检查只由顶栏负责）；文案口径为「检查站点是否已发布新构建」，不暗示重新生成总结；`meta.json` 协议不变。
 
+## 首页周榜（第 10 轮新增）
+
+首页「全站热门 Top 10」并列增加周榜（日榜 / 周榜分段切换），数据来自 `data/YYYY-MM-DD.json` 归档，不新增抓取协议或 data 文件：
+
+- **数据来源与汇总时机**：构建期由 `src/pages/index.astro` frontmatter（Node 侧）调用 `loadWeeklyBoard()`（`src/lib/weekly-archives.ts`，仅服务端），读取 `data/` 下文件名匹配 `^\d{4}-\d{2}-\d{2}\.json$` 的归档，经纯函数 `buildWeeklyBoard` 汇总后作为 `weekly` prop 传给 `TopBoard`（`client:load`）。不修改 `data/latest.json`、归档格式与 `fetch.yml`。
+- **窗口**：以归档中最大日期为锚点 `anchorDate`，取 `[anchorDate - (windowDays - 1) 天, anchorDate]` 内的归档（`WEEKLY_WINDOW_DAYS = 7`，按日历日、闭区间，日期计算用 UTC 以免时区漂移）；缺失日期自然跳过；`days` 为实际存在归档的日期升序数组。`days.length < windowDays` 时前端必须如实标注「近 7 天 · 已有 N 天」，不得声称完整 7 天。
+- **合并**：同 `url` 跨天合并为一条（URL 在抓取期已规范化）。`daysOn` = 出现过的归档天数（按日期去重）；`scoredDays` = 该 URL 有数值 `heatScore` 的天数；`totalScore` = 各天 `heatScore` 之和（仅 `typeof heatScore === "number"` 才累加，`null` 不当 0 也不计入）；`bestScore` = 各天数值 `heatScore` 最大值，从未计分则 `null`。
+- **代表字段**（`id/title/url/sourceId/group/heat/heatLabel/publishedAt/summary/summarySource/matchedSources`）取该 URL 在窗口内**最后一次出现**的归档条目；周榜条目的 `heatScore` 固定为 `null`（周榜不是单日名次分，前端不得把单日 `heatScore` 当周榜分展示）。
+- **排序 `compareWeeklyEntries(a, b)`（契约统一）**：`scoredDays > 0` 的排在从未计分之前 → `totalScore` 降序 → `daysOn` 降序 → `bestScore` 降序（`null` 最后）→ `publishedAt` 降序（无时间最后）→ `id` 升序。从未计分的条目按 `publishedAt` 降序 → `id` 升序。累计型源（`heatScore = null`）因此不会靠累计数字进入计分排名，但仍在未计分段按时间展示（与日榜对无分条目的处理一致）。
+- **候选池**：按代表 `sourceId` 分组，各取周榜排序前 `WEEKLY_PER_SOURCE_CAP = 12` 条，再对合并后的池按 `compareWeeklyEntries` 全局排序。与日榜 `topBoardItems(12)` 同理：任意分组 / 任意隐藏源组合下的前 10 都在池内，静态站不必把全量归档条目序列化进 HTML。
+- **纯函数模块 `src/lib/weekly-board.ts`**（无 Node/DOM 依赖，`tests/` 可直接 import）导出：`WEEKLY_WINDOW_DAYS`（7）、`WEEKLY_PER_SOURCE_CAP`（12）、`selectWeeklyArchiveDates(availableDates, anchorDate, windowDays?)`、`buildWeeklyBoard(archives, options?)`、`compareWeeklyEntries(a, b)`。`buildWeeklyBoard` 对同一日期重复传入时以后出现者为准；跳过 `url` 为空白的条目；无归档时返回 `{ anchorDate: "", windowDays, days: [], entries: [] }`。
+- **服务端读取 `loadWeeklyBoard(dataDir?)`**：目录缺失、文件解析失败或日期非法时跳过该文件/返回空 `WeeklyBoard`，不抛错中断构建。
+- **类型**：
+  ```ts
+  export interface WeeklyBoardEntry extends FeedItem {
+    heatScore: null;
+    totalScore: number;
+    daysOn: number;
+    scoredDays: number;
+    bestScore: number | null;
+  }
+  export interface WeeklyBoard {
+    anchorDate: string;          // 最新归档日期 YYYY-MM-DD；无归档时为 ""
+    windowDays: number;          // 7
+    days: string[];              // 实际纳入的归档日期，升序
+    entries: WeeklyBoardEntry[]; // 已按 compareWeeklyEntries 全局排序的候选池
+  }
+  ```
+- **前端 `TopBoard`**：新增「日榜 | 周榜」分段切换（默认日榜，`aria-pressed` 按钮或 tablist，键盘可达，触控目标符合 DESIGN.md）；日榜行为与文案保持不变；周榜与分组 chips、信息源隐藏筛选、未读标记、空态逻辑联动；周榜使用 `scoredDays` / `totalScore` / `bestScore` 判定与画条，条目展示「上榜 N 天」与累计分；热度说明行在周榜下切换为周榜口径（近 7 天归档、每天沿用同一套源内名次分累加、可见天数为 `days.length` / 7）。
+
 ## 构建产物 meta.json（刷新检查）
 
 由 `src/pages/meta.json.ts` 在构建期生成（静态端点 `/meta.json`，子路径部署时客户端经 `withBase("/meta.json")` 访问），只含元信息，不含凭据或完整数据：

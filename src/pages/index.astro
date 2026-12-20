@@ -12,6 +12,7 @@ import { TopBoard } from "@/components/feed/TopBoard";
 import SourceCredibility from "@/components/overview/SourceCredibility.astro";
 import { feed, topBoardItems } from "@/lib/data";
 import { formatFull } from "@/lib/format";
+import { loadWeeklyBoard } from "@/lib/weekly-archives";
 
 const generatedAtText = formatFull(feed.generatedAt);
 const [generatedDate = "", generatedTime = ""] = generatedAtText.split(" ");
@@ -19,6 +20,7 @@ const okSourceCount = feed.sources.filter((source) => source.ok).length;
 const WEEKDAYS = ["周日", "周一", "周二", "周三", "周四", "周五", "周六"];
 const weekdayLabel =
   WEEKDAYS[new Date(`${generatedDate}T00:00:00+08:00`).getUTCDay()] ?? "";
+const weeklyBoard = loadWeeklyBoard();
 ---
 
 <Layout title="AI 日报 · 热度总览">
@@ -98,7 +100,13 @@ const weekdayLabel =
         <DailyDigestCard />
       </div>
 
-      <TopBoard client:load items={topBoardItems()} sources={feed.sources} nowIso={feed.generatedAt} />
+      <TopBoard
+        client:load
+        items={topBoardItems()}
+        weekly={weeklyBoard}
+        sources={feed.sources}
+        nowIso={feed.generatedAt}
+      />
 
       <section aria-label="按分组浏览">
         <div class="mb-3 flex flex-wrap items-baseline gap-x-2.5 gap-y-1">

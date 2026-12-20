@@ -1,4 +1,4 @@
-import { memo } from "react";
+import { memo, type ReactNode } from "react";
 import { ArrowUpRight } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { sourceLabel } from "@/lib/data";
@@ -19,6 +19,12 @@ export interface ItemRowProps {
   onOpen: (itemId: string) => void;
   /** 相对时间基准（传 generatedAt）；缺省时退化为裸时间戳 */
   nowIso?: string;
+  /** 覆盖右侧热度徽章的默认 title（周榜等场景给正确说明，避免误显示「该来源没有排名分数」） */
+  heatTitle?: string;
+  /** 右侧主徽章（如周榜「累计 N 分」/「未计分」）；有值时原始热度徽章改为次要样式并排在它下方 */
+  scoreBadge?: ReactNode;
+  /** 追加在元信息行里的标记（如周榜「上榜 N 天」），排在来源与时间之间 */
+  metaBadge?: ReactNode;
 }
 
 /**
@@ -36,12 +42,16 @@ export const ItemRow = memo(function ItemRow({
   read,
   onOpen,
   nowIso,
+  heatTitle,
+  scoreBadge,
+  metaBadge,
 }: ItemRowProps) {
   const heat = heatText(item);
-  const heatTitle =
-    item.heatScore == null
+  const resolvedHeatTitle =
+    heatTitle ??
+    (item.heatScore == null
       ? "该来源没有排名分数（如累计型指标），只展示原始热度"
-      : "该来源自己的原始热度指标，不同来源不可直接比较";
+      : "该来源自己的原始热度指标，不同来源不可直接比较");
   const time = nowIso ? relativeTime(item.publishedAt, nowIso) : item.publishedAt ? formatShort(item.publishedAt) : null;
   const displayTitle = decodeHtmlEntities(item.title);
   const displaySummary = item.summary ? decodeHtmlEntities(item.summary) : null;
@@ -51,6 +61,8 @@ export const ItemRow = memo(function ItemRow({
   const safeSourceSite = sourceSite && isSafeExternalUrl(sourceSite) ? sourceSite.trim() : null;
   const hasRank = rank !== undefined;
   const hasHeat = Boolean(heat);
+  const hasScoreBadge = scoreBadge != null;
+  const hasTrailing = hasHeat || hasScoreBadge;
 
   return (
     <div
@@ -67,10 +79,10 @@ export const ItemRow = memo(function ItemRow({
       <div
         className={cn(
           "grid items-start gap-x-3 px-4 py-3.5",
-          hasRank && hasHeat && "grid-cols-[28px_minmax(0,1fr)_auto]",
-          hasRank && !hasHeat && "grid-cols-[28px_minmax(0,1fr)]",
-          !hasRank && hasHeat && "grid-cols-[minmax(0,1fr)_auto]",
-          !hasRank && !hasHeat && "grid-cols-[minmax(0,1fr)]",
+          hasRank && hasTrailing && "grid-cols-[28px_minmax(0,1fr)_auto]",
+          hasRank && !hasTrailing && "grid-cols-[28px_minmax(0,1fr)]",
+          !hasRank && hasTrailing && "grid-cols-[minmax(0,1fr)_auto]",
+          !hasRank && !hasTrailing && "grid-cols-[minmax(0,1fr)]",
         )}
       >
         {hasRank && (
@@ -120,6 +132,7 @@ export const ItemRow = memo(function ItemRow({
                 +{matchedSources.length} 源
               </span>
             )}
+            {metaBadge}
             {time ? (
               <span
                 className="num shrink-0"
@@ -172,14 +185,29 @@ export const ItemRow = memo(function ItemRow({
           )}
         </div>
 
-        {hasHeat && (
-          <Badge
-            variant="heat"
-            className="num mt-px h-5 shrink-0 px-1.5 py-0 font-medium"
-            title={heatTitle}
-          >
-            {heat}
-          </Badge>
+        {hasScoreBadge ? (
+          <div className="mt-px flex shrink-0 flex-col items-end gap-1">
+            {scoreBadge}
+            {hasHeat && (
+              <Badge
+                variant="secondary"
+                className="num h-5 shrink-0 rounded-md px-1.5 py-0 text-[10px] font-normal"
+                title={resolvedHeatTitle}
+              >
+                {heat}
+              </Badge>
+            )}
+          </div>
+        ) : (
+          hasHeat && (
+            <Badge
+              variant="heat"
+              className="num mt-px h-5 shrink-0 px-1.5 py-0 font-medium"
+              title={resolvedHeatTitle}
+            >
+              {heat}
+            </Badge>
+          )
         )}
       </div>
     </div>
