@@ -77,7 +77,7 @@
 > 共 N 条，来自 M 个源 · 抓取于 2026-12-19 23:17（UTC+8） · 由 ai-daily 自动生成
 
 ## 今日概要
-（仅当启用 AI 摘要时出现：一段 80-200 字的当日全局概要，基于各组要点，不得编造）
+（仅当启用 AI 摘要时出现：2-3 句完整句子的当日全局概要，约 120-220 字，基于各组要点，不得编造）
 
 ## 🔥 今日要点
 - **[标题](url)** — 摘要（来源：机器之心）
@@ -100,10 +100,17 @@
 - 行为：
   1. **逐条摘要**：对每组按排序取前 `topPerGroup` 条中 `summary` 为空的条目，一次调用返回 JSON 数组 `[{"index":1,"summary":"..."}]`；
      校验条数与长度（≤60 字）后回填 `item.summary`、`item.summarySource="ai"`；已有原文摘要的条目不覆盖，且已是 `summarySource="ai"` 的条目在后续运行中保持 `ai`（不会被改标为 `feed`）。
-  2. **今日概要**：一次调用生成 80-200 字全局概要，写入 md 的 `## 今日概要` 节。
+  2. **今日概要**：一次调用生成 2-3 句完整中文句子（约 120-220 字，每句以句号/问号/叹号结束），写入 md 的 `## 今日概要` 节；结果经 `clampOverviewAtSentenceBoundary(raw, 240)` 按句末标点（。！？；）收束，无句末标点时按逗号/顿号收束补「。」，**绝不从句子中间截断并追加「…」**；保留 ≥20 字最短校验与重试逻辑。
   3. 回填后的 items **写回 data/latest.json 与当天归档**，前端列表即可显示 AI 摘要。
   4. Prompt 必须包含：仅依据给定标题（与来源）撰写，不得补充未出现的事实，不确定则中性表述。
   5. 任何失败/超时/解析失败：跳过 AI 部分并保留原文摘要与纯聚合 md，绝不中断流程。
+
+## 日报总览卡与摘要回退（第 9 轮新增）
+
+- `src/lib/daily-overview.ts` 纯函数为日报页总览卡与首页「今日日报」卡提供同一份摘要：`resolveDailyOverview(doc)` 优先用 `doc.overview`（`source: "overview"`，结尾悬空 `…`/`...` 时退到最近完整分句并补句号）；缺失时 `generateDailyOverview(doc)` 由统计行、分组条数、今日要点确定性拼出 2-3 句（`source: "generated"`，只用文档已有字段、不用省略号、每句以「。」收尾）；`doc.unknown` 或无数据返回 `null`（整卡不渲染）。生成摘要须展示 `DAILY_OVERVIEW_GENERATED_NOTE`（「根据本期分组与要点数据整理」）。
+- `buildDailyGroupBreakdown(doc)`：只保留有条目的分组，按条数降序（同数按原顺序），`sharePercent` 四舍五入；`totalCount` 优先于 `entries.length`；`href` 回退 `/group/<groupId>/`。
+- 日报页 `DailyPage.astro`：本期数字（条目/来源/覆盖分组/各组条数与占比）只由 `DailyOverviewCard.astro` 呈现，页头统计条与右栏旧「本期概况」已移除；右栏改为「本期目录」页内锚点（`#daily-highlights`、`#daily-section-N`，`scroll-mt-24`）。
+- 卡内刷新 `OverviewRefreshButton.tsx` 复用 `useFeedRefresh(generatedAt, { watchVisibility: false })`（静默可见性检查只由顶栏负责）；文案口径为「检查站点是否已发布新构建」，不暗示重新生成总结；`meta.json` 协议不变。
 
 ## 构建产物 meta.json（刷新检查）
 

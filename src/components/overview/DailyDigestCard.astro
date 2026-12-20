@@ -1,5 +1,6 @@
 ---
 import { sourceSite } from "@/lib/data";
+import { DAILY_OVERVIEW_GENERATED_NOTE } from "@/lib/daily-overview";
 import { latestDailyDigest } from "@/lib/daily-summary";
 import { isSafeExternalUrl, withBase } from "@/lib/url";
 
@@ -41,9 +42,16 @@ const digest = await latestDailyDigest();
       </div>
 
       {digest.overview && (
-        <p class="mt-4 max-w-3xl border-l-2 border-primary/70 ps-3.5 text-[14px] leading-[1.85] text-ink-secondary sm:text-[15px]">
-          {digest.overview}
-        </p>
+        <div class="mt-4">
+          <p class="max-w-3xl border-l-2 border-primary/70 ps-3.5 text-[14px] leading-[1.85] text-ink-secondary sm:text-[15px]">
+            {digest.overview}
+          </p>
+          {digest.overviewGenerated && (
+            <p class="mt-1.5 ps-[calc(0.875rem+2px)] text-[11px] text-muted-foreground">
+              {DAILY_OVERVIEW_GENERATED_NOTE}
+            </p>
+          )}
+        </div>
       )}
 
       <ol class="mt-4 divide-y divide-hairline-soft border-t border-hairline-soft">

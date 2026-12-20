@@ -1,6 +1,6 @@
 // 可选的 AI 摘要：OpenAI 兼容 /chat/completions（逐条摘要 + 今日概要）
 // 任何失败返回 null，由调用方跳过 AI 部分，绝不中断流程
-import { truncateChars } from "./text.ts";
+import { clampOverviewAtSentenceBoundary, truncateChars } from "./text.ts";
 
 export interface LlmConfig {
   baseUrl: string;
@@ -30,9 +30,12 @@ const SUMMARY_SYSTEM_PROMPT =
   "不得补充标题中未出现的事实、数字或结论；不确定时用中性表述（如“值得关注”）；" +
   '只输出 JSON 数组 [{"index":1,"summary":"..."}]，不要额外文字。';
 
+const OVERVIEW_MAX_CHARACTERS = 240;
+
 const OVERVIEW_SYSTEM_PROMPT =
-  "仅依据给定的各组标题与来源，用 80-200 字中文写一段今日全局概要，概括各组看点；" +
-  "不得补充标题中未出现的事实、数字或结论；不确定时用中性表述；" +
+  "仅依据给定的各组标题与来源，用 2-3 句完整的中文句子写一段今日全局概要，概括各组看点，总长约 120-220 字；" +
+  "每句以句号、问号或叹号结束，不要写 Markdown 标题、列表或编号；" +
+  "不得补充标题中未出现的事实、数字或结论；不确定时用中性表述（如“值得关注”）；" +
   "直接输出概要文本本身，不要任何前后缀或标题。";
 
 async function requestChatCompletion(
@@ -156,7 +159,7 @@ export interface OverviewGroupInput {
   titles: string[];
 }
 
-/** 一次 LLM 调用生成 80-200 字今日全局概要；失败返回 null */
+/** 一次 LLM 调用生成约 120-220 字今日全局概要（完整句子，超长按句末标点裁剪）；失败返回 null */
 export async function generateDailyOverview(
   config: LlmConfig,
   groups: OverviewGroupInput[],
@@ -181,8 +184,8 @@ export async function generateDailyOverview(
       console.warn(`AI 今日概要过短（第 ${attempt}/${REQUEST_ATTEMPTS} 次），重试`);
       continue;
     }
-    // truncateChars 截断后会追加省略号，因此预留 1 字，保证总长不超过 200 字
-    return truncateChars(cleaned, 199);
+    // 按完整句子边界裁剪，绝不再从句子中间截断并追加省略号
+    return clampOverviewAtSentenceBoundary(cleaned, OVERVIEW_MAX_CHARACTERS);
   }
   return null;
 }

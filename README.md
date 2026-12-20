@@ -55,7 +55,7 @@ ai-daily/
 │     ├─ text.ts          # Markdown 转义、安全 URL、标题链接、文本清洗、标点边界截断、HTML 实体解码
 │     ├─ env.ts           # 最小 .env 加载器、ENABLE_AI_SUMMARY 开关解析
 │     ├─ ai-cache.ts      # data/ai-cache.json 读写
-│     ├─ ai-summary.ts    # OpenAI 兼容端点：逐条摘要 + 今日概要（含防编造 Prompt 与解析校验）
+│     ├─ ai-summary.ts    # OpenAI 兼容端点：逐条摘要 + 今日概要（含防编造 Prompt、整句裁剪与解析校验）
 │     └─ types.ts         # 契约与配置类型
 ├─ src/
 │  ├─ pages/
@@ -109,7 +109,7 @@ ai-daily/
 │  ├─ diagnose-summary.test.ts # buildMarkdownSummary：标题、计数、表格转义/截断、无告警
 │  ├─ feed-output.test.ts # escapeXml、xmlDate、rssPubDate、buildRssXml、buildSitemapXml
 │  ├─ heat.test.ts        # heatScore 名次分、cumulative 源与跨源排序
-│  ├─ markdown.test.ts    # Markdown 转义、安全链接、摘要标点边界截断与清洗
+│  ├─ markdown.test.ts    # Markdown 转义、安全链接、摘要与今日概要标点边界裁剪、清洗
 │  ├─ search.test.ts      # tokenizeQuery、整词/CJK 匹配、相关性排序、分组筛选、buildSearchIndex
 │  ├─ seo.test.ts         # buildCanonical、normalize*、stripBasePath、Open Graph、JSON-LD、clampText
 │  ├─ sources.test.ts     # 源解析辅助、外链提取、关键词边界、源内过滤与 sources.yaml site 必填校验
@@ -390,7 +390,7 @@ npm run daily
 ### 行为说明（与 `scripts/generate-daily.ts` / `scripts/lib/ai-summary.ts` 一致）
 
 - **逐条摘要**：每组按排序（`heatScore` 降序 → `publishedAt` 降序 → `id`）取前 `topPerGroup` 条中 `summary` 为空且缓存未命中的条目，每组一次批量 LLM 调用，返回 JSON 数组 `[{"index":1,"summary":"..."}]`；要求条数齐全、每条 ≤60 字，才回填 `summary` 并标 `summarySource: "ai"`。**已有原文摘要的条目不覆盖**（保留原文并标 `summarySource: "feed"`）；已是 `summarySource: "ai"` 的条目在后续运行中保持 `ai`，不会被改标。
-- **今日概要**：一次调用基于今日要点（每组前 2 条，优先不同源）的标题与来源生成 80-200 字中文概要（`truncateChars(..., 199)` 预留省略号，总长严格 ≤200 字），写入 `docs/daily/YYYY-MM-DD.md` 的 `## 今日概要` 节（生成失败则省略该节）。
+- **今日概要**：一次调用基于今日要点（每组前 2 条，优先不同源）的标题与来源生成 2-3 句完整的中文句子（提示词要求约 120-220 字、每句以句号/问号/叹号结束、不写 Markdown 标题或列表），写入 `docs/daily/YYYY-MM-DD.md` 的 `## 今日概要` 节（生成失败则省略该节）。输出经纯函数 `clampOverviewAtSentenceBoundary(text, 240)`（`scripts/lib/text.ts`）清洗与裁剪：不超过 240 字原样返回；超长时裁到上限内最后一个句末标点（。！？；!?;，含紧跟的引号/括号）保持整句；无句末标点时按最后一个逗号/顿号收束并补「。」；连逗号都没有则保留整段——**绝不再从句子中间截断并追加 `…`**。保留 ≥20 字的最短校验（过短会重试）。
 - **缓存**：`data/ai-cache.json` 结构为 `{ [itemId]: summary, overview: { date, text } }`；命中缓存的条目/当天概要不再重复调用 LLM，缓存文件随 `data/` 一起提交。
 - **防编造约束**：Prompt 要求仅依据给定标题与来源撰写，不得补充标题中未出现的事实、数字或结论，不确定时使用中性表述。
 - **回写数据**：条目 AI 摘要会写回 `data/latest.json` 与当天归档（只更新 `summary` / `summarySource`），前端条目列表即可显示 AI 摘要；"今日概要"仅在每日 Markdown 中（站点日报页与首页日报卡展示，若该期生成了该节）。
@@ -406,7 +406,7 @@ npm run daily
 - **摘要截断与转义**：
   - 条目摘要（`—` 后文本）在写入 Markdown 前先用 `cleanSummaryText` 清洗，再用 `truncateAtBoundary` 截断到约 **150 字**（`SUMMARY_MAX_CHARACTERS = 150`）：超长时优先在标点/空白处断句（断点不早于上限的 60%），去掉结尾标点后追加 `…`；`items[].summary` 保持原样（前端列表自行 clamp，AI 摘要另有 ≤60 字上限）。
   - 标题、摘要、热度文案、来源名都经 `escapeMarkdown` 转义（反斜杠、方括号、圆括号、尖括号、`*`、`_`、反引号、`#`、`|`、`!`、`&` 等 Markdown/HTML 特殊字符）；链接只允许 http(s)（非 http(s) URL 只输出加粗纯文本标题，含括号/空白的 URL 用 `<url>` 包裹）；今日概要同样做 Markdown 转义。
-  - AI 生成的"今日概要"若存在会渲染在日报页顶部；2026-12-20 那期已由 `z-ai/glm-5.3-flash` 生成 `## 今日概要` 节（200 字），页面顶部显示概要区，同时有 16 条条目带 AI 中文摘要（`summarySource: "ai"`，前端显示 `AI` 小标）。
+  - AI 生成的"今日概要"若存在会渲染在日报页顶部；2026-12-20 那期已由 `z-ai/glm-5.3-flash` 生成 `## 今日概要` 节（190 字、两个完整句子、无悬空省略号），页面顶部显示概要区，同时有 16 条条目带 AI 中文摘要（`summarySource: "ai"`，前端显示 `AI` 小标）。
 
 ### 前端日报页（`/daily/`、`/daily/[date]/`）
 
@@ -506,17 +506,17 @@ npm run preview     # 检查资源路径是否带 /ai-daily/ 前缀
 
 ```powershell
 npm run typecheck    # tsc --noEmit
-npm run test         # node:test 单元测试（tests/*.test.ts，10 个文件共 78 项）
+npm run test         # node:test 单元测试（tests/*.test.ts，10 个文件共 85 项）
 npm run build        # Astro 构建（验证数据契约与前端兼容）
 npm run diagnose     # 数据健康诊断（默认始终退出 0，打印 WARN）
 node scripts/diagnose.mjs --summary   # 额外输出 Markdown 健康摘要（有 GITHUB_STEP_SUMMARY 时追加写入）
 npm run diagnose:strict   # 有 WARN 时退出码 1
 ```
 
-- 当前 10 个测试文件共 **78 项**（2026-12-20 口径，第 7 轮新增 5 个文件 37 项）：
+- 当前 10 个测试文件共 **85 项**（2026-12-20 口径；第 7 轮新增 5 个文件 37 项，第 9 轮 `markdown.test.ts` 新增 7 项 `clampOverviewAtSentenceBoundary` 用例）：
   - `date.test.ts`（4 项）：Asia/Shanghai 跨日界与时间格式化；
   - `heat.test.ts`（7 项）：源内名次分、并列按时间、无 `heat` 为 `null` 不占名次、分源排名、跨源排序，以及 **`heatMode: cumulative` 源 `heatScore=null` 仍保留 `heat/heatLabel`**、**累计源条目在跨源排序中按发布时间参与**；
-  - `markdown.test.ts`（8 项）：Markdown 转义、含括号 URL 包裹、非 http(s) 链接只输出纯文本、`toSafeHttpUrl`、`truncateChars`、**`truncateAtBoundary` 标点边界截断（约 150 字）**、**截断后转义仍不超长且不产出脚本**、摘要清洗；
+  - `markdown.test.ts`（15 项）：Markdown 转义、含括号 URL 包裹、非 http(s) 链接只输出纯文本、`toSafeHttpUrl`、`truncateChars`、**`truncateAtBoundary` 标点边界截断（约 150 字）**、**截断后转义仍不超长且不产出脚本**、摘要清洗；以及 **`clampOverviewAtSentenceBoundary` 今日概要裁剪**（未超长原样返回、首尾空白与换行/多空格清洗、空串/纯空白、超长裁到最后一个句末标点且无 `…`、无句末标点时逗号收束补「。」、无任何标点保留整段、句末标点后的右引号保留且不中途截断）；
   - `sources.test.ts`（10 项）：alphaXiv URL 解析、Techmeme 外链提取（自站/子域/伪装后缀）、AI 关键词词边界、源内过滤（`maxAgeDays`、`skipUndated` 与关键词组合），以及 **`site` 必填与 http(s) 校验**（缺 `site` / 非法 `site` 报错、合法 `site` 通过、真实 `sources.yaml` 通过且 30 个源均有合法 `site`）；
   - `url.test.ts`（12 项）：URL 规范化与 arXiv 去版本、item id、非法 URL 丢弃、跨源去重（heat 优先/高者胜/时间新者胜/三方合并）、**累计源与正常源同 URL 时正常源为主来源且拿名次分**、**累计源对累计源按 heat 高者胜且最终 `heatScore=null`**、归属贡献计数；
   - `search.test.ts`（12 项，第 7 轮新增）：`tokenizeQuery` 小写/去重/空串；ASCII 整词边界（`ai` 不命中 `OpenAI`、`openai` 命中 `OpenAI-compatible` 但不命中 `openaicom`）；CJK 子串；多词 AND；大小写与多余空白；`relevanceScore` 3/2/1 权重与累加；`searchEntries` 排序（标题 > 摘要 > 来源，同分按 `compareByRank`）；分组筛选；空查询默认排序返回全部且不修改入参；`compareByRank` 降序链；`buildSearchIndex`（摘要截断 200、省略空字段、来源 label 回填、`heatMode: cumulative` 保留、`matchedSources` 保留）；`SEARCH_GROUP_CHIPS` 与 `isSearchGroupFilter`；

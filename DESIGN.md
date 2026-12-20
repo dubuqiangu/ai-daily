@@ -525,6 +525,38 @@ Linear 原版只有深色；本站保留浅色模式（`data-theme="light"`）�
 - **玻璃**：`backdrop-blur` 仅限 sticky Header（全站当前唯一使用处）。
 - **404**：页码「404」用纯色 `primary`，不用渐变文字。
 
+## 本期总览卡规范（第 9 轮补充）
+
+日报页顶部以「本期总览」卡作为唯一的本期总结与数字汇总处；首页「今日日报」卡共用同一份摘要与说明文案。纯函数 `src/lib/daily-overview.ts` 负责摘要解析/回退与分组分布。
+
+### 摘要规则（`resolveDailyOverview(doc)`）
+- 文档自带「今日概要」优先（`source: "overview"`）；压缩空白。若结尾是 `…`/`...`（数据侧旧版截断在半句），退到最近一个完整分句并补句号；只有省略号时视为无内容。卡片上不出现悬空半句。
+- 无「今日概要」时由结构化数据确定性生成（`source: "generated"`）：①规模（共 N 条、来自 M 个来源、分布在 K 个分组）②分布（「最多」与「次之」分组名加「」及占比；仅一个分组时写「全部条目来自 X」）③要点（今日要点共 N 条，首位来源名与标题）。只用文档已有字段，不补外部事实，不用省略号，每句以句号收尾。
+- `doc.unknown`（回退原始 Markdown）或无可用数据 → 返回 `null`，整卡不渲染，不出现空卡片。
+- 生成摘要须在卡片底部标注「根据本期分组与要点数据整理」（常量 `DAILY_OVERVIEW_GENERATED_NOTE`）；首页 `latestDailyDigest()` 返回 `overview` + `overviewGenerated`，复用同函数与同文案。
+
+### 卡片构成（`src/components/daily/DailyOverviewCard.astro`）
+- `section#daily-overview`：`panel` + 左侧 2px `bg-primary` 竖条 + `reveal`（延迟 60ms）；眉题「本期总结 · Summary」，`h2`「本期总览」。
+- 叙述段落 `max-w-[65ch]`、15px/1.9（`sm` 16px）、`text-ink-secondary`。
+- 关键数字一行三格 `dl`（本期条目 / 信息来源 / 覆盖分组），上下 `hairline-soft` 细线，数字 22/26px `.num`，缺失值用「—」。
+- 各组占比：按条数降序、同数按原顺序；色点（分组 accent，仅小圆点）+ 分组名 + 实色 `primary` 条（`bg-hairline` 轨道，`bar-grow` 错落展开，`--reveal-delay` 递增）+ 条数 + 占比；整行链接到 `/group/<id>/`（`aria-label` 含分组、条数、占比、「进入分组」），`min-h-10` 移动 / `min-h-8` 桌面，hover 只换底色；无分组页时降级为静态行并给 `title` 说明。
+- 底部：抓取时间（`.num`，`whitespace-nowrap`）+ 生成说明；卡内刷新控件独占一行。
+- 主体全部服务端直出，无 JS 仍完整可读；`doc.unknown` 回退原始 Markdown 时不渲染本卡。
+
+### 卡内刷新（`src/components/daily/OverviewRefreshButton.tsx`，`client:load`）
+- 复用 `useFeedRefresh(generatedAt, { watchVisibility: false })`：页面重新可见的静默检查只由顶栏 `RefreshButton` 负责，卡内不重复请求 `/meta.json`。
+- 语义：静态站的「刷新」= 检查是否已发布新构建（`generatedAt` 更新才带 `?r=` 重载），不得暗示 AI 重新生成总结。`aria-label`「检查站点是否已发布新构建」，`title` 注明站点每 2 小时自动更新（与 `fetch.yml` cron `0 */2 * * *` 一致），空闲说明文案「站点每 2 小时自动更新，这里只检查是否已有新构建。」
+- 状态：空闲说明 → `checking`（禁用 + `aria-busy="true"` +「正在检查是否有新构建…」）→ `latest`（「已是最新，当前页就是最新一期」，3 秒后回落说明）→ 失败（`text-warning`，原因「网络不可用 / 站点返回 N / 返回内容格式异常 / 返回内容缺少更新时间」，保留不消失，按钮变「重试」）。`update-available`（仅顶栏静默检查可触发）显示「发现新构建，点击「刷新」即可载入」。
+- 说明与状态叠在同一格（`grid` 同行互换），行高 `min-h-5` 固定，无布局跳动；状态区 `role="status" aria-live="polite"`。
+- 触控：按钮 `h-10 min-w-10` 移动 / `sm:h-8` 桌面，`focus-visible` ring 沿用 Button。
+
+### 数字去重与页面分工
+- 本期数字只在总览卡出现一次：条目 / 来源 / 覆盖分组 / 各组条数与占比。
+- 页头 masthead 只留面包屑、眉题、H1「AI 日报 · 日期」与上一期/下一期，不放统计条。
+- 右栏为「本期目录」（`nav[aria-label="本期目录"]`：今日要点 `#daily-highlights` + 各分组 `#daily-section-N`，目标 `scroll-mt-24` 避开 sticky 头部）加「历史日报」，不重复数字。
+- 详情各 section 标题上的「N 条」保留为分区就地标签；移动端历史折叠、今日要点、分组 sections、底部导航、空态、`doc.unknown` 回退渲染保持原样。
+- 首页「今日日报」卡保持紧凑：复用回退摘要与生成说明（段落下方 11px 说明），不加数字/占比/刷新按钮（顶栏已有全局刷新）。
+
 ## Known Gaps
 
 - Inter / Noto Sans SC 是 Linear 商业字体的开源替代；中文粗体可用 Noto Sans SC 700 包，但正文避免 700。

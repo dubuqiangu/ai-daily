@@ -4,9 +4,10 @@ import Header from "@/components/layout/Header.astro";
 import Sidebar from "@/components/layout/Sidebar.astro";
 import DailyEntryRow from "@/components/daily/DailyEntryRow.astro";
 import DailyHistory from "@/components/daily/DailyHistory.astro";
+import DailyOverviewCard from "@/components/daily/DailyOverviewCard.astro";
 import { GROUPS, feed } from "@/lib/data";
 import { buildDailyDescription } from "@/lib/daily-description";
-import type { DailyDocument, DailyGroupSection } from "@/lib/daily-document";
+import type { DailyDocument } from "@/lib/daily-document";
 import { withBase } from "@/lib/url";
 
 interface Props {
@@ -35,34 +36,18 @@ const nextDate = doc && position > 0 ? orderedDates[position - 1] : null;
 const activeHistoryDates =
   doc && !historyDates.includes(doc.date) ? [doc.date, ...historyDates] : historyDates;
 
-const itemCount =
-  doc?.itemCount ??
-  doc?.sections.reduce((sum, section) => sum + (section.totalCount ?? section.entries.length), 0) ??
-  0;
-
-interface GroupStat {
-  key: string;
-  label: string;
-  count: number;
-  accent: string;
-  href: string | null;
-}
-
-const groupStats: GroupStat[] = (doc?.sections ?? [])
-  .filter((section) => section.entries.length > 0 || section.totalCount !== null)
-  .map((section: DailyGroupSection, index: number) => {
-    const meta = GROUPS.find((group) => group.id === section.groupId);
-    return {
-      key: `${section.heading}-${index}`,
-      label: meta?.label ?? section.heading,
-      count: section.totalCount ?? section.entries.length,
-      accent: meta?.accent ?? "var(--muted-foreground)",
-      href: section.groupHref ?? (section.groupId ? `/group/${section.groupId}/` : null),
-    };
-  });
-
 const hasFallback = Astro.slots.has("fallback");
-const showOverview = Boolean(doc && doc.overview && !doc.unknown);
+
+/**
+ * 右栏「本期目录」：与正文各分区锚点一一对应（锚点 id 按分区序号生成，不依赖分组 id）。
+ * 本期数字（条目 / 来源 / 分组 / 各组条数）统一由「本期总览」卡承担，这里只做页内跳转，不重复数字。
+ */
+const tocItems = (doc?.sections ?? []).map((section, index) => ({
+  anchorId: `daily-section-${index + 1}`,
+  label: section.heading,
+  accent: GROUPS.find((group) => group.id === section.groupId)?.accent ?? "var(--hairline-strong)",
+}));
+const hasToc = Boolean(doc && (doc.highlights.length > 0 || tocItems.length > 0));
 
 /** 上一期 / 下一期 / 回到顶部链接（顶部与底部导航共用同一外观） */
 const periodNavLinkClass =
@@ -113,35 +98,6 @@ const periodNavLinkClass =
                     <span class="mx-1.5 font-normal text-ink-tertiary">·</span>
                     <span class="num">{doc.date}</span>
                   </h1>
-                  {(doc.itemCount !== null || doc.sourceCount !== null || doc.generatedText) && (
-                    <div class="mt-4 grid grid-cols-2 items-stretch gap-px overflow-hidden rounded-xl border border-hairline-soft bg-hairline-soft sm:flex sm:flex-wrap">
-                      {doc.itemCount !== null && (
-                        <div class="bg-surface-1 px-4 py-2.5 sm:flex-1">
-                          <div class="num text-[22px] leading-none font-semibold tracking-[-0.03em] whitespace-nowrap">
-                            {doc.itemCount}
-                            <span class="ml-1 text-xs font-normal text-muted-foreground">条</span>
-                          </div>
-                          <div class="kicker mt-1.5 text-[10px]">本期条目</div>
-                        </div>
-                      )}
-                      {doc.sourceCount !== null && (
-                        <div class="bg-surface-1 px-4 py-2.5 sm:flex-1">
-                          <div class="num text-[22px] leading-none font-semibold tracking-[-0.03em] whitespace-nowrap">
-                            <span class="mr-1 text-xs font-normal text-muted-foreground">来自</span>
-                            {doc.sourceCount}
-                            <span class="ml-1 text-xs font-normal text-muted-foreground">个源</span>
-                          </div>
-                          <div class="kicker mt-1.5 text-[10px]">信息来源</div>
-                        </div>
-                      )}
-                      {doc.generatedText && (
-                        <div class="col-span-2 flex min-w-0 flex-col justify-between gap-1.5 bg-surface-1 px-4 py-2.5 sm:col-span-1 sm:flex-[1.4]">
-                          <span class="num text-sm leading-none whitespace-nowrap text-foreground">{doc.generatedText}</span>
-                          <span class="kicker text-[10px]">抓取于（UTC+8）</span>
-                        </div>
-                      )}
-                    </div>
-                  )}
                 </div>
 
                 <nav class="flex shrink-0 items-center gap-1.5" aria-label="往期切换">
@@ -188,34 +144,11 @@ const periodNavLinkClass =
               </details>
             )}
 
-            {showOverview && (
-              <section
-                aria-label="今日概要"
-                class="panel relative overflow-hidden px-4 py-5 ps-6 sm:px-6 sm:ps-7"
-              >
-                <span aria-hidden class="absolute inset-y-0 left-0 w-[2px] bg-primary" />
-                <h2 class="kicker flex items-center gap-2 text-[10px] text-heat">
-                  <svg
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    class="size-3.5"
-                    aria-hidden
-                  >
-                    <path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z" />
-                  </svg>
-                  今日概要
-                </h2>
-                <p class="mt-3 max-w-3xl text-[15px] leading-[1.9] text-ink-secondary sm:text-base">{doc.overview}</p>
-              </section>
-            )}
+            <DailyOverviewCard doc={doc} />
 
             {
               doc.highlights.length > 0 && (
-                <section aria-label="今日要点">
+                <section id="daily-highlights" aria-label="今日要点" class="scroll-mt-24">
                   <div class="mb-3 flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
                     <h2 class="flex items-center gap-2 text-[19px] font-semibold">
                       <svg
@@ -254,11 +187,15 @@ const periodNavLinkClass =
             }
 
             {
-              doc.sections.map((section) => {
+              doc.sections.map((section, sectionIndex) => {
                 const meta = GROUPS.find((group) => group.id === section.groupId);
                 const totalCount = section.totalCount ?? section.entries.length;
                 return (
-                  <section aria-label={section.heading}>
+                  <section
+                    id={`daily-section-${sectionIndex + 1}`}
+                    aria-label={section.heading}
+                    class="scroll-mt-24"
+                  >
                     <div class="mb-3 flex flex-wrap items-center gap-x-2.5 gap-y-1">
                       <span
                         aria-hidden
@@ -357,65 +294,38 @@ const periodNavLinkClass =
     <aside class="hidden min-w-0 py-8 xl:block">
       <div class="scroll-side sticky top-20 max-h-[calc(100dvh-11rem)] space-y-6 overflow-y-auto pe-2 pb-4">
         {
-          doc && (
-            <section aria-label="本期概况" class="space-y-3">
-              <h2 class="kicker text-[10px]">本期概况</h2>
-              <div class="panel grid grid-cols-2 gap-px overflow-hidden rounded-xl bg-hairline-soft">
-                <div class="bg-surface-1 px-3.5 py-3">
-                  <div class="num text-[28px] leading-none font-semibold tracking-[-0.03em]">{itemCount}</div>
-                  <div class="mt-1.5 text-xs text-muted-foreground">本期条目</div>
-                </div>
-                <div class="bg-surface-1 px-3.5 py-3">
-                  <div class="num text-[28px] leading-none font-semibold tracking-[-0.03em]">{doc.sourceCount ?? "—"}</div>
-                  <div class="mt-1.5 text-xs text-muted-foreground">来源数</div>
-                </div>
-              </div>
-              {doc.generatedText && (
-                <p class="num flex items-center gap-1.5 text-xs leading-relaxed text-muted-foreground">
-                  <span aria-hidden class="h-px w-3.5 bg-hairline-strong"></span>
-                  抓取于 {doc.generatedText}（UTC+8）
-                </p>
-              )}
-              {groupStats.length > 0 && (
-                <div class="panel p-2.5">
-                  <div class="kicker px-1.5 pt-0.5 pb-1.5 text-[10px]">各分组条数（点击进入对应分组）</div>
-                  <ul class="space-y-0.5">
-                    {groupStats.map((stat) =>
-                      stat.href ? (
-                        <li>
-                          <a
-                            href={withBase(stat.href)}
-                            class="flex min-h-9 items-center gap-2 rounded-lg px-1.5 py-1.5 text-xs outline-none transition-colors hover:bg-surface-2 focus-visible:ring-2 focus-visible:ring-ring/50"
-                          >
-                            <span
-                              aria-hidden
-                              class="size-1.5 shrink-0 rounded-full"
-                              style={`background-color:${stat.accent}`}
-                            />
-                            <span class="min-w-0 flex-1 truncate text-muted-foreground">{stat.label}</span>
-                            <span class="num shrink-0 text-foreground">{stat.count}</span>
-                            <span aria-hidden class="shrink-0 text-muted-foreground">→</span>
-                          </a>
-                        </li>
-                      ) : (
-                        <li
-                          class="flex min-h-9 items-center gap-2 px-1.5 py-1.5 text-xs text-muted-foreground"
-                          title="该分组暂无单独页面"
-                        >
-                          <span
-                            aria-hidden
-                            class="size-1.5 shrink-0 rounded-full"
-                            style={`background-color:${stat.accent}`}
-                          />
-                          <span class="min-w-0 flex-1 truncate">{stat.label}</span>
-                          <span class="num shrink-0 text-foreground">{stat.count}</span>
-                        </li>
-                      ),
-                    )}
-                  </ul>
-                </div>
-              )}
-            </section>
+          doc && hasToc && (
+            <nav aria-label="本期目录" class="space-y-2">
+              <h2 class="kicker text-[10px]">本期目录</h2>
+              <ul class="space-y-0.5">
+                {doc.highlights.length > 0 && (
+                  <li>
+                    <a
+                      href="#daily-highlights"
+                      class="group/toc flex min-h-9 items-center gap-2 rounded-lg px-2 py-1.5 text-xs text-muted-foreground outline-none transition-colors hover:bg-surface-2 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
+                    >
+                      <span aria-hidden class="size-1.5 shrink-0 rounded-full bg-heat" />
+                      <span class="min-w-0 flex-1 truncate">今日要点</span>
+                    </a>
+                  </li>
+                )}
+                {tocItems.map((item) => (
+                  <li>
+                    <a
+                      href={`#${item.anchorId}`}
+                      class="group/toc flex min-h-9 items-center gap-2 rounded-lg px-2 py-1.5 text-xs text-muted-foreground outline-none transition-colors hover:bg-surface-2 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
+                    >
+                      <span
+                        aria-hidden
+                        class="size-1.5 shrink-0 rounded-full"
+                        style={`background-color:${item.accent}`}
+                      />
+                      <span class="min-w-0 flex-1 truncate">{item.label}</span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </nav>
           )
         }
 

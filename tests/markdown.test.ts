@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+  clampOverviewAtSentenceBoundary,
   cleanSummaryText,
   escapeMarkdown,
   formatMarkdownTitleLink,
@@ -71,4 +72,58 @@ test("截断后的摘要 Markdown 转义仍正确且不超长", () => {
 
 test("cleanSummaryText 去掉 [图片]/[视频]/[链接] 噪声并压缩空白", () => {
   assert.equal(cleanSummaryText("[图片]  正文 [视频] A\u00a0 B [链接]"), "正文 A B");
+});
+
+test("clampOverviewAtSentenceBoundary：未超长的完整句子原样返回", () => {
+  const overview = "今日看点集中在开源项目与 AI 新闻。多家公司发布了新模型，值得关注。";
+  assert.equal(clampOverviewAtSentenceBoundary(overview, 240), overview);
+});
+
+test("clampOverviewAtSentenceBoundary：清洗首尾空白、换行与多空格", () => {
+  assert.equal(
+    clampOverviewAtSentenceBoundary("  第一句看点。\n\n  第二句\t\t 结束。 ", 240),
+    "第一句看点。 第二句 结束。",
+  );
+});
+
+test("clampOverviewAtSentenceBoundary：空串与纯空白返回空串", () => {
+  assert.equal(clampOverviewAtSentenceBoundary("", 240), "");
+  assert.equal(clampOverviewAtSentenceBoundary(" \n\t \u00a0 ", 240), "");
+});
+
+test("clampOverviewAtSentenceBoundary：超长时裁到最后一个句末标点，保持整句且无省略号", () => {
+  const firstSentence = "今日开源社区关注多款新工具，讨论集中在实用性与部署成本。";
+  const secondSentence = "AI 新闻部分提到新模型发布与语音能力升级，值得关注。";
+  const thirdSentence = "论文方面有多篇关于评测基准与蒸馏方法的工作。";
+  const longOverview = `${firstSentence}${secondSentence}${thirdSentence}`;
+  assert.ok(Array.from(longOverview).length > 70);
+  const clamped = clampOverviewAtSentenceBoundary(longOverview, 60);
+  assert.equal(clamped, `${firstSentence}${secondSentence}`);
+  assert.ok(clamped.endsWith("。"));
+  assert.equal(clamped.includes("…"), false);
+  assert.equal(clamped.includes("..."), false);
+});
+
+test("clampOverviewAtSentenceBoundary：无句末标点时按逗号收束并补句号，不截半句加省略号", () => {
+  const noSentenceMark =
+    "这是一段没有任何句末标点的很长文字，中间继续描述各种内容，后面还有更多内容没有任何句号";
+  const clamped = clampOverviewAtSentenceBoundary(noSentenceMark, 25);
+  assert.equal(clamped, "这是一段没有任何句末标点的很长文字。");
+  assert.equal(clamped.includes("…"), false);
+});
+
+test("clampOverviewAtSentenceBoundary：连逗号顿号都没有时保留整段，不输出省略号", () => {
+  const noPunctuation = "纯文字没有任何标点符号".repeat(8);
+  const clamped = clampOverviewAtSentenceBoundary(noPunctuation, 20);
+  assert.equal(clamped, noPunctuation);
+  assert.equal(clamped.includes("…"), false);
+});
+
+test("clampOverviewAtSentenceBoundary：句末标点后的右引号/括号一并保留，结果不中途截断", () => {
+  const quotedOverview =
+    `${"甲".repeat(10)}“这是一句被引用的话。”${"乙".repeat(30)}没有句号的后续文字继续延伸。`;
+  const clamped = clampOverviewAtSentenceBoundary(quotedOverview, 30);
+  assert.ok(clamped.endsWith("。”"));
+  assert.equal(Array.from(clamped).length <= 30, true);
+  assert.equal(clamped.includes("…"), false);
 });

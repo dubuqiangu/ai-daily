@@ -78,6 +78,50 @@ export function truncateAtBoundary(text: string, maxCharacters: number): string 
   return `${trimmed}…`;
 }
 
+/**
+ * 今日概要裁剪：按完整句子边界收束，绝不输出半句 + …，
+ * 先压缩换行/多空格并清理噪声标记；返回结果不超过 maxCharacters 个字（除非整段没有标点可断）。
+ * 规则：
+ * 1. 清洗后不超过上限 → 原样返回；
+ * 2. 上限内存在句末标点（。！？；!?;）→ 截到最后一个句末标点（含紧跟的引号/括号），保持整句；
+ * 3. 无句末标点 → 截到上限内最后一个逗号/顿号并补「。」；
+ * 4. 连逗号/顿号都没有 → 保留整段清洗后的文本（不硬切半句）。
+ */
+export function clampOverviewAtSentenceBoundary(raw: string, maxCharacters = 240): string {
+  const cleaned = cleanSummaryText(raw);
+  const characters = Array.from(cleaned);
+  if (characters.length <= maxCharacters) return cleaned;
+  const window = characters.slice(0, maxCharacters);
+  const closingMarks = new Set([..."”’」』）)\"'"]);
+  const minBreakCharacters = Math.min(20, Math.floor(maxCharacters / 3));
+
+  const sliceAt = (index: number): string => {
+    let endIndex = index + 1;
+    while (endIndex < window.length && closingMarks.has(window[endIndex])) endIndex += 1;
+    return window.slice(0, endIndex).join("").trim();
+  };
+
+  for (let index = window.length - 1; index >= 0; index--) {
+    if (/[。！？；!?;]/.test(window[index])) {
+      if (index + 1 >= minBreakCharacters) return sliceAt(index);
+      break;
+    }
+  }
+
+  for (let index = window.length - 1; index >= 0; index--) {
+    if (/[，、,]/.test(window[index])) {
+      if (index + 1 >= minBreakCharacters) {
+        const trimmed = window.slice(0, index).join("").trim().replace(/[\s，、,]+$/, "");
+        if (trimmed) return `${trimmed}。`;
+        break;
+      }
+      break;
+    }
+  }
+
+  return cleaned;
+}
+
 /** 去掉 [图片]/[视频]/[链接] 噪声标记并压缩空白 */
 export function cleanSummaryText(raw: string | null | undefined): string {
   if (!raw) return "";
