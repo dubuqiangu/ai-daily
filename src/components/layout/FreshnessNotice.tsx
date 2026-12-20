@@ -42,8 +42,8 @@ export function FreshnessNotice({ generatedAt }: FreshnessNoticeProps) {
           : null;
 
   return (
-    <div className="border-t border-amber-500/20 bg-amber-500/10">
-      <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-2 gap-y-1 px-4 py-1.5 text-xs leading-relaxed text-amber-500">
+    <div className="border-t border-hairline bg-surface-1 text-warning">
+      <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-2 gap-y-1 px-4 py-2 text-xs leading-relaxed">
         <p>
           数据可能过期：最近一次抓取已超过 6 小时，内容可能不是最新。站点每 2 小时自动更新，可手动检查新版本。
         </p>
@@ -52,14 +52,14 @@ export function FreshnessNotice({ generatedAt }: FreshnessNoticeProps) {
           onClick={() => void checkNow()}
           disabled={checking}
           className={cn(
-            "inline-flex items-center gap-1 rounded px-1.5 py-0.5 font-medium underline underline-offset-2 transition-colors hover:bg-amber-500/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500/50",
+            "inline-flex min-h-10 items-center gap-1 rounded-md px-1.5 font-medium underline underline-offset-2 transition-colors hover:bg-warning/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 sm:min-h-8",
             checking && "cursor-wait opacity-70",
           )}
         >
           {buttonLabel}
         </button>
         {feedback && (
-          <span role="status" aria-live="polite" className="text-amber-500/90">
+          <span role="status" aria-live="polite" className="text-warning">
             {feedback}
           </span>
         )}

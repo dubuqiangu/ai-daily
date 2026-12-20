@@ -56,14 +56,14 @@ export function TopBoard({ items, sources, nowIso }: TopBoardProps) {
   return (
     <section aria-label="全站热门榜">
       <div className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-2">
-        <h2 className="inline-flex flex-wrap items-center gap-1.5 text-sm font-semibold tracking-wide">
+        <h2 className="inline-flex flex-wrap items-center gap-1.5 text-[15px] font-semibold tracking-[-0.2px]">
           <Flame className="size-4 text-heat" />
           全站热门 Top {BOARD_SIZE}
-          <Badge variant="heat" className="font-normal">
+          <Badge variant="heat" className="px-1.5 py-0.5 font-normal">
             按热度
           </Badge>
           {!scopeHasHeat && (
-            <Badge variant="secondary" className="font-normal">
+            <Badge variant="secondary" className="px-2 py-0.5 font-normal">
               按最新
             </Badge>
           )}
@@ -76,10 +76,10 @@ export function TopBoard({ items, sources, nowIso }: TopBoardProps) {
               aria-pressed={activeGroup === chip.id}
               onClick={() => setActiveGroup(chip.id)}
               className={cn(
-                "rounded-full px-3 py-1.5 text-xs outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/50",
+                "inline-flex h-10 items-center rounded-full px-3 text-xs outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/50 sm:h-8",
                 activeGroup === chip.id
-                  ? "bg-primary font-medium text-primary-foreground"
-                  : "text-muted-foreground hover:bg-muted hover:text-foreground",
+                  ? "bg-surface-3 font-medium text-foreground"
+                  : "text-muted-foreground hover:bg-surface-2 hover:text-foreground",
               )}
             >
               {chip.label}
@@ -89,7 +89,7 @@ export function TopBoard({ items, sources, nowIso }: TopBoardProps) {
       </div>
 
       {/* 热度说明：始终可见的一行，避免误读为「跨来源直接比原始热度」 */}
-      <p className="mb-3 flex items-start gap-1.5 text-[11px] leading-relaxed text-muted-foreground">
+      <p className="mb-3 flex items-start gap-1.5 text-xs leading-relaxed text-muted-foreground">
         <Info className="mt-0.5 size-3 shrink-0" aria-hidden />
         <span>
           每条内容先在自己来源内按热度排名计分（第 1 名 100 分、第 2 名 90 分…），再按分数从高到低排；右侧徽章是各来源自己的原始热度（stars / points /
@@ -98,7 +98,7 @@ export function TopBoard({ items, sources, nowIso }: TopBoardProps) {
       </p>
 
       {ranked.length === 0 ? (
-        <div className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">
+        <div className="rounded-lg border border-dashed border-hairline p-8 text-center text-sm text-muted-foreground">
           <p className="inline-flex items-center gap-2">
             <EyeOff className="size-4" />
             {hidden.size > 0 ? "这个范围下没有内容，可能是来源被隐藏了" : "这个分组暂时没有内容"}
@@ -112,12 +112,12 @@ export function TopBoard({ items, sources, nowIso }: TopBoardProps) {
           )}
         </div>
       ) : (
-        <ol className="overflow-hidden rounded-xl border bg-card/60">
+        <ol className="overflow-hidden rounded-lg border border-hairline bg-surface-1">
           {ranked.map((item, index) => {
             const source = sourceMap.get(item.sourceId);
             const score = heatScoreValue(item);
             return (
-              <li key={item.id} className="relative border-b last:border-b-0">
+              <li key={item.id} className="relative border-b border-hairline last:border-b-0">
                 <div className="relative">
                   <ItemRow
                     item={item}

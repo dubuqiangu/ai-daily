@@ -12,20 +12,17 @@ const digest = await latestDailyDigest();
 
 {
   digest && (
-    <article class="relative overflow-hidden rounded-xl border border-heat/25 bg-card/60 p-4 transition-colors hover:border-heat/50 hover:bg-card">
-      <span
-        aria-hidden
-        class="absolute inset-y-0 left-0 w-0.5 bg-gradient-to-b from-heat/80 to-heat/10"
-      />
+    <article class="relative overflow-hidden rounded-lg border border-hairline bg-surface-1 p-4 ps-5 transition-colors hover:border-hairline-strong">
+      <span aria-hidden class="absolute inset-y-0 left-0 w-0.5 bg-accent" />
       <div class="flex flex-wrap items-center gap-2">
-        <h2 class="font-display text-[15px] font-semibold">今日日报</h2>
-        <span class="num rounded-full bg-heat/12 px-2 py-0.5 text-xs font-medium text-heat">{digest.date}</span>
+        <h2 class="text-[15px] font-semibold tracking-[-0.2px]">今日日报</h2>
+        <span class="num rounded-full bg-surface-2 px-2 py-0.5 text-xs font-medium text-ink-secondary">{digest.date}</span>
         {digest.statsLine && (
           <span class="num hidden text-xs text-muted-foreground sm:inline">{digest.statsLine}</span>
         )}
         <a
           href={withBase("/daily/")}
-          class="ml-auto inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs font-medium text-heat transition-colors hover:bg-heat/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+          class="ml-auto inline-flex min-h-10 items-center gap-1 rounded-md px-2 text-xs font-medium text-heat transition-colors hover:bg-surface-2 hover:text-accent-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 sm:min-h-8"
         >
           查看完整日报
           <span aria-hidden>→</span>
@@ -33,7 +30,7 @@ const digest = await latestDailyDigest();
       </div>
 
       {digest.overview && (
-        <p class="mt-2.5 line-clamp-2 border-l-2 border-heat/40 ps-2.5 text-xs leading-relaxed text-muted-foreground">
+        <p class="mt-2.5 line-clamp-2 border-l-2 border-primary ps-2.5 text-[13px] leading-relaxed text-muted-foreground">
           {digest.overview}
         </p>
       )}
@@ -44,7 +41,14 @@ const digest = await latestDailyDigest();
           const site = sourceSite(highlight.sourceId);
           return (
             <li class:list={["min-w-0 items-baseline gap-2.5 text-sm", index >= 2 ? "hidden sm:flex" : "flex"]}>
-              <span class="num shrink-0 text-xs font-bold text-heat/80">{index + 1}.</span>
+              <span
+                class:list={[
+                  "num shrink-0 text-xs font-semibold",
+                  index < 3 ? "text-heat" : "text-muted-foreground",
+                ]}
+              >
+                {index + 1}.
+              </span>
               <div class="min-w-0 flex-1">
                 {safeUrl ? (
                   <a
@@ -60,18 +64,18 @@ const digest = await latestDailyDigest();
                   <span class="line-clamp-1 font-medium">{highlight.title}</span>
                 )}
                 {highlight.summary && (
-                  <span class="line-clamp-1 block text-xs text-muted-foreground">{highlight.summary}</span>
+                  <span class="line-clamp-1 block text-[13px] text-muted-foreground">{highlight.summary}</span>
                 )}
               </div>
               {highlight.source && (
-                <span class="ml-auto inline-flex shrink-0 items-center gap-1 text-[11px] text-muted-foreground">
+                <span class="ml-auto inline-flex shrink-0 items-center gap-1 text-xs text-muted-foreground">
                   <span class="hidden sm:inline">来源：</span>
                   {site ? (
                     <a
                       href={site}
                       target="_blank"
                       rel="noopener noreferrer"
-                      class="rounded-sm outline-none transition-colors hover:text-foreground hover:underline underline-offset-2 focus-visible:ring-2 focus-visible:ring-ring/50"
+                      class="rounded-sm outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
                       title={`打开 ${highlight.source} 官网（新窗口）`}
                     >
                       {highlight.source}

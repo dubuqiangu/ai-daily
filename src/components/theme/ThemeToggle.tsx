@@ -11,7 +11,14 @@ export function ThemeToggle() {
   const label = theme === "dark" ? "切换到浅色" : "切换到深色";
 
   return (
-    <Button variant="ghost" size="icon" onClick={toggleTheme} aria-label={label} title={label}>
+    <Button
+      variant="ghost"
+      size="icon"
+      className="size-10 sm:size-8"
+      onClick={toggleTheme}
+      aria-label={label}
+      title={label}
+    >
       {theme === "dark" ? <Sun className="size-4" /> : <Moon className="size-4" />}
     </Button>
   );

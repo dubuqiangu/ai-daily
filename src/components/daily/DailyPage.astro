@@ -63,7 +63,7 @@ const showOverview = Boolean(doc && doc.overview && !doc.unknown);
   <Header active="daily" />
 
   <div
-    class="relative z-10 mx-auto w-full max-w-7xl gap-8 px-4 lg:grid lg:grid-cols-[224px_minmax(0,1fr)_260px]"
+    class="relative z-10 mx-auto w-full max-w-7xl gap-8 px-4 lg:grid lg:grid-cols-[224px_minmax(0,1fr)] xl:grid-cols-[224px_minmax(0,1fr)_300px]"
   >
     <Sidebar active="daily" showSources={false} />
 
@@ -76,39 +76,39 @@ const showOverview = Boolean(doc && doc.overview && !doc.unknown);
                 <a href={withBase("/")} class="rounded-sm outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50">
                   总览
                 </a>
-                <span aria-hidden class="opacity-50">
+                <span aria-hidden class="text-hairline-tertiary">
                   /
                 </span>
                 <a href={withBase("/daily/")} class="rounded-sm outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50">
                   每日摘要
                 </a>
-                <span aria-hidden class="opacity-50">
+                <span aria-hidden class="text-hairline-tertiary">
                   /
                 </span>
-                <span class="text-foreground/80">{doc.date}</span>
+                <span class="text-foreground">{doc.date}</span>
               </nav>
 
               <div class="flex flex-wrap items-end justify-between gap-3">
                 <div class="min-w-0">
-                  <h1 class="font-display text-[26px] leading-tight font-bold tracking-tight sm:text-3xl">
+                  <h1 class="text-[26px] leading-[1.15] font-semibold tracking-[-0.5px] sm:text-[32px] sm:tracking-[-0.8px]">
                     AI 日报
-                    <span class="mx-1 font-sans font-normal text-muted-foreground/50">·</span>
+                    <span class="mx-1 font-normal text-muted-foreground">·</span>
                     <span class="num">{doc.date}</span>
                   </h1>
                   {(doc.itemCount !== null || doc.sourceCount !== null || doc.generatedText) && (
                     <div class="mt-2.5 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
                       {doc.itemCount !== null && (
-                        <span class="rounded-full border bg-card/60 px-2 py-0.5">
+                        <span class="rounded-full bg-surface-2 px-2 py-0.5">
                           <span class="num font-semibold text-foreground">{doc.itemCount}</span> 条
                         </span>
                       )}
                       {doc.sourceCount !== null && (
-                        <span class="rounded-full border bg-card/60 px-2 py-0.5">
+                        <span class="rounded-full bg-surface-2 px-2 py-0.5">
                           来自 <span class="num font-semibold text-foreground">{doc.sourceCount}</span> 个源
                         </span>
                       )}
                       {doc.generatedText && (
-                        <span class="num rounded-full border bg-card/60 px-2 py-0.5">
+                        <span class="num rounded-full bg-surface-2 px-2 py-0.5">
                           抓取于 {doc.generatedText}（UTC+8）
                         </span>
                       )}
@@ -120,7 +120,7 @@ const showOverview = Boolean(doc && doc.overview && !doc.unknown);
                   {previousDate && (
                     <a
                       href={withBase(`/daily/${previousDate}/`)}
-                      class="num inline-flex h-8 items-center gap-1 rounded-md border bg-card/60 px-2.5 text-xs text-muted-foreground outline-none transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
+                      class="num inline-flex h-10 items-center gap-1 rounded-md border border-hairline bg-surface-1 px-2.5 text-xs text-muted-foreground outline-none transition-colors hover:border-hairline-strong hover:bg-surface-2 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 sm:h-8"
                     >
                       <span aria-hidden>←</span> 上一期
                     </a>
@@ -128,7 +128,7 @@ const showOverview = Boolean(doc && doc.overview && !doc.unknown);
                   {nextDate && (
                     <a
                       href={withBase(`/daily/${nextDate}/`)}
-                      class="num inline-flex h-8 items-center gap-1 rounded-md border bg-card/60 px-2.5 text-xs text-muted-foreground outline-none transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
+                      class="num inline-flex h-10 items-center gap-1 rounded-md border border-hairline bg-surface-1 px-2.5 text-xs text-muted-foreground outline-none transition-colors hover:border-hairline-strong hover:bg-surface-2 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 sm:h-8"
                     >
                       下一期 <span aria-hidden>→</span>
                     </a>
@@ -138,8 +138,8 @@ const showOverview = Boolean(doc && doc.overview && !doc.unknown);
             </header>
 
             {activeHistoryDates.length > 1 && (
-              <details class="group rounded-xl border bg-card/60 lg:hidden">
-                <summary class="flex cursor-pointer list-none items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-sm font-medium select-none transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50">
+              <details class="group rounded-lg border border-hairline bg-surface-1 xl:hidden">
+                <summary class="flex cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-3 py-2.5 text-sm font-medium select-none transition-colors hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50">
                   <span>
                     历史日报（
                     {historyDates.length < orderedDates.length
@@ -160,7 +160,7 @@ const showOverview = Boolean(doc && doc.overview && !doc.unknown);
                     <path d="m9 18 6-6-6-6" />
                   </svg>
                 </summary>
-                <div class="scroll-thin max-h-64 overflow-y-auto border-t p-2">
+                <div class="scroll-thin max-h-64 overflow-y-auto border-t border-hairline p-2">
                   <DailyHistory dates={activeHistoryDates} activeDate={doc.date} />
                 </div>
               </details>
@@ -169,13 +169,13 @@ const showOverview = Boolean(doc && doc.overview && !doc.unknown);
             {showOverview && (
               <section
                 aria-label="今日概要"
-                class="relative overflow-hidden rounded-xl border border-heat/25 bg-card/70 px-4 py-4 sm:px-5"
+                class="relative overflow-hidden rounded-lg border border-hairline bg-surface-1 px-4 py-4 ps-5 sm:px-5 sm:ps-6"
               >
                 <span
                   aria-hidden
-                  class="absolute inset-y-0 left-0 w-0.5 bg-gradient-to-b from-heat/80 to-heat/10"
+                  class="absolute inset-y-0 left-0 w-0.5 bg-accent"
                 />
-                <h2 class="flex items-center gap-1.5 text-xs font-semibold tracking-widest text-heat uppercase">
+                <h2 class="flex items-center gap-1.5 text-xs font-medium tracking-[0.4px] text-heat uppercase">
                   <svg
                     viewBox="0 0 24 24"
                     fill="none"
@@ -190,7 +190,7 @@ const showOverview = Boolean(doc && doc.overview && !doc.unknown);
                   </svg>
                   今日概要
                 </h2>
-                <p class="mt-2 text-[15px] leading-relaxed text-foreground/90">{doc.overview}</p>
+                <p class="mt-2 text-[15px] leading-[1.8] text-ink-secondary">{doc.overview}</p>
               </section>
             )}
 
@@ -198,7 +198,7 @@ const showOverview = Boolean(doc && doc.overview && !doc.unknown);
               doc.highlights.length > 0 && (
                 <section aria-label="今日要点">
                   <div class="mb-3 flex flex-wrap items-baseline gap-x-2 gap-y-1">
-                    <h2 class="inline-flex items-center gap-1.5 text-sm font-semibold tracking-wide">
+                    <h2 class="inline-flex items-center gap-1.5 text-[15px] font-semibold tracking-[-0.2px]">
                       <svg
                         viewBox="0 0 24 24"
                         fill="none"
@@ -217,9 +217,9 @@ const showOverview = Boolean(doc && doc.overview && !doc.unknown);
                       从各组精选的 {doc.highlights.length} 条，按推荐顺序
                     </span>
                   </div>
-                  <ol class="overflow-hidden rounded-xl border bg-card/60">
+                  <ol class="overflow-hidden rounded-lg border border-hairline bg-surface-1">
                     {doc.highlights.map((entry, index) => (
-                      <li class="border-b last:border-b-0">
+                      <li class="border-b border-hairline last:border-b-0">
                         <DailyEntryRow
                           entry={entry}
                           rank={index + 1}
@@ -246,14 +246,14 @@ const showOverview = Boolean(doc && doc.overview && !doc.unknown);
                         class="size-2 rounded-full"
                         style={`background-color:${meta?.accent ?? "var(--muted-foreground)"}`}
                       />
-                      <h2 class="font-display text-lg font-semibold tracking-tight">{section.heading}</h2>
-                      <span class="num rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">
+                      <h2 class="text-lg font-semibold tracking-[-0.3px]">{section.heading}</h2>
+                      <span class="num rounded-full bg-surface-2 px-2 py-0.5 text-xs text-muted-foreground">
                         {totalCount} 条
                       </span>
                       {section.groupHref && (
                         <a
                           href={withBase(section.groupHref)}
-                          class="ml-auto inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-heat outline-none transition-colors hover:bg-heat/10 focus-visible:ring-2 focus-visible:ring-ring/50"
+                          class="ml-auto inline-flex min-h-8 items-center gap-1 rounded-md px-2 text-xs font-medium text-heat outline-none transition-colors hover:bg-surface-2 hover:text-accent-hover focus-visible:ring-2 focus-visible:ring-ring/50"
                         >
                           进入 {section.groupLabel ?? section.heading}
                           <span aria-hidden>→</span>
@@ -262,15 +262,15 @@ const showOverview = Boolean(doc && doc.overview && !doc.unknown);
                     </div>
 
                     {section.entries.length > 0 ? (
-                      <ol class="overflow-hidden rounded-xl border bg-card/60">
+                      <ol class="overflow-hidden rounded-lg border border-hairline bg-surface-1">
                         {section.entries.map((entry, index) => (
-                          <li class="border-b last:border-b-0">
+                          <li class="border-b border-hairline last:border-b-0">
                             <DailyEntryRow entry={entry} rank={index + 1} nowIso={feed.generatedAt} />
                           </li>
                         ))}
                       </ol>
                     ) : (
-                      <p class="rounded-xl border border-dashed px-3 py-4 text-xs text-muted-foreground">
+                      <p class="rounded-lg border border-dashed border-hairline px-3 py-4 text-xs text-muted-foreground">
                         本组今日暂无条目
                       </p>
                     )}
@@ -278,7 +278,7 @@ const showOverview = Boolean(doc && doc.overview && !doc.unknown);
                     {section.groupHref && totalCount > section.entries.length && (
                       <a
                         href={withBase(section.groupHref)}
-                        class="mt-2 inline-flex items-center gap-1 rounded-sm text-xs text-muted-foreground outline-none transition-colors hover:text-heat focus-visible:ring-2 focus-visible:ring-ring/50"
+                        class="mt-2 inline-flex min-h-8 items-center gap-1 rounded-md text-xs text-muted-foreground outline-none transition-colors hover:text-heat focus-visible:ring-2 focus-visible:ring-ring/50"
                       >
                         本组共 {totalCount} 条，查看完整列表
                         <span aria-hidden>→</span>
@@ -291,11 +291,11 @@ const showOverview = Boolean(doc && doc.overview && !doc.unknown);
 
             {doc.unknown && hasFallback && (
               <article
-                class="daily-prose prose prose-sm prose-zinc dark:prose-invert max-w-none
+                class="daily-prose prose prose-sm max-w-none
                   prose-headings:tracking-tight prose-headings:font-semibold
-                  prose-blockquote:border-l-heat prose-blockquote:bg-card/60 prose-blockquote:py-1 prose-blockquote:not-italic
+                  prose-blockquote:border-l-primary prose-blockquote:py-1 prose-blockquote:not-italic
                   prose-a:text-heat prose-a:no-underline hover:prose-a:underline
-                  prose-code:rounded prose-code:bg-muted prose-code:px-1 prose-code:py-0.5 prose-code:before:content-none prose-code:after:content-none
+                  prose-code:rounded prose-code:bg-surface-2 prose-code:px-1 prose-code:py-0.5 prose-code:before:content-none prose-code:after:content-none
                   prose-li:my-0.5"
               >
                 <slot name="fallback" />
@@ -303,7 +303,7 @@ const showOverview = Boolean(doc && doc.overview && !doc.unknown);
             )}
           </>
         ) : (
-          <div class="rounded-xl border border-dashed p-12 text-center">
+          <div class="rounded-lg border border-dashed border-hairline bg-surface-1 p-12 text-center">
             <h1 class="text-sm font-semibold">日报尚未生成</h1>
             <p class="mt-2 text-sm text-muted-foreground">
               摘要文档由抓取流程写入 docs/daily/，生成后这里会自动出现最新一期。
@@ -313,39 +313,39 @@ const showOverview = Boolean(doc && doc.overview && !doc.unknown);
       }
     </main>
 
-    <aside class="hidden min-w-0 py-8 lg:block">
+    <aside class="hidden min-w-0 py-8 xl:block">
       <div class="scroll-side sticky top-20 max-h-[calc(100dvh-11rem)] space-y-6 overflow-y-auto pe-2 pb-4">
         {
           doc && (
             <section aria-label="本期概况" class="space-y-3">
-              <h2 class="text-xs font-semibold tracking-widest text-muted-foreground uppercase">
+              <h2 class="text-xs font-medium tracking-[0.4px] text-muted-foreground uppercase">
                 本期概况
               </h2>
               <div class="grid grid-cols-2 gap-3">
-                <div class="rounded-xl border bg-card/60 p-3">
-                  <div class="num text-xl font-semibold">{itemCount}</div>
-                  <div class="text-xs text-muted-foreground">本期条目</div>
+                <div class="rounded-lg border border-hairline bg-surface-1 p-3">
+                  <div class="num text-2xl font-semibold tracking-[-0.5px]">{itemCount}</div>
+                  <div class="mt-0.5 text-xs text-muted-foreground">本期条目</div>
                 </div>
-                <div class="rounded-xl border bg-card/60 p-3">
-                  <div class="num text-xl font-semibold">{doc.sourceCount ?? "—"}</div>
-                  <div class="text-xs text-muted-foreground">来源数</div>
+                <div class="rounded-lg border border-hairline bg-surface-1 p-3">
+                  <div class="num text-2xl font-semibold tracking-[-0.5px]">{doc.sourceCount ?? "—"}</div>
+                  <div class="mt-0.5 text-xs text-muted-foreground">来源数</div>
                 </div>
               </div>
               {doc.generatedText && (
-                <p class="num text-[11px] leading-relaxed text-muted-foreground">
+                <p class="num text-xs leading-relaxed text-muted-foreground">
                   抓取于 {doc.generatedText}（UTC+8）
                 </p>
               )}
               {groupStats.length > 0 && (
-                <div class="rounded-xl border bg-card/60 p-2">
-                  <div class="px-1.5 pt-0.5 pb-1 text-[11px] text-muted-foreground">各分组条数（点击进入对应分组）</div>
+                <div class="rounded-lg border border-hairline bg-surface-1 p-2">
+                  <div class="px-1.5 pt-0.5 pb-1 text-xs text-muted-foreground">各分组条数（点击进入对应分组）</div>
                   <ul class="space-y-0.5">
                     {groupStats.map((stat) =>
                       stat.href ? (
                         <li>
                           <a
                             href={withBase(stat.href)}
-                            class="flex items-center gap-2 rounded-md px-1.5 py-1 text-xs outline-none transition-colors hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring/50"
+                            class="flex min-h-9 items-center gap-2 rounded-md px-1.5 py-1.5 text-xs outline-none transition-colors hover:bg-surface-2 focus-visible:ring-2 focus-visible:ring-ring/50"
                           >
                             <span
                               aria-hidden
@@ -353,13 +353,13 @@ const showOverview = Boolean(doc && doc.overview && !doc.unknown);
                               style={`background-color:${stat.accent}`}
                             />
                             <span class="min-w-0 flex-1 truncate text-muted-foreground">{stat.label}</span>
-                            <span class="num shrink-0 text-foreground/80">{stat.count}</span>
-                            <span aria-hidden class="shrink-0 text-muted-foreground/50">→</span>
+                            <span class="num shrink-0 text-foreground">{stat.count}</span>
+                            <span aria-hidden class="shrink-0 text-muted-foreground">→</span>
                           </a>
                         </li>
                       ) : (
                         <li
-                          class="flex items-center gap-2 px-1.5 py-1 text-xs opacity-70"
+                          class="flex min-h-9 items-center gap-2 px-1.5 py-1.5 text-xs text-muted-foreground"
                           title="该分组暂无单独页面"
                         >
                           <span
@@ -367,8 +367,8 @@ const showOverview = Boolean(doc && doc.overview && !doc.unknown);
                             class="size-1.5 shrink-0 rounded-full"
                             style={`background-color:${stat.accent}`}
                           />
-                          <span class="min-w-0 flex-1 truncate text-muted-foreground">{stat.label}</span>
-                          <span class="num shrink-0 text-foreground/80">{stat.count}</span>
+                          <span class="min-w-0 flex-1 truncate">{stat.label}</span>
+                          <span class="num shrink-0 text-foreground">{stat.count}</span>
                         </li>
                       ),
                     )}
@@ -379,8 +379,8 @@ const showOverview = Boolean(doc && doc.overview && !doc.unknown);
           )
         }
 
-        <nav aria-label="历史日报" class:list={["space-y-2", doc && "border-t pt-4"]}>
-          <h2 class="text-xs font-semibold tracking-widest text-muted-foreground uppercase">历史日报</h2>
+        <nav aria-label="历史日报" class:list={["space-y-2", doc && "border-t border-hairline pt-4"]}>
+          <h2 class="text-xs font-medium tracking-[0.4px] text-muted-foreground uppercase">历史日报</h2>
           {
             historyDates.length > 0 ? (
               <DailyHistory dates={activeHistoryDates} activeDate={doc?.date} />

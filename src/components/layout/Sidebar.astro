@@ -23,7 +23,7 @@ const sourceScopeHint =
   <div class="sticky top-20 max-h-[calc(100dvh-11rem)]">
     <div class="scroll-side flex max-h-[calc(100dvh-11rem)] flex-col gap-5 overflow-y-auto pe-1.5 pb-10">
       <nav aria-label="分组导航">
-        <h2 class="mb-2 text-xs font-semibold tracking-widest text-muted-foreground uppercase">按分组浏览</h2>
+        <h2 class="mb-2 text-xs font-medium tracking-[0.4px] text-muted-foreground uppercase">按分组浏览</h2>
         <ul class="space-y-0.5">
           {GROUPS.map((group) => (
             <li>
@@ -31,15 +31,18 @@ const sourceScopeHint =
                 href={withBase(`/group/${group.id}/`)}
                 aria-current={active === group.id ? "page" : undefined}
                 class:list={[
-                  "flex items-center gap-2 rounded-md px-2 py-1.5 text-[13px] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/50",
+                  "relative flex min-h-10 items-center gap-2 rounded-md px-2.5 py-2 text-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/50",
                   active === group.id
-                    ? "bg-muted font-medium text-foreground"
-                    : "text-muted-foreground hover:bg-muted/60 hover:text-foreground",
+                    ? "bg-surface-2 font-medium text-foreground"
+                    : "text-muted-foreground hover:bg-surface-1 hover:text-foreground",
                 ]}
               >
-                <span aria-hidden class="size-1.5 rounded-full" style={`background-color:${group.accent}`} />
+                {active === group.id && (
+                  <span aria-hidden class="absolute inset-y-1.5 left-0 w-0.5 rounded-full bg-primary" />
+                )}
+                <span aria-hidden class="size-1.5 shrink-0 rounded-full" style={`background-color:${group.accent}`} />
                 <span class="min-w-0 flex-1 truncate">{group.label}</span>
-                <span class="num text-xs opacity-70">{groupCount(group.id)}</span>
+                <span class="num text-xs text-muted-foreground">{groupCount(group.id)}</span>
               </a>
             </li>
           ))}
@@ -48,22 +51,17 @@ const sourceScopeHint =
 
       {
         showSources && (
-          <div class="border-t pt-4">
+          <div class="border-t border-hairline pt-4">
             <SourcePanel client:load sources={feed.sources} scopeHint={sourceScopeHint} />
           </div>
         )
       }
 
-      <p class="num border-t pt-4 text-[11px] leading-relaxed text-muted-foreground">
+      <p class="num border-t border-hairline pt-4 text-xs leading-relaxed text-muted-foreground">
         抓取于
         <br />
         {formatFull(feed.generatedAt)}（UTC+8）
       </p>
     </div>
-    {/* 底部渐隐提示：还有内容可以继续滚动 */}
-    <span
-      aria-hidden
-      class="pointer-events-none absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-background via-background/70 to-transparent"
-    />
   </div>
 </aside>

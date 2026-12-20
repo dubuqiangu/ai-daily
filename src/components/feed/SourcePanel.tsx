@@ -49,7 +49,7 @@ function RestoreAllButton({ className }: { className?: string }) {
       type="button"
       onClick={() => showAllSources()}
       className={cn(
-        "inline-flex shrink-0 items-center gap-1 rounded-md px-1.5 py-1 text-xs text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
+        "inline-flex min-h-10 shrink-0 items-center gap-1 rounded-md px-1.5 py-1 text-xs text-muted-foreground transition-colors hover:bg-surface-2 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 sm:min-h-8",
         className,
       )}
     >
@@ -131,7 +131,7 @@ export function SourcePanel({ sources, scopeHint = DEFAULT_SCOPE_HINT, collapsib
               aria-expanded={!groupCollapsed}
               aria-controls={listId}
               onClick={() => toggleGroup(group.id)}
-              className="group/group -mx-1 flex w-full items-center gap-1.5 rounded-md px-1 py-1 text-left outline-none transition-colors hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring/50"
+              className="group/group -mx-1 flex min-h-10 w-full items-center gap-1.5 rounded-md px-1 py-1.5 text-left outline-none transition-colors hover:bg-surface-2 focus-visible:ring-2 focus-visible:ring-ring/50 sm:min-h-8"
             >
               <ChevronDown
                 aria-hidden
@@ -144,7 +144,7 @@ export function SourcePanel({ sources, scopeHint = DEFAULT_SCOPE_HINT, collapsib
               <span className="text-xs font-medium text-muted-foreground transition-colors group-hover/group:text-foreground">
                 {group.label}
               </span>
-              <span className="num ml-auto shrink-0 text-[11px] text-muted-foreground/80">
+              <span className="num ml-auto shrink-0 text-[11px] text-muted-foreground">
                 {groupSources.length} 个源
               </span>
             </button>
@@ -161,13 +161,13 @@ export function SourcePanel({ sources, scopeHint = DEFAULT_SCOPE_HINT, collapsib
                 return (
                   <li
                     key={source.id}
-                    className="flex items-center gap-2 rounded-md px-1.5 py-1 hover:bg-muted/60"
+                    className="flex min-h-10 items-center gap-2 rounded-md px-1.5 py-0 hover:bg-surface-2 sm:min-h-8 sm:py-1"
                     title={sourceStatusTitle(source)}
                   >
                     <span
                       aria-hidden
                       className="size-2 shrink-0 rounded-full"
-                      style={{ backgroundColor: source.ok && shown ? sourceColor(source.id) : "var(--border)" }}
+                      style={{ backgroundColor: source.ok && shown ? sourceColor(source.id) : "var(--hairline-tertiary)" }}
                     />
                     {site ? (
                       <a
@@ -177,13 +177,13 @@ export function SourcePanel({ sources, scopeHint = DEFAULT_SCOPE_HINT, collapsib
                         title={`打开 ${source.label} 官网（新窗口）`}
                         className={cn(
                           labelClassName,
-                          "group/link inline-flex items-center gap-1 rounded-sm outline-none transition-colors hover:text-foreground hover:underline underline-offset-2 focus-visible:ring-2 focus-visible:ring-ring/50",
+                          "group/link inline-flex items-center gap-1 self-stretch rounded-sm outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50",
                         )}
                       >
                         <span className="truncate">{source.label}</span>
                         <ArrowUpRight
                           aria-hidden
-                          className="size-3 shrink-0 text-muted-foreground/60 transition-colors group-hover/link:text-heat"
+                          className="size-3 shrink-0 text-muted-foreground transition-colors group-hover/link:text-heat"
                         />
                       </a>
                     ) : (
@@ -191,7 +191,7 @@ export function SourcePanel({ sources, scopeHint = DEFAULT_SCOPE_HINT, collapsib
                     )}
                     {source.stale && (
                       <span
-                        className="shrink-0 rounded bg-amber-500/15 px-1 py-px text-[10px] leading-4 text-amber-500"
+                        className="shrink-0 rounded-xs bg-warning/15 px-1 py-px text-[10px] leading-4 text-warning"
                         aria-label="这次没抓到，沿用上一次的内容"
                       >
                         沿用
@@ -199,7 +199,7 @@ export function SourcePanel({ sources, scopeHint = DEFAULT_SCOPE_HINT, collapsib
                     )}
                     {!source.ok && (
                       <TriangleAlert
-                        className="size-3 shrink-0 text-amber-500/80"
+                        className="size-3 shrink-0 text-warning"
                         aria-label={source.stale ? "抓取失败，沿用上一次的内容" : "抓取失败"}
                       />
                     )}
@@ -230,7 +230,7 @@ export function SourcePanel({ sources, scopeHint = DEFAULT_SCOPE_HINT, collapsib
             <RestoreAllButton className="-me-1.5" />
           </div>
         )}
-        <p className="mb-2.5 text-[11px] leading-relaxed text-muted-foreground/80">{scopeHint}</p>
+        <p className="mb-2.5 text-xs leading-relaxed text-muted-foreground">{scopeHint}</p>
         {sourceGroups}
       </div>
     );
@@ -249,10 +249,10 @@ export function SourcePanel({ sources, scopeHint = DEFAULT_SCOPE_HINT, collapsib
             className="group -mx-1 flex w-full items-center gap-1.5 rounded-md px-1 py-0.5 text-left outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/50"
           >
             <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-              <span className="text-xs font-semibold tracking-widest text-muted-foreground uppercase transition-colors group-hover:text-foreground">
+              <span className="text-xs font-medium tracking-[0.4px] text-muted-foreground uppercase transition-colors group-hover:text-foreground">
                 {SOURCE_PANEL_TITLE}
               </span>
-              <span className="num text-[11px] leading-4 font-normal text-muted-foreground/80">{summaryText}</span>
+              <span className="num text-xs leading-4 font-normal text-muted-foreground">{summaryText}</span>
             </span>
             <ChevronDown
               aria-hidden
@@ -267,7 +267,7 @@ export function SourcePanel({ sources, scopeHint = DEFAULT_SCOPE_HINT, collapsib
       </div>
 
       <div id={panelId} hidden={!open} className="mt-2.5">
-        <p className="mb-2.5 text-[11px] leading-relaxed text-muted-foreground/80">{scopeHint}</p>
+        <p className="mb-2.5 text-xs leading-relaxed text-muted-foreground">{scopeHint}</p>
         {sourceGroups}
       </div>
     </div>

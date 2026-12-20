@@ -8,7 +8,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { sourceColor, sourceSite } from "@/lib/data";
+import { sourceSite } from "@/lib/data";
 import { isSafeExternalUrl } from "@/lib/url";
 import type { SourceInfo } from "@/lib/types";
 
@@ -31,7 +31,6 @@ interface ChartDatum {
   count: number;
   failed: boolean;
   stale: boolean;
-  color: string;
 }
 
 interface AxisTickProps {
@@ -77,6 +76,12 @@ function buildDisplayName(source: SourceInfo): string {
   return `${truncateToWidth(source.label, AXIS_TEXT_BUDGET - tagWidth)} ${tag}`;
 }
 
+/** 条形颜色：正常来源用唯一强调色；沿用（失败但有旧数据）用 warning；抓取失败用中性灰 */
+function barColor(datum: ChartDatum): string {
+  if (!datum.failed) return "var(--accent)";
+  return datum.stale ? "var(--warning)" : "var(--muted-foreground)";
+}
+
 /** 榜单数据：各来源本轮条目数（统一用最终 itemCount）；失败来源灰条并标「失败」，沿用上轮的标「沿用」 */
 export function HeatChart({ sources, limit, title = "各来源条目数" }: HeatChartProps) {
   const data = useMemo<ChartDatum[]>(
@@ -94,7 +99,6 @@ export function HeatChart({ sources, limit, title = "各来源条目数" }: Heat
             count: source.itemCount,
             failed: !source.ok,
             stale: Boolean(source.stale),
-            color: sourceColor(source.id),
           };
         }),
     [sources, limit],
@@ -145,10 +149,10 @@ export function HeatChart({ sources, limit, title = "各来源条目数" }: Heat
   return (
     <section aria-label="各来源条目数统计">
       <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1">
-        <h2 className="text-xs font-semibold tracking-widest text-muted-foreground uppercase">{title}</h2>
-        <span className="text-[11px] text-muted-foreground/80">点来源名打开官网</span>
+        <h2 className="text-xs font-medium tracking-[0.4px] text-muted-foreground uppercase">{title}</h2>
+        <span className="text-xs text-muted-foreground">点来源名打开官网</span>
       </div>
-      <div className="rounded-xl border bg-card/60 p-3">
+      <div className="rounded-lg border border-hairline bg-surface-1 p-3">
         <div style={{ height: data.length * 26 + 16 }}>
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={data} layout="vertical" margin={{ top: 0, right: 8, bottom: 0, left: 0 }}>
@@ -163,7 +167,7 @@ export function HeatChart({ sources, limit, title = "各来源条目数" }: Heat
                 tick={renderAxisTick as never}
               />
               <Tooltip
-                cursor={{ fill: "var(--muted)", opacity: 0.4 }}
+                cursor={{ fill: "var(--surface-2)" }}
                 content={(tooltipProps) => {
                   if (!tooltipProps.active) return null;
                   const datum = tooltipProps.payload?.[0]?.payload as ChartDatum | undefined;
@@ -174,12 +178,12 @@ export function HeatChart({ sources, limit, title = "各来源条目数" }: Heat
                       : "这次抓取失败"
                     : `${datum.count} 条`;
                   return (
-                    <div className="rounded-lg border bg-popover px-2.5 py-1.5 text-xs text-foreground shadow-lg">
+                    <div className="rounded-lg border border-hairline-strong bg-popover px-2.5 py-1.5 text-xs text-foreground">
                       <div className="flex items-center gap-1.5 font-medium">
                         <span
                           aria-hidden
                           className="size-1.5 shrink-0 rounded-full"
-                          style={{ backgroundColor: datum.failed ? "var(--border)" : datum.color }}
+                          style={{ backgroundColor: barColor(datum) }}
                         />
                         {datum.site ? (
                           <a
@@ -187,7 +191,7 @@ export function HeatChart({ sources, limit, title = "各来源条目数" }: Heat
                             target="_blank"
                             rel="noopener noreferrer"
                             title={`打开 ${datum.label} 官网（新窗口）`}
-                            className="text-heat underline underline-offset-2 hover:text-heat/80"
+                            className="rounded-sm text-heat outline-none transition-colors hover:text-accent-hover focus-visible:ring-2 focus-visible:ring-ring/50"
                           >
                             {datum.label} ↗
                           </a>
@@ -200,9 +204,9 @@ export function HeatChart({ sources, limit, title = "各来源条目数" }: Heat
                   );
                 }}
               />
-              <Bar dataKey="count" radius={[0, 3, 3, 0]} barSize={10} background={{ fill: "var(--muted)", opacity: 0.35 }}>
+              <Bar dataKey="count" radius={[0, 3, 3, 0]} barSize={10} background={{ fill: "var(--surface-2)" }}>
                 {data.map((entry) => (
-                  <Cell key={entry.id} fill={entry.failed ? "var(--border)" : entry.color} />
+                  <Cell key={entry.id} fill={barColor(entry)} />
                 ))}
               </Bar>
             </BarChart>

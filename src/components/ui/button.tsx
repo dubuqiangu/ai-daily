@@ -7,14 +7,15 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default: "bg-primary text-primary-foreground hover:bg-primary/90",
-        secondary: "bg-muted text-foreground hover:bg-muted/70",
-        ghost: "hover:bg-muted",
-        outline: "border bg-transparent hover:bg-muted",
+        default: "bg-primary text-primary-foreground hover:bg-accent-hover active:bg-accent-pressed",
+        secondary:
+          "border border-hairline bg-surface-1 text-foreground hover:border-hairline-strong hover:bg-surface-2",
+        ghost: "text-foreground hover:bg-surface-2",
+        outline: "border border-hairline-strong bg-transparent text-foreground hover:bg-surface-1",
       },
       size: {
-        default: "h-8 px-3",
-        sm: "h-7 gap-1 px-2 text-xs",
+        default: "h-8 px-3.5",
+        sm: "h-7 gap-1 px-2.5 text-xs",
         icon: "size-8",
         "icon-sm": "size-7",
       },

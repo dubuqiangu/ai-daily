@@ -101,21 +101,21 @@ export function FeedList({ items, sources, nowIso, virtualized = true }: FeedLis
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder="搜索标题 / 摘要"
-            className="h-8 w-full rounded-md border bg-card/60 ps-8 pe-3 text-sm outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
+            className="h-10 w-full rounded-md border border-hairline bg-surface-1 ps-8 pe-3 text-sm text-foreground outline-none transition-colors placeholder:text-muted-foreground focus-visible:border-hairline-strong focus-visible:ring-2 focus-visible:ring-ring/50 sm:h-8"
           />
         </label>
       </div>
 
       {!hasHeat && (
-        <p className="text-[11px] leading-relaxed text-muted-foreground">
+        <p className="text-xs leading-relaxed text-muted-foreground">
           本组来源暂未提供热度数据，「热度优先」不可用，已按发布时间从新到旧排列。
         </p>
       )}
 
       {hiddenCount > 0 && (
-        <div className="flex items-center gap-2 rounded-md border border-dashed px-3 py-1.5 text-xs text-muted-foreground">
+        <div className="flex items-center gap-2 rounded-md border border-dashed border-hairline px-3 py-1.5 text-xs text-muted-foreground">
           已隐藏 {hiddenCount} 个来源的内容
-          <Button variant="ghost" size="sm" className="ml-auto h-6 gap-1 px-2 text-xs" onClick={() => showAllSources()}>
+          <Button variant="ghost" size="sm" className="ml-auto h-10 gap-1 px-2 text-xs sm:h-8" onClick={() => showAllSources()}>
             <RotateCcw className="size-3" aria-hidden />
             恢复全部
           </Button>
@@ -123,9 +123,9 @@ export function FeedList({ items, sources, nowIso, virtualized = true }: FeedLis
       )}
 
       {filtered.length === 0 ? (
-        <div className="rounded-xl border border-dashed p-10 text-center text-sm text-muted-foreground">
+        <div className="rounded-lg border border-dashed border-hairline p-10 text-center text-sm text-muted-foreground">
           <p>没有符合条件的条目</p>
-          <p className="mt-1 text-xs text-muted-foreground/80">
+          <p className="mt-1 text-xs text-muted-foreground">
             {hiddenCount > 0
               ? "可以试试清空搜索、切换筛选，或点上方「恢复全部」显示被隐藏的来源"
               : "可以试试清空搜索或切换筛选条件"}
@@ -134,7 +134,7 @@ export function FeedList({ items, sources, nowIso, virtualized = true }: FeedLis
       ) : useVirtualList ? (
         <VirtualList items={filtered} sourceMap={sourceMap} read={read} nowIso={nowIso} />
       ) : (
-        <ol className="overflow-hidden rounded-xl border bg-card/60">
+        <ol className="overflow-hidden rounded-lg border border-hairline bg-surface-1">
           {plainItems.map((item) => (
             <ListRow key={item.id} item={item} sourceMap={sourceMap} read={read} nowIso={nowIso} />
           ))}
@@ -159,7 +159,7 @@ function ListRow({
 }) {
   const source = sourceMap.get(item.sourceId);
   return (
-    <li className="border-b last:border-b-0">
+    <li className="border-b border-hairline last:border-b-0">
       <ItemRow
         item={item}
         sourceLabel={source?.label ?? item.sourceId}
@@ -195,7 +195,7 @@ function VirtualList({
   return (
     <div
       ref={scrollRef}
-      className="scroll-thin h-[calc(100dvh-340px)] min-h-72 overflow-y-auto rounded-xl border bg-card/60 lg:h-[calc(100dvh-280px)]"
+      className="scroll-thin h-[calc(100dvh-340px)] min-h-72 overflow-y-auto rounded-lg border border-hairline bg-surface-1 lg:h-[calc(100dvh-280px)]"
     >
       {/* 不再用 prefsVersion 做 key 重挂载：已读/隐藏变化只更新行内容，保留虚拟列表 DOM 与滚动位置 */}
       <ol style={{ height: virtualizer.getTotalSize(), position: "relative" }}>
@@ -224,7 +224,7 @@ function VirtualList({
                 onOpen={markItemRead}
                 nowIso={nowIso}
               />
-              <div className="mx-3 border-b" />
+              <div className="mx-4 border-b border-hairline" />
             </li>
           );
         })}
@@ -283,7 +283,7 @@ function Segmented({
   };
 
   return (
-    <div role="radiogroup" aria-label={ariaLabel} className="inline-flex rounded-md border bg-card/60 p-0.5">
+    <div role="radiogroup" aria-label={ariaLabel} className="inline-flex rounded-md border border-hairline bg-surface-1 p-0.5">
       {options.map((option, index) => {
         const active = option.value === value;
         const Icon = option.icon;
@@ -302,8 +302,10 @@ function Segmented({
             onClick={() => onChange(option.value)}
             onKeyDown={(event) => handleKeyDown(event, option.value)}
             className={cn(
-              "inline-flex h-7 items-center gap-1.5 rounded px-2.5 text-xs outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-40",
-              active ? "bg-muted font-medium text-foreground" : "text-muted-foreground hover:text-foreground",
+              "inline-flex h-9 items-center gap-1.5 rounded-sm px-2.5 text-xs outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-40 sm:h-7",
+              active
+                ? "bg-surface-3 font-medium text-foreground"
+                : "text-muted-foreground hover:bg-surface-2 hover:text-foreground",
             )}
           >
             <Icon className="size-3" />

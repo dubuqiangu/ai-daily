@@ -129,5 +129,5 @@
 ## 分工边界
 
 - `scripts/`、`.github/workflows/`、`sources.yaml`、`data/`、`docs/daily/`、`tests/`、`README.md` → 数据 lane（fixer）
-- `src/`、`astro.config.mjs`、`src/styles/` → 前端 lane（designer）；其中 `src/pages/meta.json.ts` 的字段与 `data/latest.json` 的 `generatedAt` 必须一致
-- 根目录共享文件（package.json / .gitignore / docs/contract.md / LICENSE / .env.example）由 orchestrator 维护
+- `src/`、`astro.config.mjs`、`src/styles/` → 前端 lane（designer），视觉改动以根目录 `DESIGN.md`（Linear 基底 + 翠绿强调色，含深/浅两套 token 与组件规则）为准；其中 `src/pages/meta.json.ts` 的字段与 `data/latest.json` 的 `generatedAt` 必须一致
+- 根目录共享文件（package.json / .gitignore / docs/contract.md / DESIGN.md / LICENSE / .env.example）由 orchestrator 维护

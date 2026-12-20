@@ -25,20 +25,20 @@ const navItems = [
 const generatedAtText = formatFull(feed.generatedAt);
 ---
 
-<header class="sticky top-0 z-40 border-b bg-background/80 backdrop-blur">
+<header class="sticky top-0 z-40 border-b border-hairline bg-background">
   <div class="mx-auto flex h-14 max-w-7xl items-center gap-2.5 px-4 sm:gap-3">
-    <a href={withBase("/")} class="flex shrink-0 items-center gap-2 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring/50">
+    <a href={withBase("/")} class="flex min-h-10 shrink-0 items-center gap-2 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring/50 sm:min-h-8">
       <span
         aria-hidden
-        class="flex size-7 items-center justify-center rounded-md bg-primary font-display text-[15px] font-bold text-primary-foreground"
+        class="flex size-7 items-center justify-center rounded-md bg-primary text-[15px] font-semibold text-primary-foreground"
       >
         日
       </span>
-      <span class="hidden text-[15px] font-semibold tracking-tight sm:inline">AI 日报</span>
+      <span class="hidden text-[15px] font-semibold tracking-[-0.2px] sm:inline">AI 日报</span>
     </a>
 
     <span
-      class="num min-w-0 truncate text-[11px] text-muted-foreground md:text-xs"
+      class="num min-w-0 truncate text-xs text-muted-foreground"
       title={`数据抓取时间：${generatedAtText}（UTC+8）`}
     >
       抓取于 {generatedAtText}
@@ -48,8 +48,10 @@ const generatedAtText = formatFull(feed.generatedAt);
       <a
         href={withBase("/daily/")}
         class:list={[
-          "rounded-md px-2.5 py-1.5 text-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/50",
-          active === "daily" ? "bg-muted font-medium" : "text-muted-foreground hover:bg-muted hover:text-foreground",
+          "inline-flex h-10 items-center rounded-md px-2.5 text-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/50 sm:h-8 sm:px-3",
+          active === "daily"
+            ? "bg-surface-2 font-medium text-foreground"
+            : "text-muted-foreground hover:bg-surface-2 hover:text-foreground",
         ]}
       >
         每日摘要
@@ -72,14 +74,14 @@ const generatedAtText = formatFull(feed.generatedAt);
         href={item.href}
         aria-current={active === item.id ? "page" : undefined}
         class:list={[
-          "shrink-0 rounded-full px-3 py-1.5 text-xs whitespace-nowrap outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/50",
+          "inline-flex h-10 shrink-0 items-center rounded-full px-3.5 text-xs whitespace-nowrap outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/50",
           active === item.id
-            ? "bg-primary font-medium text-primary-foreground"
-            : "bg-muted/60 text-muted-foreground hover:text-foreground",
+            ? "bg-surface-3 font-medium text-foreground"
+            : "text-muted-foreground hover:bg-surface-2 hover:text-foreground",
         ]}
       >
         {item.label}
-        {item.count !== null && <span class="num ml-1 opacity-70">{item.count}</span>}
+        {item.count !== null && <span class="num ml-1 text-muted-foreground">{item.count}</span>}
       </a>
     ))}
   </nav>

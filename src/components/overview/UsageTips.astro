@@ -12,13 +12,13 @@ const tips = [
 ];
 ---
 
-<section aria-label="怎么用" class="rounded-xl border bg-card/60 p-3">
-  <h2 class="text-xs font-semibold tracking-widest text-muted-foreground uppercase">怎么用</h2>
+<section aria-label="怎么用" class="rounded-lg border border-hairline bg-surface-1 p-3">
+  <h2 class="text-xs font-medium tracking-[0.4px] text-muted-foreground uppercase">怎么用</h2>
   <ul class="mt-2.5 space-y-2 text-xs leading-relaxed">
     {
       tips.map((tip) => (
         <li class="flex items-start gap-2">
-          <span aria-hidden class="mt-1.5 size-1 shrink-0 rounded-full bg-heat/70" />
+          <span aria-hidden class="mt-1.5 size-1 shrink-0 rounded-full bg-primary" />
           <span class="min-w-0">
             <span class="font-medium text-foreground">{tip.title}</span>
             <span class="block text-muted-foreground">{tip.detail}</span>

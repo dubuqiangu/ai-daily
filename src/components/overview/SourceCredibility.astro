@@ -9,13 +9,13 @@ const staleSources = feed.sources.filter((source) => !source.ok && source.stale)
 const mergedItems = feed.items.filter((item) => (item.matchedSources?.length ?? 0) > 0).length;
 ---
 
-<section aria-label="数据说明" class="rounded-xl border bg-card/60 p-3">
-  <h2 class="text-xs font-semibold tracking-widest text-muted-foreground uppercase">数据说明</h2>
+<section aria-label="数据说明" class="rounded-lg border border-hairline bg-surface-1 p-3">
+  <h2 class="text-xs font-medium tracking-[0.4px] text-muted-foreground uppercase">数据说明</h2>
   <ul class="mt-2.5 space-y-2 text-xs leading-relaxed text-muted-foreground">
     <li class="flex items-start gap-2">
       <span
         aria-hidden
-        class:list={["mt-1.5 size-1.5 shrink-0 rounded-full", allOk ? "bg-emerald-400" : "bg-amber-400"]}
+        class:list={["mt-1.5 size-1.5 shrink-0 rounded-full", allOk ? "bg-primary" : "bg-warning"]}
       ></span>
       <span>
         <span class="font-medium text-foreground">
@@ -26,13 +26,13 @@ const mergedItems = feed.items.filter((item) => (item.matchedSources?.length ?? 
       </span>
     </li>
     <li class="flex items-start gap-2">
-      <span aria-hidden class="mt-1.5 size-1.5 shrink-0 rounded-full bg-sky-400"></span>
+      <span aria-hidden class="mt-1.5 size-1.5 shrink-0 rounded-full bg-muted-foreground"></span>
       <span>
         <span class="font-medium text-foreground">每 2 小时自动抓取</span>，GitHub Actions 定时构建；也可点右上角「刷新」手动检查新版本
       </span>
     </li>
     <li class="flex items-start gap-2">
-      <span aria-hidden class="mt-1.5 size-1.5 shrink-0 rounded-full bg-violet-400"></span>
+      <span aria-hidden class="mt-1.5 size-1.5 shrink-0 rounded-full bg-muted-foreground"></span>
       <span>
         跨来源去重：同一链接被多个来源收录时合并为一条
         {mergedItems > 0 && `（这次有 ${mergedItems} 条已合并，来源标 +N 源）`}
@@ -46,9 +46,9 @@ const mergedItems = feed.items.filter((item) => (item.matchedSources?.length ?? 
     </li>
   </ul>
 
-  <details class="group mt-2.5 border-t pt-2 text-[11px] leading-relaxed text-muted-foreground">
+  <details class="group mt-2.5 border-t border-hairline pt-2 text-xs leading-relaxed text-muted-foreground">
     <summary
-      class="inline-flex cursor-pointer list-none items-center gap-1 rounded-sm select-none transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+      class="inline-flex min-h-10 cursor-pointer list-none items-center gap-1 rounded-md px-1 select-none transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 sm:min-h-8"
     >
       <span class="group-open:hidden">展开完整说明</span>
       <span class="hidden group-open:inline">收起完整说明</span>
@@ -56,20 +56,20 @@ const mergedItems = feed.items.filter((item) => (item.matchedSources?.length ?? 
     </summary>
     <div class="mt-1.5 space-y-1.5">
       <p>
-        <span class="font-medium text-foreground/90">分数怎么算：</span>同一来源内按原始热度从高到低排名，第 1 名 100 分、第 2 名
+        <span class="font-medium text-foreground">分数怎么算：</span>同一来源内按原始热度从高到低排名，第 1 名 100 分、第 2 名
         90 分…第 10 名 10 分，其后为 0 分；没有热度的条目记为空。
       </p>
       <p>
-        <span class="font-medium text-foreground/90">排序规则：</span>分数从高到低 → 发布时间从新到旧 → id；没有分数的条目排在带分条目之后、按发布时间从新到旧。
+        <span class="font-medium text-foreground">排序规则：</span>分数从高到低 → 发布时间从新到旧 → id；没有分数的条目排在带分条目之后、按发布时间从新到旧。
       </p>
       <p>
-        <span class="font-medium text-foreground/90">原始热度数字：</span>条目右上的徽章（stars / points / 点击…）是各来源自己的原始数字，只表示该来源内的热度；累计型数字（累计点击、被引次数）不参与排名计分。
+        <span class="font-medium text-foreground">原始热度数字：</span>条目右上的徽章（stars / points / 点击…）是各来源自己的原始数字，只表示该来源内的热度；累计型数字（累计点击、被引次数）不参与排名计分。
       </p>
       <p>
-        <span class="font-medium text-foreground/90">过滤与截断：</span>每个来源有条目上限，部分来源会过滤与 AI / 开源无关的条目；重复链接合并后保留更热的一条。
+        <span class="font-medium text-foreground">过滤与截断：</span>每个来源有条目上限，部分来源会过滤与 AI / 开源无关的条目；重复链接合并后保留更热的一条。
       </p>
       <p>
-        <span class="font-medium text-foreground/90">归档：</span>每日摘要由抓取流程写入 docs/daily/，可在「每日摘要」按日期回看。
+        <span class="font-medium text-foreground">归档：</span>每日摘要由抓取流程写入 docs/daily/，可在「每日摘要」按日期回看。
       </p>
     </div>
   </details>

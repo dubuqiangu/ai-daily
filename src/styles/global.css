@@ -1,4 +1,4 @@
-/* 字体：Inter（数字 tabular-nums）+ Noto Sans SC 子集包；品牌点缀用系统衬线（不引额外字体包） */
+/* 字体：Inter（数字 tabular-nums）+ Noto Sans SC 子集包；全站单一无衬线声部（见 DESIGN.md） */
 @import "@fontsource-variable/inter";
 @import "@fontsource/noto-sans-sc/400.css";
 @import "@fontsource/noto-sans-sc/700.css";
@@ -10,39 +10,79 @@
 /* 深色优先：data-theme 由 head 内联脚本设置，避免主题闪烁 */
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
+/* 浅色（:root）：Linear inverse 表面阶梯 + 深翠绿强调色 */
 :root {
-  --background: oklch(0.98 0.004 95);
-  --foreground: oklch(0.23 0.015 260);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.23 0.015 260);
-  --popover: oklch(1 0 0);
-  --muted: oklch(0.955 0.006 260);
-  --muted-foreground: oklch(0.47 0.015 260);
-  --border: oklch(0.90 0.008 260);
-  --input: oklch(0.90 0.008 260);
-  --primary: oklch(0.47 0.125 160);
-  --primary-foreground: oklch(0.98 0.01 160);
-  --heat: oklch(0.47 0.125 160);
-  --ring: oklch(0.47 0.125 160);
-  --radius: 0.5rem;
   color-scheme: light;
+  --background: #ffffff;
+  --foreground: #0a0b0d;
+  --card: #f6f7f8;
+  --card-foreground: #0a0b0d;
+  --popover: #ffffff;
+  --muted: #eef0f2;
+  --muted-foreground: #5c616a;
+  --border: #e4e6ea;
+  --input: #e4e6ea;
+  --primary: #157a54;
+  --primary-foreground: #ffffff;
+  /* 浅色下 Hot/链接文字用 Accent Pressed，保证 11–12px 徽章与链接过 AA（#157a54 在 accent/12 底上仅 4.23:1） */
+  --heat: #0f5e40;
+  --ring: #157a54;
+
+  --surface-1: #f6f7f8;
+  --surface-2: #eef0f2;
+  --surface-3: #e6e8eb;
+  --surface-4: #dfe2e6;
+  --hairline: #e4e6ea;
+  --hairline-strong: #cdd1d6;
+  --hairline-tertiary: #b6bbc2;
+  --ink-secondary: #2a2d33;
+  --ink-tertiary: #6f757f;
+  --accent: #157a54;
+  /* 浅色底上 hover 往深走（#1c9468 在浅底仅 3.57:1）；pressed 更深 */
+  --accent-hover: #126e4b;
+  --accent-pressed: #0f5e40;
+  --on-accent: #ffffff;
+  /* #b45309 在 warning/15 小标上仅 3.82:1，浅色加深一档 */
+  --warning: #9a4708;
+  --danger: #dc2626;
+  --edge-highlight: rgba(0, 0, 0, 0.04);
+
+  --radius: 0.75rem;
 }
 
+/* 深色（默认）：近纯黑画布 + 四层表面阶梯 */
 [data-theme="dark"] {
-  --background: oklch(0.165 0.012 260);
-  --foreground: oklch(0.925 0.008 260);
-  --card: oklch(0.205 0.014 260);
-  --card-foreground: oklch(0.925 0.008 260);
-  --popover: oklch(0.225 0.014 260);
-  --muted: oklch(0.25 0.014 260);
-  --muted-foreground: oklch(0.635 0.015 260);
-  --border: oklch(0.29 0.014 260);
-  --input: oklch(0.31 0.014 260);
-  --primary: oklch(0.75 0.155 162);
-  --primary-foreground: oklch(0.19 0.03 162);
-  --heat: oklch(0.75 0.155 162);
-  --ring: oklch(0.75 0.155 162);
   color-scheme: dark;
+  --background: #010102;
+  --foreground: #f7f8f8;
+  --card: #0f1011;
+  --card-foreground: #f7f8f8;
+  --popover: #18191a;
+  --muted: #141516;
+  --muted-foreground: #8a8f98;
+  --border: #23252a;
+  --input: #23252a;
+  --primary: #3ecf8e;
+  --primary-foreground: #04140d;
+  --heat: #3ecf8e;
+  --ring: #3ecf8e;
+
+  --surface-1: #0f1011;
+  --surface-2: #141516;
+  --surface-3: #18191a;
+  --surface-4: #191a1b;
+  --hairline: #23252a;
+  --hairline-strong: #34343a;
+  --hairline-tertiary: #3e3e44;
+  --ink-secondary: #d0d6e0;
+  --ink-tertiary: #62666d;
+  --accent: #3ecf8e;
+  --accent-hover: #5ee0a8;
+  --accent-pressed: #24b47e;
+  --on-accent: #04140d;
+  --warning: #f5a623;
+  --danger: #ff5c5c;
+  --edge-highlight: rgba(255, 255, 255, 0.04);
 }
 
 @theme inline {
@@ -59,11 +99,29 @@
   --color-primary-foreground: var(--primary-foreground);
   --color-heat: var(--heat);
   --color-ring: var(--ring);
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-lg: var(--radius);
+  --color-surface-1: var(--surface-1);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
+  --color-surface-4: var(--surface-4);
+  --color-hairline: var(--hairline);
+  --color-hairline-strong: var(--hairline-strong);
+  --color-hairline-tertiary: var(--hairline-tertiary);
+  --color-ink-secondary: var(--ink-secondary);
+  --color-ink-tertiary: var(--ink-tertiary);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-pressed: var(--accent-pressed);
+  --color-on-accent: var(--on-accent);
+  --color-warning: var(--warning);
+  --color-danger: var(--danger);
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
   --font-sans: "Inter Variable", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
-  --font-display: "Noto Serif SC", "Songti SC", "STSong", "SimSun", ui-serif, Georgia, serif;
+  --font-display: "Inter Variable", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
 }
 
 @layer base {
@@ -78,24 +136,19 @@
     color: var(--foreground);
     font-feature-settings: "cv11", "ss01";
   }
-  /* 页面顶部一抹极淡的底色渐晕，给深色页一点空气感 */
-  body::before {
-    content: "";
-    position: fixed;
-    inset: 0 0 auto 0;
-    height: 28rem;
-    pointer-events: none;
-    background: radial-gradient(60% 100% at 50% 0%, oklch(0.75 0.155 162 / 0.05), transparent 70%);
-    z-index: 0;
-  }
   ::selection {
-    background: oklch(0.75 0.155 162 / 0.25);
+    background: color-mix(in oklab, var(--primary) 28%, transparent);
   }
 }
 
 @utility num {
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.01em;
+}
+
+/* 抬升面板顶边的极淡内高光（DESIGN.md：不强制，统一提供 utility） */
+@utility edge-top {
+  box-shadow: inset 0 1px 0 var(--edge-highlight);
 }
 
 /* 细滚动条，列表区不显笨重 */
@@ -105,7 +158,7 @@
     height: 8px;
   }
   .scroll-thin::-webkit-scrollbar-thumb {
-    background: var(--border);
+    background: var(--hairline-strong);
     border-radius: 8px;
   }
   .scroll-thin::-webkit-scrollbar-track {
@@ -114,52 +167,109 @@
   /* 侧栏 / 右栏的内部滚动：滑块更明显一点，提示还有内容可滚 */
   .scroll-side {
     scrollbar-width: thin;
-    scrollbar-color: color-mix(in oklab, var(--muted-foreground) 45%, transparent) transparent;
+    scrollbar-color: var(--hairline-strong) transparent;
   }
   .scroll-side::-webkit-scrollbar {
     width: 6px;
     height: 6px;
   }
   .scroll-side::-webkit-scrollbar-thumb {
-    background: color-mix(in oklab, var(--muted-foreground) 40%, transparent);
+    background: var(--hairline-strong);
     border-radius: 999px;
   }
   .scroll-side:hover::-webkit-scrollbar-thumb {
-    background: color-mix(in oklab, var(--muted-foreground) 70%, transparent);
+    background: var(--hairline-tertiary);
   }
   .scroll-side::-webkit-scrollbar-track {
     background: transparent;
   }
 }
 
-/* Recharts 深色下的网格与文字 */
+/* Recharts 网格与轴文字（跟随主题 token） */
 .recharts-cartesian-axis-tick text {
   fill: var(--muted-foreground);
   font-size: 11px;
 }
 .recharts-cartesian-grid line {
-  stroke: var(--border);
+  stroke: var(--hairline);
 }
 
-/* 日报「今日概要」导语：比普通段落更突出，深色/浅色都保持可读 */
+/* 日报正文（fallback Markdown 与结构化内容的共同基线） */
+.daily-prose {
+  font-size: 0.9375rem;
+  line-height: 1.8;
+  color: var(--ink-secondary);
+}
+.daily-prose h1,
+.daily-prose h2,
+.daily-prose h3,
+.daily-prose h4 {
+  color: var(--foreground);
+  letter-spacing: -0.3px;
+}
+.daily-prose strong {
+  color: var(--foreground);
+  font-weight: 600;
+}
+.daily-prose a {
+  color: var(--accent);
+  text-decoration: none;
+}
+.daily-prose a:hover {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  color: var(--accent-hover);
+}
+.daily-prose blockquote {
+  border-left: 2px solid var(--accent);
+  border-radius: 0 12px 12px 0;
+  background: var(--surface-1);
+  padding: 0.75rem 1rem;
+  color: var(--ink-secondary);
+  font-style: normal;
+}
+.daily-prose code {
+  font-family: var(--font-mono);
+  font-size: 0.85em;
+  background: var(--surface-2);
+  border-radius: 4px;
+  padding: 0.1rem 0.3rem;
+  color: var(--foreground);
+}
+.daily-prose pre {
+  background: var(--surface-2);
+  border: 1px solid var(--hairline);
+  border-radius: 8px;
+  padding: 0.75rem 1rem;
+}
+.daily-prose pre code {
+  background: transparent;
+  padding: 0;
+}
+.daily-prose hr {
+  border-color: var(--hairline);
+}
+
+/* 日报「今日概要」导语：surface-1 底 + 2px Accent 左边 */
 .daily-prose .daily-overview-label {
   margin-top: 1.75rem;
   margin-bottom: 0.625rem;
   font-size: 0.75rem;
-  letter-spacing: 0.12em;
+  font-weight: 500;
+  letter-spacing: 0.4px;
   text-transform: uppercase;
-  color: var(--heat);
+  color: var(--accent);
 }
 .daily-prose .daily-overview-text {
   margin-top: 0.5rem;
   margin-bottom: 0.5rem;
   padding: 0.875rem 1rem;
-  border-left: 2px solid var(--heat);
-  border-radius: 0 0.5rem 0.5rem 0;
-  background: color-mix(in oklab, var(--card) 70%, transparent);
+  border-left: 2px solid var(--accent);
+  border-radius: 0 12px 12px 0;
+  background: var(--surface-1);
   font-size: 0.9375rem;
   line-height: 1.8;
-  color: var(--foreground);
+  color: var(--ink-secondary);
 }
 .daily-prose table {
   font-size: 0.8125rem;

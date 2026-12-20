@@ -42,7 +42,7 @@ export function RefreshButton({ generatedAt }: RefreshButtonProps) {
       <Button
         variant="ghost"
         size="sm"
-        className="h-8 gap-1 px-2 text-xs"
+        className="h-10 min-w-10 gap-1 px-2 text-xs sm:h-8 sm:min-w-8"
         onClick={() => void checkNow()}
         disabled={busy}
         aria-label={ariaLabel}
@@ -57,8 +57,8 @@ export function RefreshButton({ generatedAt }: RefreshButtonProps) {
           role="status"
           aria-live="polite"
           className={cn(
-            "absolute top-full right-0 z-50 mt-1.5 w-max max-w-56 rounded-md border bg-popover px-2.5 py-1.5 text-[11px] leading-relaxed shadow-lg",
-            isError ? "border-amber-500/40 text-amber-500" : "text-muted-foreground",
+            "absolute top-full right-0 z-50 mt-1.5 w-max max-w-56 rounded-md border border-hairline-strong bg-popover px-2.5 py-1.5 text-xs leading-relaxed",
+            isError ? "border-warning/40 text-warning" : "text-muted-foreground",
           )}
         >
           {feedback}
@@ -69,13 +69,13 @@ export function RefreshButton({ generatedAt }: RefreshButtonProps) {
         <div
           role="status"
           aria-live="polite"
-          className="fixed right-3 bottom-3 z-50 flex max-w-[calc(100vw-1.5rem)] items-center gap-2 rounded-lg border border-heat/40 bg-popover px-3 py-2 text-xs shadow-lg sm:right-4 sm:bottom-4"
+          className="fixed right-3 bottom-3 z-50 flex max-w-[calc(100vw-1.5rem)] items-center gap-2 rounded-lg border border-hairline-strong bg-popover px-3 py-2 text-xs sm:right-4 sm:bottom-4"
         >
           <span className="font-medium text-foreground">发现新版本</span>
           <button
             type="button"
             onClick={reloadNow}
-            className="rounded-md bg-primary px-2 py-1 text-xs font-medium text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+            className="inline-flex h-8 items-center rounded-md bg-primary px-2.5 text-xs font-medium text-primary-foreground transition-colors hover:bg-accent-hover active:bg-accent-pressed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
           >
             点击刷新
           </button>
@@ -83,7 +83,7 @@ export function RefreshButton({ generatedAt }: RefreshButtonProps) {
             type="button"
             onClick={dismissUpdate}
             aria-label="暂不刷新，关闭提示"
-            className="rounded-md px-1.5 py-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+            className="inline-flex h-8 items-center rounded-md px-2 text-muted-foreground transition-colors hover:bg-surface-2 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
           >
             关闭
           </button>

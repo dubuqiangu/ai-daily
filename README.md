@@ -5,6 +5,7 @@
 - 数据契约（两端共同遵守）：[docs/contract.md](docs/contract.md)
 - 信息源与每日摘要配置：[sources.yaml](sources.yaml)
 - 环境变量示例：[.env.example](.env.example)
+- 设计规范：[DESIGN.md](DESIGN.md)
 
 ## 特性
 
@@ -21,7 +22,7 @@
 
 ## 技术栈
 
-- **前端**：Astro 5 + React 19 岛屿 + Tailwind CSS 4 + Recharts + Radix UI，静态导出；`/meta.json` 由 `src/pages/meta.json.ts` 在构建期生成；日报回退 Markdown 经 `rehype-sanitize` 白名单净化，站外链接由 `rehypeDailyExternalLinks` 统一补 `target/rel`
+- **前端**：Astro 5 + React 19 岛屿 + Tailwind CSS 4 + Recharts + Radix UI，静态导出；视觉遵循根目录 [DESIGN.md](DESIGN.md)（Linear 基底 + 翠绿热度强调色，深色默认 + 浅色两套表面阶梯，不引入新字体包/新 UI 库，继续用 Inter Variable + Noto Sans SC + Tailwind 4 + lucide + Radix）；`/meta.json` 由 `src/pages/meta.json.ts` 在构建期生成；日报回退 Markdown 经 `rehype-sanitize` 白名单净化，站外链接由 `rehypeDailyExternalLinks` 统一补 `target/rel`
 - **数据脚本**：TypeScript（`tsx` 直接运行），`rss-parser`、`yaml`，零数据库
 - **测试**：`node:test` + `tsx --test`，TypeScript 类型检查 `tsc --noEmit`
 - **CI/CD**：GitHub Actions（`fetch.yml` / `pages.yml`）+ GitHub Pages
@@ -77,7 +78,7 @@ ai-daily/
 │  │  ├─ prefs.ts             # localStorage 偏好（主题、隐藏源、已读、信息源筛选展开状态）
 │  │  ├─ refresh.ts           # 刷新状态机：带时间戳拉 /meta.json 比对 generatedAt（检查 / 刷新 / 静默检查）
 │  │  ├─ types.ts / url.ts / utils.ts
-│  └─ styles/global.css       # 深/浅色主题变量、细滚动条与侧栏渐隐等
+│  └─ styles/global.css       # 深/浅色 token（canvas / surface-1..4 / hairline / ink / accent / warning / danger）、@theme inline 暴露 Tailwind 颜色、.num / .edge-top / .scroll-thin / .scroll-side / .daily-prose 样式
 ├─ public/
 │  └─ favicon.svg             # 站点图标
 ├─ data/                  # 自动生成：latest.json、YYYY-MM-DD.json 当日归档（启用 AI 摘要时另有 ai-cache.json）
@@ -91,6 +92,7 @@ ai-daily/
 │  ├─ sources.test.ts     # 源解析辅助、外链提取、关键词边界、源内过滤与 sources.yaml site 必填校验
 │  └─ url.test.ts         # URL 规范化、跨源去重合并（含累计源优先级）与归属贡献计数
 ├─ sources.yaml           # 信息源、过滤预设与每日摘要配置
+├─ DESIGN.md              # 前端设计规范（Linear 基底 + 翠绿强调色）
 ├─ .env.example           # 本地环境变量示例
 ├─ astro.config.mjs       # Astro 配置（BASE_PATH / SITE_URL 注入；日报 Markdown 白名单净化、rehypeDailyExternalLinks、rehypeDailyOverview）
 └─ package.json
@@ -377,14 +379,35 @@ npm run daily
 - **条目行（`ItemRow`）**：来源色点与名称（`sourceSite` 合法时为官网外链，带 ↗ 图标与新窗口 `title`，否则纯文本）、`+N 源`（悬停显示同时收录的来源）、相对时间（悬停显示完整 UTC+8 时间）或「未注明时间」小标、热度徽章（悬停说明：无 `heatScore` 时为"该来源没有排名分数（如累计型指标），只展示原始热度"，有分时为"该来源自己的原始热度指标，不同来源不可直接比较"）、标题末尾外链 ↗ 图标、AI 摘要标签（`summarySource === "ai"` 时显示 `AI` 小标）、已读条目淡化。
 - **分组页**：完整列表支持「热度优先 / 最新优先」排序（无任何 `heatScore` 时热度项禁用并说明原因「本组来源暂未提供热度数据，无法按热度排序」，列表上方也提示已按发布时间排列）、全部/未读筛选、标题/摘要搜索、信息源筛选联动；隐藏源后的空状态提示可点「恢复全部」（文字按钮）显示被隐藏的来源；条目数 >120 时 SSR 先直出前 24 条，水合后切虚拟滚动（Newsletter 173 条仍走虚拟列表）。
 - **全站页脚**：信息条（源数量、抓取于时间（UTC+8）、GitHub Actions 每 2 小时自动更新且可点右上角「刷新」检查、排名说明「每个来源内先按热度计分，再合并排序」、偏好仅存本地）+ 可展开的「数据说明」（热度与排名、去重、过滤、归档），**不包含任何外链**。
-- **移动端**：顶部分组导航为横向滚动条，加载/缩放时自动把当前所在项滚动到可视区中间；首页日报卡精简为 2 条要点；总览页与分组页的「信息源筛选」收进原生 `<details>` 折叠面板（标题「信息源筛选（N 个源）」，内部 `collapsible={false}`，不重复标题与箭头，显示「已隐藏 N 个源」+ 恢复全部 + 作用域提示；日报页不渲染信息源筛选）；条目行与来源名外链在移动端同样可用。
-- **主题与滚动**：默认深色，浅色主题对比度已调优（`src/styles/global.css` 中浅色 `--muted-foreground` / `--primary` / `--heat` 等 token 加深，保证正文/徽章可读）；主题切换持久化到 `localStorage`（`aidaily:theme`）并在首屏前由内联脚本恢复，避免闪烁。侧栏与右栏使用细滚动条（`.scroll-side`），侧栏底部有渐隐遮罩提示还有内容可滚动；按钮、链接与折叠标题补全 `focus-visible` 焦点环。
+- **移动端**：顶栏按钮在移动端统一为 40×40 触控目标（`RefreshButton` 40×40、`ThemeToggle` 40×40，`sm:` 起收回 32px）；分组导航为横向滚动条（分组胶囊当前项 `surface-3` 底、其余 `surface-2` hover，高度 40px），加载/缩放时自动把当前所在项滚动到可视区中间；首页日报卡精简为 2 条要点；总览页与分组页的「信息源筛选」收进原生 `<details>` 折叠面板（标题「信息源筛选（N 个源）」，内部 `collapsible={false}`，不重复标题与箭头，显示「已隐藏 N 个源」+ 恢复全部 + 作用域提示；日报页不渲染信息源筛选）；条目行与来源名外链在移动端同样可用。
+- **主题与滚动**：默认深色（`#010102` canvas），浅色按 DESIGN.md 的 inverse 表面阶梯反转（`#ffffff` canvas + `surface-1..4` 灰阶），两套 token 均由 `src/styles/global.css` 定义，浅色下对比度按 WCAG AA 校验；主题切换持久化到 `localStorage`（`aidaily:theme`）并在首屏前由内联脚本恢复，避免闪烁。按钮、链接、开关与折叠标题均带 `focus-visible` 焦点环；侧栏与右栏使用细滚动条（`.scroll-side`，列表区 `.scroll-thin`），侧栏底部不再有渐隐遮罩（第 5 轮已移除，层次由发丝边框承担）。
 - **偏好存储**：主题、隐藏源、已读状态、信息源筛选展开状态仅保存在当前浏览器 `localStorage`（`aidaily:*`），隐私模式下退回内存兜底。
+
+### 设计规范（DESIGN.md）
+
+完整规范见根目录 [DESIGN.md](DESIGN.md)（含 YAML token、排版阶梯、组件规则与自查清单），实现以 `src/styles/global.css` 与 `src/components/**` 为准。
+
+- **来源与改编**：改编自 [VoltAgent/awesome-design-md](https://github.com/VoltAgent/awesome-design-md) 的 `linear.app/DESIGN.md`（MIT，142k★ 集合中的一份）。改编点：① 唯一强调色由 Linear 薰衣草紫换为 ai-daily 的翠绿「热度」色（深色 `#3ecf8e` / 浅色 `#157a54`，浅色下 `--heat` 与徽章文字用 `#0f5e40` 保证 AA）；② 补充浅色模式（Linear 原版只有深色）；③ 字号阶梯按资讯面板收敛（`display-xl` 48 → `headline` 24 → `body` 14 等，取消 `Noto Serif SC` 展示衬线，全站单一无衬线声部）；④ 营销大标题改为真实数据界面主角（信息流、日报正文、来源图表）。
+- **深色色板（默认）**：canvas `#010102`；`surface-1..4` `#0f1011` / `#141516` / `#18191a` / `#191a1b`；`hairline` `#23252a` / `hairline-strong` `#34343a` / `hairline-tertiary` `#3e3e44`；ink `#f7f8f8` / `#d0d6e0` / `#8a8f98` / `#62666d`；accent `#3ecf8e` / hover `#5ee0a8` / pressed `#24b47e` / on-accent `#04140d`；语义色 warning `#f5a623`、danger `#ff5c5c`。
+- **浅色色板（补充）**：canvas `#ffffff`；`surface-1..4` `#f6f7f8` / `#eef0f2` / `#e6e8eb` / `#dfe2e6`；`hairline` `#e4e6ea` / `#cdd1d6` / `#b6bbc2`；ink `#0a0b0d` / `#2a2d33` / `#5c616a` / `#6f757f`；accent `#157a54` / hover `#126e4b` / pressed `#0f5e40` / on-accent `#ffffff`；warning `#9a4708`、danger `#dc2626`；`--heat` 用 `#0f5e40`（`#157a54` 在 `accent/12` 底上仅 4.23:1，11–12px 热度徽章改用此色过 AA）。
+- **层级与形状**：四层表面阶梯 + 1px 发丝边框承担层级；卡片 = `surface-1` + `hairline` + 12px 圆角，按钮/输入框 8px、徽章 4px，胶囊只给状态/筛选/开关；不使用投影卡片、氛围渐变、毛玻璃、多色渐变；列表 = 一个 `surface-1` 面板 + 行间发丝分隔。
+- **用色与字体**：翠绿只用于品牌标记、主 CTA、focus 环、链接/悬停强调、热度徽章/热度条与图表主色；标题权重 500/600 + 负字距，正文 400，数字统一 `tabular-nums`（`.num`）；来源身份色（`sourceColor`）降饱和为辅助色；语义色仅用于状态（`warning` 过期/沿用/部分失败，`danger` 失败/错误）。
+- **对比度**：深/浅两套共 26 组前景/背景配对全部通过 WCAG AA（正文 4.5:1、大字 3:1）；浅色 `--ink-tertiary` 由初稿 `#8b9099` 调到 `#6f757f`，浅色 `--heat` 用 `#0f5e40` 让 11–12px 热度徽章过 AA。
+- **功能与文案**：第 4 轮的交互、功能与命名口径全部保留（刷新三路径、信息源筛选、来源官网外链、TopBoard 分组筛选、虚拟列表等，见下）。
 
 ### 界面修复记录（2026-12-20 第 4 轮）
 
 - **分组页宽度修复**：`Layout` 的 `body` 为 `flex min-h-dvh flex-col`，外层页面容器此前缺 `w-full` 导致 Newsletter 等分组页在宽屏下变窄；首页、5 个分组页、日报页外层容器均补 `w-full`，1440 宽度下 5 个分组页 `main` 宽度一致（均 992px），虚拟列表保留（Newsletter 173 条）。
 - **按钮/链接自审**：`SourceCredibility` 展开后摘要文字切换为「收起完整说明」；分组卡片「查看全部 N 条」常显；`DailyDigestCard` 要点标题直达原文、来源可点官网、移动端可见「查看完整日报」；日报速览分组条统一可点跳 `/group/{id}/`；`FailedSources` 源名可点官网 + 真实按钮「打开信息源筛选 →」；`UsageTips` 去掉「左侧」表述并提刷新；`FeedList` 无热度组禁用「热度优先」并说明原因、「恢复全部」改文字按钮、补空状态提示；`HeatChart` 标题与来源外链；全站补全多处 `focus-visible`。
+
+### 界面修复记录（2026-12-20 第 5 轮：按 DESIGN.md 重设计）
+
+- **token 重写**：`src/styles/global.css` 由 oklch 换成 DESIGN.md 十六进制色板，新增 `--surface-1..4`、`--hairline` / `--hairline-strong` / `--hairline-tertiary`、`--ink-secondary` / `--ink-tertiary`、`--accent` / `--accent-hover` / `--accent-pressed` / `--on-accent`、`--warning` / `--danger`、`--edge-highlight`，并在 `@theme inline` 暴露为 `bg-surface-1`、`border-hairline`、`text-ink-secondary`、`bg-accent` 等 Tailwind 颜色；`--font-display` 统一指向无衬线栈。
+- **清理旧装饰**：移除 `body::before` 径向渐晕、`Noto Serif SC` 展示衬线引用与 `font-display` 粗体标题、`bg-card/60` 类半透明叠层、卡片投影与 `backdrop-blur`（含 Header 与 Tooltip；全站 computed shadow 0 个，仅保留 `.edge-top` 的 1px 内高光 utility）；仅保留 TopBoard/列表热度条的 `from-heat/70 to-heat/10` 单色渐隐（DESIGN.md 明确允许）。
+- **组件落地**：`ui/button`（default / secondary / ghost / outline 四变体，primary 用 `accent-hover` / `accent-pressed`，secondary 为 `surface-1` + `hairline`）；`ui/badge`（新增 `ai` 变体 = `surface-2` + `hairline`，secondary 改为状态 pill `surface-2` + Ink Secondary，heat 为 `primary/12` + `text-heat` 4px 圆角）；`ui/switch`（开 = `accent`、关 = `hairline-strong`，滑块 `foreground` / `on-accent`，无投影，`after` 伪元素扩大点击区）；`Layout` / `Header`（56px 顶栏 `h-14`、`canvas` 底 + 底部 hairline，移动端刷新/主题按钮 40×40，移动端导航胶囊当前项 `surface-3` 底、其余 `surface-2` hover）；`Sidebar`（当前分组 `surface-2` + 左缘 2px Accent 竖线）/ `OverviewRail` / `FeedList` / `ItemRow` / `SourcePanel` / `TopBoard`（选中态一律 `surface-2/3`，不再实心主色填充；列表为 `surface-1` 面板 + 发丝分隔；AI / +N 源小标改中性 surface）；`DailyPage` / `DailyEntryRow`（日报正文 15px / 1.8、今日概要与引用块 2px Accent 左边 + `surface-1`、条目行发丝分隔）；`HeatChart`（条形 `var(--accent)`、失败条 `var(--border)`、轴标签 11px Ink Subtle、网格 `hairline`、Tooltip `surface-3` + `hairline-strong` 无阴影）；`data.ts` 的 `GROUPS` 与 `SOURCE_COLORS` 降为低饱和辅助色（未知源哈希改为 `hsl(h 34% 60%)`）。
+- **字号阶梯**：首页 `h1` 24px / 600 / -0.5px；日报 `h1` 桌面 32px / 600 / -0.8px（移动端 26px / -0.5px）；卡片标题 15–18px；正文 14 / 15px；眉题 12px / 500 / 0.4px 大写；`.num` 保持 `tabular-nums`。
+- **零回归**：第 4 轮的刷新三路径（已是最新 / 新版本 `?r=` 重载 / 失败重试）、信息源筛选（5 组独立折叠 / 恢复全部 / `scopeHint` / 移动端 `<details>`）、全部来源官网外链、TopBoard 分组筛选、虚拟列表（Newsletter 173 条）、`BASE_PATH` 子路径、深 / 浅色切换全部保留。
+- **QA**：9 条路由 × 1440 / 390 × 深 / 浅共 36 组全部 200、0 console error、0 失败请求、无横向溢出；5 个分组页 `main` 宽 992px@1440 / 358px@390；外链均 `target="_blank" rel="noopener noreferrer"`、无嵌套 `<a>`、无空 href；`npm run typecheck` 0 / `npm run test` 41/41 / `npm run diagnose:strict` 0 / `npm run build` 0（含 `BASE_PATH=/ai-daily` 子路径构建）。
 
 ## 部署到 GitHub Pages
 

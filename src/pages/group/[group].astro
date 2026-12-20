@@ -27,17 +27,17 @@ const sources = sourcesInGroup(meta.id);
       <header class="mb-5">
         <div class="flex items-center gap-2">
           <span aria-hidden class="size-2.5 rounded-full" style={`background-color:${meta.accent}`} />
-          <h1 class="text-lg font-semibold tracking-tight">{meta.label}</h1>
-          <span class="num rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">{groupCount(meta.id)} 条</span>
+          <h1 class="text-2xl font-semibold tracking-[-0.5px]">{meta.label}</h1>
+          <span class="num rounded-full bg-surface-2 px-2 py-0.5 text-xs text-muted-foreground">{groupCount(meta.id)} 条</span>
         </div>
-        <p class="mt-1 text-sm text-muted-foreground">
+        <p class="mt-1.5 text-sm text-muted-foreground">
           {meta.description} · 抓取于 {formatFull(feed.generatedAt)}（UTC+8）
         </p>
       </header>
 
       {/* 移动端：信息源筛选折叠面板（只列当前组的源） */}
-      <details class="group mb-4 rounded-xl border bg-card/60 lg:hidden">
-        <summary class="flex cursor-pointer list-none items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-sm font-medium select-none transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50">
+      <details class="group mb-4 rounded-lg border border-hairline bg-surface-1 lg:hidden">
+        <summary class="flex cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-3 py-3 text-sm font-medium select-none transition-colors hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50">
           <span>{SOURCE_PANEL_TITLE}（{sources.length} 个源）</span>
           <svg
             viewBox="0 0 24 24"
@@ -52,7 +52,7 @@ const sources = sourcesInGroup(meta.id);
             <path d="m9 18 6-6-6-6" />
           </svg>
         </summary>
-        <div class="border-t px-3 py-3">
+        <div class="border-t border-hairline px-3 py-3">
           <SourcePanel client:load sources={sources} collapsible={false} scopeHint="隐藏后立即过滤本组列表。" />
         </div>
       </details>

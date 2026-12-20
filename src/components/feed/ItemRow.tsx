@@ -22,10 +22,8 @@ export interface ItemRowProps {
 }
 
 function rankBadgeClass(rank: number): string {
-  if (rank === 1) return "bg-heat text-primary-foreground";
-  if (rank === 2) return "bg-heat/70 text-primary-foreground";
-  if (rank === 3) return "bg-heat/40 text-foreground";
-  return "bg-muted text-muted-foreground";
+  if (rank <= 3) return "bg-primary/12 text-heat";
+  return "bg-surface-2 text-muted-foreground";
 }
 
 /**
@@ -59,15 +57,15 @@ export const ItemRow = memo(function ItemRow({
   return (
     <div
       className={cn(
-        "group relative block rounded-lg px-3 py-2.5 transition-colors hover:bg-muted/50",
-        read && "opacity-55",
+        "group relative block px-4 py-3 transition-colors hover:bg-surface-2",
+        read && "opacity-60",
       )}
     >
       <div className="flex items-baseline gap-2.5">
         {rank !== undefined && (
           <span
             className={cn(
-              "num inline-flex size-5 shrink-0 translate-y-0.5 items-center justify-center rounded text-[11px] font-bold",
+              "num inline-flex size-5 shrink-0 translate-y-0.5 items-center justify-center rounded-xs text-[11px] font-semibold",
               rankBadgeClass(rank),
             )}
           >
@@ -75,14 +73,14 @@ export const ItemRow = memo(function ItemRow({
           </span>
         )}
         <div className="min-w-0 flex-1">
-          <div className="flex min-w-0 items-center gap-2 text-[11px] text-muted-foreground">
+          <div className="flex min-w-0 items-center gap-2 text-xs text-muted-foreground">
             {safeSourceSite ? (
               <a
                 href={safeSourceSite}
                 target="_blank"
                 rel="noopener noreferrer"
                 title={`打开 ${itemSourceLabel} 官网（新窗口）`}
-                className="relative z-10 inline-flex min-w-0 items-center gap-1.5 rounded-sm outline-none transition-colors hover:text-foreground hover:underline underline-offset-2 focus-visible:ring-2 focus-visible:ring-ring/50"
+                className="relative z-10 inline-flex min-w-0 items-center gap-1.5 rounded-sm outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
               >
                 <span aria-hidden className="size-1.5 shrink-0 rounded-full" style={{ backgroundColor: sourceColor }} />
                 <span className="truncate">{itemSourceLabel}</span>
@@ -96,7 +94,7 @@ export const ItemRow = memo(function ItemRow({
             )}
             {matchedSources.length > 0 && (
               <span
-                className="shrink-0 text-[11px] text-muted-foreground/80"
+                className="shrink-0 rounded-xs border border-hairline bg-surface-2 px-1 py-px text-[10px] leading-4 text-muted-foreground"
                 title={`同时被这些来源收录：${matchedLabels.join("、")}`}
               >
                 +{matchedSources.length} 源
@@ -111,14 +109,14 @@ export const ItemRow = memo(function ItemRow({
               </span>
             ) : (
               <span
-                className="shrink-0 rounded bg-muted/70 px-1 py-px text-[10px] text-muted-foreground/80"
+                className="shrink-0 rounded-xs border border-hairline bg-surface-2 px-1 py-px text-[10px] leading-4 text-muted-foreground"
                 title={item.publishedAt ? undefined : "该来源未提供发布时间"}
               >
                 未注明时间
               </span>
             )}
             {heat && (
-              <Badge variant="heat" className="num ml-auto shrink-0 font-semibold" title={heatTitle}>
+              <Badge variant="heat" className="num ml-auto shrink-0 px-1.5 py-0.5 font-medium" title={heatTitle}>
                 {heat}
               </Badge>
             )}
@@ -130,12 +128,12 @@ export const ItemRow = memo(function ItemRow({
                 target="_blank"
                 rel="noopener noreferrer"
                 onClick={() => onOpen(item.id)}
-                className="rounded-sm outline-none after:absolute after:inset-0 after:rounded-lg focus-visible:ring-2 focus-visible:ring-ring/50"
+                className="rounded-sm outline-none after:absolute after:inset-0 focus-visible:ring-2 focus-visible:ring-ring/50"
               >
                 {displayTitle}
                 <ArrowUpRight
                   aria-hidden
-                  className="ms-0.5 inline-block size-3 -translate-y-px align-baseline text-muted-foreground/50 transition-colors group-hover:text-heat"
+                  className="ms-0.5 inline-block size-3 -translate-y-px align-baseline text-muted-foreground transition-colors group-hover:text-heat"
                 />
               </a>
             ) : (
@@ -143,10 +141,10 @@ export const ItemRow = memo(function ItemRow({
             )}
           </h3>
           {item.summary && (
-            <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-muted-foreground">
+            <p className="mt-1.5 line-clamp-2 text-[13px] leading-relaxed text-muted-foreground">
               {item.summarySource === "ai" && (
                 <span
-                  className="relative -top-px me-1 inline-block rounded border border-border/80 px-1 text-[9px] leading-4 font-semibold tracking-wide text-muted-foreground/90 uppercase"
+                  className="relative -top-px me-1 inline-block rounded-xs border border-hairline bg-surface-2 px-1 text-[10px] leading-4 font-medium tracking-wide text-muted-foreground uppercase"
                   title="由 AI 生成的摘要"
                 >
                   AI

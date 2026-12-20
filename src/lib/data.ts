@@ -5,30 +5,30 @@ import { isSafeExternalUrl } from "./url";
 export const feed = rawFeed as unknown as FeedData;
 
 export const GROUPS: { id: GroupId; label: string; description: string; accent: string }[] = [
-  { id: "github", label: "GitHub 热榜", description: "趋势仓库与社区热门项目", accent: "#8b5cf6" },
-  { id: "ai-news", label: "AI 新闻", description: "行业动态与技术热点", accent: "#38bdf8" },
-  { id: "papers", label: "论文", description: "AI 前沿研究与精读线索", accent: "#eab308" },
-  { id: "newsletter", label: "Newsletter", description: "编辑精选的每日速览", accent: "#34d399" },
-  { id: "cn", label: "中文源", description: "中文社区的深度观察", accent: "#fb7185" },
+  { id: "github", label: "GitHub 热榜", description: "趋势仓库与社区热门项目", accent: "#9b8ec4" },
+  { id: "ai-news", label: "AI 新闻", description: "行业动态与技术热点", accent: "#7fa6c4" },
+  { id: "papers", label: "论文", description: "AI 前沿研究与精读线索", accent: "#c4a86b" },
+  { id: "newsletter", label: "Newsletter", description: "编辑精选的每日速览", accent: "#6fbfa0" },
+  { id: "cn", label: "中文源", description: "中文社区的深度观察", accent: "#c48a96" },
 ];
 
-/** 每个源一个颜色标识（newsnow 风格）；未知源按 id 哈希出稳定色相 */
+/** 每个源一个颜色标识：低饱和辅助色，避免与翠绿强调色抢主色；未知源按 id 哈希出稳定低饱和色相 */
 const SOURCE_COLORS: Record<string, string> = {
-  "github-trending": "#a78bfa",
-  trendshift: "#34d399",
-  hellogithub: "#fbbf24",
-  "hacker-news": "#fb923c",
-  techmeme: "#38bdf8",
-  aihot: "#fb7185",
-  aiguanchao: "#e879f9",
-  "hf-papers": "#eab308",
-  alphaxiv: "#818cf8",
-  "papers-cool": "#2dd4bf",
-  "tldr-ai": "#60a5fa",
-  "rundown-ai": "#a3e635",
-  "bens-bites": "#f97316",
-  jiqizhixin: "#f87171",
-  qbitai: "#f472b6",
+  "github-trending": "#9b8ec4",
+  trendshift: "#6fbfa0",
+  hellogithub: "#c9ad6e",
+  "hacker-news": "#cf9a74",
+  techmeme: "#7fa6c4",
+  aihot: "#cf8f98",
+  aiguanchao: "#b993c4",
+  "hf-papers": "#bfae6a",
+  alphaxiv: "#8f9cc9",
+  "papers-cool": "#6fb8b0",
+  "tldr-ai": "#84a9b8",
+  "rundown-ai": "#9bb87a",
+  "bens-bites": "#c9a070",
+  jiqizhixin: "#c98a80",
+  qbitai: "#c48aa8",
 };
 
 export function sourceColor(sourceId: string): string {
@@ -36,7 +36,7 @@ export function sourceColor(sourceId: string): string {
   if (known) return known;
   let hash = 0;
   for (const char of sourceId) hash = (hash * 31 + char.charCodeAt(0)) % 360;
-  return `hsl(${hash} 72% 62%)`;
+  return `hsl(${hash} 34% 60%)`;
 }
 
 export const sourcesById = new Map<string, SourceInfo>(feed.sources.map((source) => [source.id, source]));

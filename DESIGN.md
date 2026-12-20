@@ -1,0 +1,482 @@
+---
+version: 1.0
+name: ai-daily-design
+base: linear.app DESIGN.md (VoltAgent/awesome-design-md, MIT)
+description: "ai-daily 的前端设计规范：以 Linear DESIGN.md 的深黑画布、四层表面阶梯、发丝边框与紧凑精确排版为基底，把原版薰衣草紫单一强调色替换为 ai-daily 的翠绿「热度」色（#3ecf8e / 浅色 #157a54），并补充适配本站的浅色模式。深色优先，无渐变、无投影卡片、无花哨装饰，数据（信息流、日报、图表）本身就是主角。"
+
+colors:
+  # ---- dark（默认）----
+  canvas: "#010102"
+  surface-1: "#0f1011"
+  surface-2: "#141516"
+  surface-3: "#18191a"
+  surface-4: "#191a1b"
+  hairline: "#23252a"
+  hairline-strong: "#34343a"
+  hairline-tertiary: "#3e3e44"
+  ink: "#f7f8f8"
+  ink-secondary: "#d0d6e0"
+  ink-subtle: "#8a8f98"
+  ink-tertiary: "#62666d"
+  accent: "#3ecf8e"
+  accent-hover: "#5ee0a8"
+  accent-pressed: "#24b47e"
+  on-accent: "#04140d"
+  # ---- light（补充，对应 Linear inverse 阶梯）----
+  light-canvas: "#ffffff"
+  light-surface-1: "#f6f7f8"
+  light-surface-2: "#eef0f2"
+  light-surface-3: "#e6e8eb"
+  light-surface-4: "#dfe2e6"
+  light-hairline: "#e4e6ea"
+  light-hairline-strong: "#cdd1d6"
+  light-hairline-tertiary: "#b6bbc2"
+  light-ink: "#0a0b0d"
+  light-ink-secondary: "#2a2d33"
+  light-ink-subtle: "#5c616a"
+  light-ink-tertiary: "#6f757f"
+  light-accent: "#157a54"
+  light-accent-hover: "#126e4b"   # 浅底上 hover 往深走（#1c9468 仅 3.57:1，不达 AA）
+  light-accent-pressed: "#0f5e40"
+  light-on-accent: "#ffffff"
+  # ---- 语义色（仅状态，不用于装饰）----
+  semantic-warning: "#f5a623"
+  semantic-warning-light: "#9a4708"   # 在 warning/15 小标上过 AA（#b45309 仅 3.82:1）
+  semantic-danger: "#ff5c5c"
+  semantic-danger-light: "#dc2626"
+
+typography:
+  display:
+    fontFamily: "Inter Variable, Noto Sans SC, PingFang SC, Microsoft YaHei, sans-serif"
+    note: "取消衬线展示字体（Noto Serif SC）；全站单一无衬线声部，Display 与正文同族，仅靠字重/字号/负字距区分"
+  display-xl:
+    fontSize: 48px
+    fontWeight: 600
+    lineHeight: 1.08
+    letterSpacing: -1.6px
+  display-md:
+    fontSize: 32px
+    fontWeight: 600
+    lineHeight: 1.15
+    letterSpacing: -0.8px
+  headline:
+    fontSize: 24px
+    fontWeight: 600
+    lineHeight: 1.2
+    letterSpacing: -0.5px
+  card-title:
+    fontSize: 18px
+    fontWeight: 600
+    lineHeight: 1.25
+    letterSpacing: -0.3px
+  section-title:
+    fontSize: 15px
+    fontWeight: 600
+    lineHeight: 1.3
+    letterSpacing: -0.2px
+  subhead:
+    fontSize: 16px
+    fontWeight: 400
+    lineHeight: 1.5
+    letterSpacing: -0.1px
+  body:
+    fontSize: 14px
+    fontWeight: 400
+    lineHeight: 1.55
+    letterSpacing: -0.05px
+  body-sm:
+    fontSize: 13px
+    fontWeight: 400
+    lineHeight: 1.5
+    letterSpacing: 0
+  caption:
+    fontSize: 12px
+    fontWeight: 400
+    lineHeight: 1.4
+    letterSpacing: 0
+  button:
+    fontSize: 14px
+    fontWeight: 500
+    lineHeight: 1.2
+    letterSpacing: 0
+  eyebrow:
+    fontSize: 12px
+    fontWeight: 500
+    lineHeight: 1.3
+    letterSpacing: 0.4px
+  mono:
+    fontFamily: "ui-monospace, SF Mono, JetBrains Mono, Menlo, Consolas, monospace"
+    fontSize: 12px
+    fontWeight: 400
+    lineHeight: 1.5
+    letterSpacing: 0
+
+rounded:
+  xs: 4px      # 状态徽章、标签、小 chip
+  sm: 6px      # 内联标签、组内小按钮
+  md: 8px      # 所有按钮、输入框、分段控件、筛选 chip
+  lg: 12px     # 卡片 / 面板 / 列表容器
+  xl: 16px     # 浮层 / 弹层 / 特殊面板
+  pill: 9999px # 仅状态 pill、筛选胶囊
+
+spacing:
+  xxs: 4px
+  xs: 8px
+  sm: 12px
+  md: 16px
+  lg: 24px
+  xl: 32px
+  xxl: 48px
+  section: 64px
+
+components:
+  button-primary:
+    backgroundColor: "{colors.accent}"
+    textColor: "{colors.on-accent}"
+    typography: "{typography.button}"
+    rounded: "{rounded.md}"
+    padding: 8px 14px
+  button-primary-hover:
+    backgroundColor: "{colors.accent-hover}"
+  button-primary-pressed:
+    backgroundColor: "{colors.accent-pressed}"
+  button-secondary:
+    backgroundColor: "{colors.surface-1}"
+    textColor: "{colors.ink}"
+    border: "1px {colors.hairline}"
+    typography: "{typography.button}"
+    rounded: "{rounded.md}"
+    padding: 8px 14px
+  button-tertiary:
+    backgroundColor: "transparent"
+    textColor: "{colors.ink}"
+    typography: "{typography.button}"
+    rounded: "{rounded.md}"
+    padding: 8px 14px
+  panel:
+    backgroundColor: "{colors.surface-1}"
+    textColor: "{colors.ink}"
+    border: "1px {colors.hairline}"
+    rounded: "{rounded.lg}"
+    padding: 16px
+  panel-elevated:
+    backgroundColor: "{colors.surface-2}"
+    border: "1px {colors.hairline-strong}"
+    rounded: "{rounded.lg}"
+  list-row:
+    backgroundColor: "{colors.surface-1}"
+    textColor: "{colors.ink}"
+    divider: "1px {colors.hairline}"
+    padding: 12px 16px
+  text-input:
+    backgroundColor: "{colors.surface-1}"
+    textColor: "{colors.ink}"
+    border: "1px {colors.hairline}"
+    rounded: "{rounded.md}"
+    padding: 8px 12px
+  status-badge:
+    backgroundColor: "{colors.surface-2}"
+    textColor: "{colors.ink-secondary}"
+    typography: "{typography.caption}"
+    rounded: "{rounded.pill}"
+    padding: 2px 8px
+  heat-badge:
+    backgroundColor: "{colors.accent} / 12%"
+    textColor: "{colors.accent}"
+    typography: "{typography.caption}"
+    rounded: "{rounded.xs}"
+    padding: 2px 6px
+  top-nav:
+    backgroundColor: "{colors.canvas}"
+    textColor: "{colors.ink}"
+    borderBottom: "1px {colors.hairline}"
+    height: 56px
+  footer:
+    backgroundColor: "{colors.canvas}"
+    textColor: "{colors.ink-subtle}"
+    typography: "{typography.caption}"
+---
+
+# ai-daily 设计规范（Linear 基底 + 翠绿强调色）
+
+> 来源：本规范改编自 [VoltAgent/awesome-design-md](https://github.com/VoltAgent/awesome-design-md) 的 `linear.app/DESIGN.md`（MIT）。
+> 改编点：① 唯一强调色由 Linear 薰衣草紫 `#5e6ad2` 换为 ai-daily 的翠绿「热度」色（深色 `#3ecf8e` / 浅色 `#157a54`）；② 补充浅色模式（Linear 原版只有深色）；③ 把营销站的超大展示字号收敛为资讯面板的字号阶梯；④ 产品截图主角替换为本站真实的数据界面（信息流 / 日报 / 来源图表）。
+
+## Overview
+
+ai-daily 的深色画布是近纯黑 `#010102`（带极淡蓝调），其上用四层表面阶梯（`surface-1` → `surface-4`）承载卡片、列表、面板与浮层，用发丝边框（`hairline`）分隔结构。正文与标题是浅灰墨色 `#f7f8f8`，次级信息用四级墨色阶梯。
+
+唯一彩色强调是**翠绿热度色** `#3ecf8e`：用于品牌标记、主按钮、焦点环、链接强调、热度数字/热度条与关键数据点——用量克制，绝不铺成大面积背景。警告/失败等语义色只在状态提示中出现（`stale`、抓取失败、沿用上次）。
+
+排版是全站单一无衬线声部（Inter Variable + Noto Sans SC）：展示与正文同族，靠字重 500/600、字号与负字距拉开层级；等宽字只用于时间/ID/分数等 token 类小字。页面节奏由真实数据界面主导：信息流列表、日报正文、来源图表本身是主角，外壳越安静越好。
+
+**Key Characteristics**
+
+- 深色为默认画布 `#010102`，浅色为补充（见「浅色模式」节），两套都走同一表面阶梯逻辑。
+- 四层表面阶梯 + 1px 发丝边框承担层级，**不使用投影卡片、氛围渐变、聚光光晕**（需移除 `body::before` 的径向渐晕）。
+- 翠绿 `#3ecf8e` 是唯一强调色，使用范围：品牌标记、主 CTA、focus ring、链接/悬停强调、热度徽章/热度条、图表主色。
+- 列表优先用「一个 `surface-1` 面板 + 行间发丝分隔」而不是每行一张独立卡片；避免整页 `card/60` 半透明叠层。
+- 卡片圆角 12px（`rounded.lg`），按钮/输入框 8px（`rounded.md`），徽章 4px（`rounded.xs`），胶囊只给状态 pill 与筛选 chip。
+- 顶部导航 56px 高、`canvas` 底色 + 底部发丝线；容器最大宽 1280px。
+- 动效轻：仅颜色/透明度/位移过渡（150–200ms），不做弹跳、闪光、粒子。
+
+## Colors
+
+### Brand & Accent（翠绿，深色 / 浅色）
+- **Accent**（`#3ecf8e` / `#157a54`）：品牌标记、主按钮填充、focus ring、链接强调、热度数字/热度条、图表主色。
+- **Accent Hover**（`#5ee0a8` / `#126e4b`）：主按钮与链接悬停（浅色底上 hover 往深走，保证 AA）。
+- **Accent Pressed**（`#24b47e` / `#0f5e40`）：按下态；浅色下 `--heat`（11–12px 热度徽章文字）也用 `#0f5e40`（`#157a54` 在 `accent/12` 底上仅 4.23:1）。
+- **On Accent**（`#04140d` / `#ffffff`）：主按钮上的文字；浅色下改为白字。
+
+### Surface（深色默认）
+- **Canvas** `#010102`：页面底色（不要用 `#000000` 纯黑）。
+- **Surface 1** `#0f1011`：默认卡片、列表面板、输入框、次级按钮。
+- **Surface 2** `#141516`：悬停卡片、强调面板、状态徽章底。
+- **Surface 3** `#18191a`：子导航、下拉、浮层。
+- **Surface 4** `#191a1b`：最深层浮起表面（少用）。
+- **Hairline** `#23252a`：卡片/分隔线/面板边框默认值。
+- **Hairline Strong** `#34343a`：悬停/聚焦边框、强调面板边框。
+- **Hairline Tertiary** `#3e3e44`：嵌套表面、分割槽。
+
+### Text
+- **Ink** `#f7f8f8`：标题、正文强调。
+- **Ink Secondary** `#d0d6e0`：次级正文、摘要。
+- **Ink Subtle** `#8a8f98`：元信息、时间、辅助说明、页脚。
+- **Ink Tertiary** `#62666d`：禁用、脚注、占位。
+
+### Semantic（仅状态）
+- **Warning**（`#f5a623` / `#9a4708`）：数据过期、沿用上次、部分失败（浅色加深一档，在 `warning/15` 小标上过 AA）。
+- **Danger**（`#ff5c5c` / `#dc2626`）：抓取失败、错误提示。
+- **Success**：复用 Accent 翠绿（全部来源正常、已是最新）。
+- 来源色点与图表辅助色：保留来源可辨识度，但收敛为低饱和辅助色（灰阶/低饱和蓝绿）；不得引入第二种高饱和强调色抢主色。
+
+### 现有 CSS 变量映射（`src/styles/global.css`）
+保持现有变量名不变（组件无需批量改名），值换成新规范：
+
+| 变量 | 深色值 | 浅色值 | 说明 |
+|---|---|---|---|
+| `--background` | `#010102` | `#ffffff` | Canvas |
+| `--foreground` | `#f7f8f8` | `#0a0b0d` | Ink |
+| `--card` | `#0f1011` | `#f6f7f8` | Surface 1 |
+| `--card-foreground` | `#f7f8f8` | `#0a0b0d` | Ink |
+| `--popover` | `#18191a` | `#ffffff` | Surface 3 / 浮层 |
+| `--muted` | `#141516` | `#eef0f2` | Surface 2 |
+| `--muted-foreground` | `#8a8f98` | `#5c616a` | Ink Subtle |
+| `--border` | `#23252a` | `#e4e6ea` | Hairline |
+| `--input` | `#23252a` | `#e4e6ea` | Hairline |
+| `--primary` | `#3ecf8e` | `#157a54` | Accent |
+| `--primary-foreground` | `#04140d` | `#ffffff` | On Accent |
+| `--heat` | `#3ecf8e` | `#0f5e40` | 热度文字/徽章（浅色加深一档过 AA） |
+| `--ring` | `#3ecf8e` | `#157a54` | Focus |
+| `--accent` / `--accent-hover` / `--accent-pressed` / `--on-accent`（新增） | `#3ecf8e` / `#5ee0a8` / `#24b47e` / `#04140d` | `#157a54` / `#126e4b` / `#0f5e40` / `#ffffff` | 强调色阶梯 |
+| `--warning` / `--danger`（新增） | `#f5a623` / `#ff5c5c` | `#9a4708` / `#dc2626` | 语义状态 |
+| `--surface-1..4`（新增） | `#0f1011` / `#141516` / `#18191a` / `#191a1b` | `#f6f7f8` / `#eef0f2` / `#e6e8eb` / `#dfe2e6` | 阶梯 |
+| `--hairline` / `--hairline-strong` / `--hairline-tertiary`（新增） | `#23252a` / `#34343a` / `#3e3e44` | `#e4e6ea` / `#cdd1d6` / `#b6bbc2` | 边框阶梯 |
+| `--ink-secondary` / `--ink-tertiary`（新增） | `#d0d6e0` / `#62666d` | `#2a2d33` / `#6f757f` | 文本阶梯 |
+| `--radius` | `0.75rem`（12px） | 同 | 按 `rounded.*` 取用 |
+
+## Typography
+
+### Font Family
+- **Sans（全站）**：`"Inter Variable", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif`。
+- **Mono（仅 token 小字）**：`ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace`。
+- **移除**：`Noto Serif SC` 展示衬线（`--font-display` 统一指向 sans）；不再引入额外字体包。Inter 已装 `@fontsource-variable/inter`，Noto Sans SC 400/700 现有包保留。
+
+### Hierarchy（适配资讯面板，非营销大标题）
+
+| Token | Size | Weight | Line Height | Letter Spacing | Use |
+|---|---|---|---|---|---|
+| `display-xl` | 48px | 600 | 1.08 | -1.6px | 极少数空状态/专题大字（移动端降到 32px） |
+| `display-md` | 32px | 600 | 1.15 | -0.8px | 页面主标题（如日报日期） |
+| `headline` | 24px | 600 | 1.20 | -0.5px | 区块大标题 |
+| `card-title` | 18px | 600 | 1.25 | -0.3px | 卡片/面板主标题 |
+| `section-title` | 15px | 600 | 1.30 | -0.2px | 栏目标题、侧栏标题 |
+| `subhead` | 16px | 400 | 1.50 | -0.1px | 导语、概览段落 |
+| `body` | 14px | 400 | 1.55 | -0.05px | 默认正文、条目标题（可配合 `font-medium`） |
+| `body-sm` | 13px | 400 | 1.50 | 0 | 摘要、说明文字 |
+| `caption` | 12px | 400 | 1.40 | 0 | 时间、来源、计数 |
+| `button` | 14px | 500 | 1.20 | 0 | 按钮标签 |
+| `eyebrow` | 12px | 500 | 1.30 | 0.4px | 栏目眉题（可大写） |
+| `mono` | 12px | 400 | 1.50 | 0 | 时间戳、id、分数等 tabular 小字 |
+
+### Principles
+- Display 用 500/600，不用 700+；中文正文 400，强调用 500/600 或颜色而非加粗到 700。
+- 标题负字距：24px 以上开始明显收紧；12–14px 正文保持 0 附近。
+- 数字统一 `font-variant-numeric: tabular-nums`（现有 `.num` utility），避免跳动。
+- 眉题（eyebrow）用正字距 + 大写/小号，与负字距标题形成对比。
+- 不靠下划线区分链接，用颜色 + 悬停变化 + `focus-visible` 环。
+
+## Layout
+
+### Spacing System
+- 基准 4px：`4 / 8 / 12 / 16 / 24 / 32 / 48 / 64`。
+- 面板内边距 16px（紧凑卡片 12px，主卡片 20–24px）；列表行内边距 12px 16px。
+- 栅格与面板间距 16–24px；页面区块间距 32–48px。
+
+### Grid & Container
+- 主容器最大宽 1280px（`max-w-7xl`），左右 `px-4`（移动端 16px）。
+- 桌面三栏：`224px` 侧栏 + `minmax(0,1fr)` 主列 + `300px` 右栏（≥1280px）；1024–1279px 两栏；<1024px 单列。
+- 所有页面外层容器必须 `w-full`（`mx-auto w-full max-w-7xl`），防止 flex 列布局下 shrink-to-fit（见 Newsletter 修复）。
+- 分组页列表：非虚拟列表按内容自然撑开；虚拟列表（Newsletter）主列宽度与其他分组一致，列表容器内部滚动。
+
+### Whitespace Philosophy
+深色画布本身就是留白。区块靠升到 `surface-1` 面板与发丝线区分，而不是靠彩色块或大间隔；面板内保证 8–12px 的呼吸，信息密集但不拥挤。
+
+## Elevation & Depth
+
+| Level | Treatment | Use |
+|---|---|---|
+| 0（平面） | 无边框无阴影 | 正文、标题、页脚、canvas 上的直接内容 |
+| 1（surface-1 抬升） | `surface-1` 底 + 1px `hairline` 边框 | 默认卡片、列表面板、侧栏/右栏面板、输入框 |
+| 2（surface-2 抬升） | `surface-2` 底 + 1px `hairline-strong` | 悬停卡片、强调面板、下拉项悬停 |
+| 3（surface-3） | `surface-3` 底 | 浮层、弹出层、子导航 |
+| 4（focus） | 2px accent 50% `ring` | 所有可交互元素的 `focus-visible` |
+
+- **不使用投影卡片**（`shadow-sm/md/lg` 仅允许 Switch 滑块等极小控件或移除）。
+- 可在抬升面板顶边加一条极淡的白色内高光（`inset 0 1px 0 rgba(255,255,255,0.04)`，浅色下改为深色 0.04）模拟“像素渲染”边缘；不强制。
+- **移除** `body::before` 径向渐晕、卡片上的彩色渐晕与 `bg-card/60` 半透明叠层；需要层次就用实色阶梯。
+- 保留极淡的选中态/热度条渐变（`from-heat/70 to-heat/10` 一类的单色渐隐可接受，不做多色渐变）。
+
+## Shapes
+
+| Token | Value | Use |
+|---|---|---|
+| `rounded.xs` | 4px | 状态徽章、热度徽章、内联标签 |
+| `rounded.sm` | 6px | 组内小按钮、小 chip |
+| `rounded.md` | 8px | 按钮、输入框、分段控件、分组筛选 chip、源开关 |
+| `rounded.lg` | 12px | 卡片、列表面板、侧栏/右栏面板、日报卡片 |
+| `rounded.xl` | 16px | 浮层/弹层、极少数大面板 |
+| `rounded.pill` | 9999px | 状态 pill、筛选胶囊、进度条、开关轨道 |
+| `rounded.full` | 9999px | 圆点、头像 |
+
+## Components
+
+### Buttons
+- **primary**：Accent 填充 + On Accent 文字，`rounded.md`，`h-8 px-3`（紧凑 `h-7`），hover `accent-hover`，active `accent-pressed`。全站每屏主 CTA 不超过 1–2 个。
+- **secondary**：`surface-1` 底 + `hairline` 边 + Ink 文字，hover 升到 `surface-2`。
+- **ghost/tertiary**：透明底 + Ink/Ink Subtle，hover `surface-2`。
+- **outline**：透明底 + `hairline-strong`，hover `surface-1`。
+- 所有按钮：`focus-visible` 2px `ring/50`；禁用态 `opacity-50` 且必须有 `title`/说明原因。
+- 不使用胶囊按钮（`rounded-full`）作为 CTA；胶囊只给筛选 chip 与状态 pill。
+
+### Badges & Chips
+- **status-badge**：`surface-2` 底 + Ink Secondary，`rounded.pill` 或 `xs`，12px。
+- **heat-badge**：`accent/12` 底 + Accent 文字，`rounded.xs`，tabular 数字。
+- **AI 徽章 / +N 源**：中性 surface + hairline，不抢主色；AI 可用 Accent 细边或小点标识。
+- 分组筛选 chip（全站榜）：`rounded-md` 或 `rounded.pill`，选中 = `surface-3` 底 + Ink（或 Accent 文字），未选 = 透明 + Ink Subtle hover `surface-2`；不使用大面积实心主色填充。
+
+### Inputs & Forms
+- 输入框/搜索框：`surface-1` 底 + `hairline` 边，`rounded.md`，`8px 12px`；聚焦时边框 `hairline-strong` + 2px `accent/50` 焦点环。
+- Switch：轨道 `h-[18px] w-8`，开 = Accent，关 = `hairline-strong`；滑块用 Ink 或 Canvas 对比色（无投影或极轻）。
+- 排序分段控件（Segmented）：容器 `surface-1` + hairline，`rounded.md`；选中项 `surface-3` + Ink；禁用项 `opacity-40` + `title` 说明。
+
+### Panels & Cards
+- 默认卡片：`surface-1` 底 + 1px `hairline` + `rounded.lg`（12px）+ 16px 内边距；hover 只把边框升到 `hairline-strong` 或底升到 `surface-2`，不做位移动画或阴影。
+- 强调卡片（今日日报）：可用左侧 2px Accent 竖线 + `surface-1`，不用整卡渐变/发光。
+- 侧栏、右栏面板：`surface-1` + hairline；内部小标题用 `eyebrow`（12px、字距 0.4px、Ink Subtle）。
+
+### List Rows（信息流 / 榜单 / 日报条目）
+- 一个面板 `surface-1` + `rounded.lg` + hairline 包裹所有行；行间用 `border-b hairline`（最后一行去掉），行内边距 12px 16px。
+- 悬停：行背景轻升到 `surface-2`；标题文字转 Accent；不做整行发光/阴影。
+- 序号/rank 用 `.num` + Ink Tertiary，前三可 Accent；热度徽章靠右；来源外链用 Ink Subtle + hover Ink；已读条目 `opacity-60`。
+- 标题（14–15px，500）+ 摘要（13px，Ink Subtle，最多 1–2 行 clamp）+ 元信息（12px）。
+- 热点条：2px 高，Accent 70% → 10% 单色渐隐。
+
+### Navigation
+- **top-nav**：56px 高，Canvas 底，底部 1px hairline；左侧品牌标记（Accent 方形/字符）+ 站名；中间/右侧导航链接用 Ink Subtle，当前页 Ink + `surface-2` 底或 2px Accent 下划线；右侧刷新与主题切换用 secondary/ghost 按钮。
+- 移动端导航保持现有胶囊/图标按钮，触控高度 ≥40px。
+- 侧栏分组：标题 `eyebrow`，条目 14px，当前项 `surface-2` + Ink，左缘 2px Accent；悬停 `surface-1`。
+
+### Charts（来源条目数）
+- 条形主色 Accent；坐标轴/网格线 `hairline`；轴标签 Ink Subtle 11–12px；Tooltip 用 `surface-3` + `hairline-strong` + `rounded.md`，无重阴影。
+- 失败来源用 Warning/中性灰条并标「失败」；「沿用」用 Warning 细边或文字标记。
+- 来源 Y 轴名称保持可点官网（`focus-visible` 环）。
+
+### Daily Prose（日报正文）
+- 正文 15px / line-height 1.8，Ink Secondary；标题 Ink；链接 Accent + hover 下划线；引用块/概要 `surface-1` 底 + 2px Accent 左边。
+- 代码/内联等宽用 mono 栈 + `surface-2` 底。
+- `.daily-prose` 的强调色统一改为新 Accent。
+
+### Footer
+- Canvas 底 + 顶部 hairline，12px Ink Subtle；链接 hover Ink；`details` 摘要用 Ink Subtle hover Ink；数据说明面板 `surface-1` + hairline。
+
+## Do's and Don'ts
+
+### Do
+- 深色用 `#010102` canvas；按四层表面阶梯分配层级，不跳级。
+- 翠绿 Accent 只用于品牌、主 CTA、focus、链接/热度强调与图表主色；每屏保持克制。
+- 抬升面板 = 表面阶梯 + 1px hairline；列表用一个面板 + 行分隔线。
+- 标题 500/600 权重 + 负字距；正文 400；数字 tabular-nums。
+- 所有页面外层容器 `w-full`；保持 1280px 最大宽与三栏节奏。
+- 所有可交互元素有 hover / focus-visible / disabled 原因；触控目标 ≥40px。
+- 浅色模式保持与深色相同的层级逻辑与 Accent 语义；两套都要过 WCAG AA 对比度检查。
+
+### Don't
+- 不用 `#000000` 纯黑 canvas；不用白色/浅灰大面积背景替代深色默认。
+- 不新增第二高饱和强调色（橙、粉、蓝、紫不得作为装饰主色）；语义色只用于状态。
+- 不做氛围渐变、聚光卡片、彩色光晕、重投影卡片、毛玻璃叠层。
+- 不用胶囊形状做 CTA 按钮（`rounded-full` 仅状态/筛选/开关/进度）。
+- 不把 Accent 当卡片填充或整块背景。
+- 不用衬线字体做展示标题；不把正文加粗到 700。
+- 不为了视觉改掉已有功能、文案口径、热度解释、信息源筛选行为与无障碍名称。
+- 不引入新字体包/新 UI 库（继续用现有 Inter + Noto Sans SC + Tailwind + lucide + Radix）。
+
+## Responsive Behavior
+
+### Breakpoints
+| Name | Width | Key Changes |
+|---|---|---|
+| Desktop-XL | ≥1440px | 默认三栏（224 / 主列 / 300） |
+| Desktop | ≥1280px | 三栏维持，间距略收紧 |
+| Tablet | 1024–1279px | 两栏（侧栏 + 主列），右栏内容下移或折叠 |
+| Mobile-Lg | 768–1023px | 单列；顶部导航保持紧凑；信息源筛选进 `<details>` |
+| Mobile | <768px（验证 390px） | 单列；标题降级（display-xl → 32px）；卡片内边距 12–16px；触控目标 ≥40px |
+
+### Touch Targets
+- 按钮/链接触控高度 ≥40px（紧凑图标按钮至少 32×32 并带 `aria-label`/`title`）。
+- 表单与开关行整行可点或 ≥44px 触控区。
+- 移动端不出现横向滚动；头部、筛选面板、刷新按钮不挤爆。
+
+### Collapsing Strategy
+- 顶部导航：保留现有移动端分组胶囊与刷新/主题图标按钮。
+- 侧栏「信息源筛选」：桌面侧栏默认收起可展开；移动端收进原生 `<details>`；内部 5 组独立折叠保持。
+- 三栏 → 两栏 → 单列；右栏卡片在移动端按内容优先级堆叠（简介/日报卡 → 失败源 → 数据说明 → 怎么用 → 图表）。
+- 列表虚拟化策略保持（分组 > 120 条启用虚拟列表 + SSR 前 24 条预览）。
+
+### Image & Icon Behavior
+- 仅用 lucide 线性图标，尺寸 12/14/16px，颜色随文字 `currentColor`；不用彩色插画或大图。
+- 站点 favicon 保持现有 SVG，可更新为 Accemt 绿底/黑字风格（可选，不改文件名）。
+
+## 浅色模式（补充）
+
+Linear 原版只有深色；本站保留浅色模式（`data-theme="light"`），按同一逻辑反转表面阶梯：
+
+- Canvas `#ffffff`；Surface 1 `#f6f7f8`；Surface 2 `#eef0f2`；Surface 3 `#e6e8eb`；Surface 4 `#dfe2e6`。
+- Hairline `#e4e6ea`；Hairline Strong `#cdd1d6`；Hairline Tertiary `#b6bbc2`。
+- Ink `#0a0b0d`；Ink Secondary `#2a2d33`；Ink Subtle `#5c616a`；Ink Tertiary `#6f757f`（已按对比度校验，surface-1 上 4.32:1）。
+- Accent `#157a54`（深翠绿，保证白底对比度）；Hover `#126e4b`（浅底上往深走）；Pressed `#0f5e40`；On Accent `#ffffff`；`--heat` 用 `#0f5e40`（小号热度徽章文字过 AA）。
+- 焦点环用 Accent 50%；语义 Warning `#9a4708`（在 `warning/15` 小标上过 AA）、Danger `#dc2626`。
+- 光晕/高光反向：面板顶边内高光改为 `rgba(0,0,0,0.04)` 或不加。
+
+## 实施指南（Agent Implementation Guide）
+
+1. **先改 token**：`src/styles/global.css` 的 `:root`（浅色）与 `[data-theme="dark"]` 按上表替换，新增 `--surface-1..4`、`--hairline*`、`--ink-secondary/tertiary`、`--accent-*` 等变量并在 `@theme inline` 暴露为 Tailwind 颜色（如 `bg-surface-1`、`border-hairline`）。
+2. **清理装饰**：移除 `body::before` 径向渐晕；全局搜索 `bg-card/`、`/60`、`/80` 半透明叠层与 `shadow-`、`rounded-full`（保留合法用途：状态 pill、筛选 chip、开关、圆点）、多色渐变、`backdrop-blur`（导航可按需保留极轻）、`Noto Serif SC` 引用，逐一改为新规范。
+3. **统一基础组件**：`src/components/ui/button.tsx`（8px 圆角、四变体、focus ring）、`badge.tsx`（状态/热度/AI 三风格）、`switch.tsx`、`Segmented`；再改卡片/列表/导航/侧栏/右栏/图表/日报组件。
+4. **自查清单**：
+   - [ ] 深/浅两套色值全部来自本规范；无硬编码杂色（来源色点除外）。
+   - [ ] 无渐变光晕/投影卡片/半透明叠层；卡片 = surface + hairline + 12px 圆角。
+   - [ ] 列表行分隔线清晰；悬停克制；已读淡化仍可辨。
+   - [ ] 翠绿是唯一强调色；主 CTA 每屏 ≤2。
+   - [ ] 所有按钮/链接/开关/折叠有 hover、focus-visible、disabled 原因与可访问名称。
+   - [ ] 1440 / 1280 / 1024 / 768 / 390 无横向溢出；5 分组页 main 宽度一致；移动端刷新按钮/头部不溢出。
+   - [ ] 深/浅色关键文本对比度 ≥ WCAG AA（正文 4.5:1，大字 3:1）。
+   - [ ] 功能零回归：信息源筛选（分组独立折叠、恢复全部、隐藏源即时过滤、scopeHint）、刷新三路径（最新/新版 `?r=` 重载/失败重试）、全部来源官网外链、热门榜分组筛选、日报结构化/回退渲染、上一期/下一期、搜索/排序/未读、主题切换、虚拟列表、SSR 前 24 条预览、`BASE_PATH` 子路径。
+   - [ ] 既有文案与标题（第 4 轮改名后的版本）保持；不改信息架构。
+
+## Known Gaps
+
+- Inter / Noto Sans SC 是 Linear 商业字体的开源替代；中文粗体可用 Noto Sans SC 700 包，但正文避免 700。
+- Linear 原规范无浅色模式，本规范浅色色值为按同一阶梯逻辑补充，需在实现后做对比度与截图复核。
+- 来源身份色（`sourceColor`）不是 Linear 规范的一部分，保留但需收敛饱和度，避免与翠绿强调色竞争。
+- 不做营销页/落地页的大字号 hero；本规范的字号阶梯已按资讯面板收敛。

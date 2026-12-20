@@ -8,8 +8,8 @@ const groupLabel = (groupId: string) => GROUPS.find((group) => group.id === grou
 
 {
   failedSources.length > 0 && (
-    <section aria-label="抓取失败来源" class="rounded-xl border border-dashed p-3">
-      <h2 class="mb-2 text-xs font-semibold tracking-widest text-amber-500/90 uppercase">这些来源这次没抓到新内容</h2>
+    <section aria-label="抓取失败来源" class="rounded-lg border border-dashed border-hairline bg-surface-1 p-3">
+      <h2 class="mb-2 text-xs font-medium tracking-[0.4px] text-warning uppercase">这些来源这次没抓到新内容</h2>
       <ul class="space-y-1 text-xs text-muted-foreground">
         {failedSources.map((source) => {
           const site = sourceSite(source.id);
@@ -18,13 +18,13 @@ const groupLabel = (groupId: string) => GROUPS.find((group) => group.id === grou
               class="flex items-center gap-2"
               title={source.error ? `${source.label}：${source.error}` : `${source.label} 这次没抓到新内容`}
             >
-              <span aria-hidden class="size-1.5 shrink-0 rounded-full bg-border" />
+              <span aria-hidden class="size-1.5 shrink-0 rounded-full bg-hairline-tertiary" />
               {site ? (
                 <a
                   href={site}
                   target="_blank"
                   rel="noopener noreferrer"
-                  class="min-w-0 truncate rounded-sm outline-none transition-colors hover:text-foreground hover:underline underline-offset-2 focus-visible:ring-2 focus-visible:ring-ring/50"
+                  class="min-w-0 truncate rounded-sm outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
                   title={`打开 ${source.label} 官网（新窗口）`}
                 >
                   <span class:list={["truncate", !source.stale && "line-through decoration-border"]}>{source.label}</span>
@@ -36,20 +36,20 @@ const groupLabel = (groupId: string) => GROUPS.find((group) => group.id === grou
                 </span>
               )}
               {source.stale && (
-                <span class="shrink-0 rounded bg-amber-500/15 px-1 py-px text-[10px] leading-4 text-amber-500">沿用上次</span>
+                <span class="shrink-0 rounded-xs bg-warning/15 px-1 py-px text-[10px] leading-4 text-warning">沿用上次</span>
               )}
-              <span class="num ml-auto shrink-0 opacity-70">{groupLabel(source.group)}</span>
+              <span class="num ml-auto shrink-0 text-muted-foreground">{groupLabel(source.group)}</span>
             </li>
           );
         })}
       </ul>
-      <p class="mt-2 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[11px] text-muted-foreground/80">
+      <p class="mt-2 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-muted-foreground">
         <span>这些来源这次没有抓到新内容，详情见「信息源筛选」：</span>
         <button
           type="button"
           data-open-source-panel
           title="打开并定位到信息源筛选面板"
-          class="inline-flex items-center gap-0.5 rounded-sm font-medium text-heat underline underline-offset-2 outline-none transition-colors hover:text-heat/80 focus-visible:ring-2 focus-visible:ring-ring/50"
+          class="inline-flex min-h-8 items-center gap-0.5 rounded-md px-1 text-xs font-medium text-heat underline underline-offset-2 outline-none transition-colors hover:text-accent-hover focus-visible:ring-2 focus-visible:ring-ring/50"
         >
           打开信息源筛选
           <span aria-hidden>→</span>
