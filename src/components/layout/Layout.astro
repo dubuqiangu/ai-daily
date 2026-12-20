@@ -148,50 +148,85 @@ if (homeUrl && !noindex) {
     <a href="#main-content" class="skip-link">跳到主要内容</a>
     <slot />
 
-    <footer class="relative z-10 mt-auto border-t border-hairline bg-background">
+    <footer class="relative z-10 mt-auto border-t border-hairline bg-background/80">
       <div
-        class="mx-auto flex max-w-7xl flex-col gap-1 px-4 py-4 text-xs leading-relaxed text-muted-foreground sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-2"
-      >
-        <span><span class="num text-foreground">{feed.sources.length}</span> 个源</span>
-        <span aria-hidden class="hidden text-hairline-tertiary sm:inline">·</span>
-        <span class="num">抓取于 {generatedAtText}（UTC+8）</span>
-        <span aria-hidden class="hidden text-hairline-tertiary sm:inline">·</span>
-        <span>GitHub Actions 每 2 小时自动更新，也可点右上角「刷新」检查新内容</span>
-        <span aria-hidden class="hidden text-hairline-tertiary sm:inline">·</span>
-        <span>排名说明：每个来源内先按热度计分，再合并排序</span>
-        <span aria-hidden class="hidden text-hairline-tertiary sm:inline">·</span>
-        <span>偏好仅保存在本地浏览器</span>
-        <span aria-hidden class="hidden text-hairline-tertiary sm:inline">·</span>
-        <a
-          href={rssUrl}
-          class="inline-flex min-h-10 w-fit items-center rounded-sm px-1 outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 sm:min-h-8 sm:px-0"
-          title="订阅每日摘要 RSS（站内文件）"
-        >
-          RSS 订阅
-        </a>
-      </div>
-      <details class="group mx-auto max-w-7xl px-4 pb-4 text-xs leading-relaxed text-muted-foreground">
-        <summary
-          class="inline-flex min-h-10 cursor-pointer list-none items-center gap-1 rounded-md px-1 select-none transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 sm:min-h-8"
-        >
-          数据说明
-          <span aria-hidden class="transition-transform group-open:rotate-90">›</span>
-        </summary>
-        <div class="mt-1.5 grid max-w-3xl gap-1.5 rounded-lg border border-hairline bg-surface-1 p-3 sm:grid-cols-2 sm:gap-x-6">
-          <p>
-            <span class="font-medium text-foreground">热度与排名：</span>每个来源内先按热度排名计分（第 1 名 100 分、第 2 名 90 分…），再合并排序，不跨来源比较原始热度；右上徽章展示各来源自己的原始数字，累计型数字（如总点击、被引次数）不参与计分。
-          </p>
-          <p>
-            <span class="font-medium text-foreground">去重：</span>同一链接被多个来源收录时合并为一条，来源处标「+N 源」。
-          </p>
-          <p>
-            <span class="font-medium text-foreground">过滤：</span>每个来源有条目上限，部分来源会过滤与 AI / 开源无关的内容；抓取失败的来源沿用上一次的内容并标注「沿用」。
-          </p>
-          <p>
-            <span class="font-medium text-foreground">归档：</span>每日摘要写入 docs/daily/，可在「每日摘要」按日期回看；所有偏好只存在本机浏览器。
-          </p>
+        aria-hidden
+        class="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-hairline-strong to-transparent"
+      ></div>
+      <div class="mx-auto max-w-7xl px-4 pt-6 pb-4">
+        <div class="flex flex-wrap items-center gap-x-3 gap-y-3 sm:justify-between">
+          <div class="flex items-center gap-2.5">
+            <span
+              aria-hidden
+              class="brand-mark flex size-7 items-center justify-center rounded-md text-[14px] font-semibold"
+            >
+              日
+            </span>
+            <div class="leading-tight">
+              <div class="text-[13px] font-semibold">AI 日报</div>
+              <div class="mt-0.5 text-[11px] text-muted-foreground">AI 与开源信息聚合 · 每 2 小时更新</div>
+            </div>
+          </div>
+          <a
+            href={rssUrl}
+            class="inline-flex min-h-10 w-fit items-center gap-1.5 rounded-full border border-hairline bg-surface-1 px-3 text-xs text-muted-foreground outline-none transition-colors hover:border-hairline-strong hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 sm:min-h-8"
+            title="订阅每日摘要 RSS（站内文件）"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              class="size-3 text-heat"
+              aria-hidden
+            >
+              <path d="M4 11a9 9 0 0 1 9 9" />
+              <path d="M4 4a16 16 0 0 1 16 16" />
+              <circle cx="5" cy="19" r="1" />
+            </svg>
+            RSS 订阅
+          </a>
         </div>
-      </details>
+
+        <div
+          class="mt-4 flex flex-col gap-1 border-t border-hairline-soft pt-3 text-xs leading-relaxed text-muted-foreground sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-2"
+        >
+          <span><span class="num text-foreground">{feed.sources.length}</span> 个源</span>
+          <span aria-hidden class="hidden text-hairline-tertiary sm:inline">·</span>
+          <span class="num">抓取于 {generatedAtText}（UTC+8）</span>
+          <span aria-hidden class="hidden text-hairline-tertiary sm:inline">·</span>
+          <span>GitHub Actions 每 2 小时自动更新，也可点右上角「刷新」检查新内容</span>
+          <span aria-hidden class="hidden text-hairline-tertiary sm:inline">·</span>
+          <span>排名说明：每个来源内先按热度计分，再合并排序</span>
+          <span aria-hidden class="hidden text-hairline-tertiary sm:inline">·</span>
+          <span>偏好仅保存在本地浏览器</span>
+        </div>
+
+        <details class="group mt-2 text-xs leading-relaxed text-muted-foreground">
+          <summary
+            class="inline-flex min-h-10 cursor-pointer list-none items-center gap-1 rounded-md px-1 select-none transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 sm:min-h-8"
+          >
+            数据说明
+            <span aria-hidden class="transition-transform group-open:rotate-90">›</span>
+          </summary>
+          <div class="mt-1.5 grid max-w-3xl gap-1.5 rounded-lg border border-hairline bg-surface-1 p-3.5 sm:grid-cols-2 sm:gap-x-6">
+            <p>
+              <span class="font-medium text-foreground">热度与排名：</span>每个来源内先按热度排名计分（第 1 名 100 分、第 2 名 90 分…），再合并排序，不跨来源比较原始热度；右上徽章展示各来源自己的原始数字，累计型数字（如总点击、被引次数）不参与计分。
+            </p>
+            <p>
+              <span class="font-medium text-foreground">去重：</span>同一链接被多个来源收录时合并为一条，来源处标「+N 源」。
+            </p>
+            <p>
+              <span class="font-medium text-foreground">过滤：</span>每个来源有条目上限，部分来源会过滤与 AI / 开源无关的内容；抓取失败的来源沿用上一次的内容并标注「沿用」。
+            </p>
+            <p>
+              <span class="font-medium text-foreground">归档：</span>每日摘要写入 docs/daily/，可在「每日摘要」按日期回看；所有偏好只存在本机浏览器。
+            </p>
+          </div>
+        </details>
+      </div>
     </footer>
 
     <script is:inline>

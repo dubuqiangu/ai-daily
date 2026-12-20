@@ -66,7 +66,7 @@ const showOverview = Boolean(doc && doc.overview && !doc.unknown);
 
 /** 上一期 / 下一期 / 回到顶部链接（顶部与底部导航共用同一外观） */
 const periodNavLinkClass =
-  "num inline-flex h-10 items-center gap-1 rounded-md border border-hairline bg-surface-1 px-2.5 text-xs text-muted-foreground outline-none transition-colors hover:border-hairline-strong hover:bg-surface-2 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 sm:h-8";
+  "num inline-flex h-10 items-center gap-1.5 rounded-lg border border-hairline bg-surface-1 px-3 text-xs text-muted-foreground outline-none transition-colors hover:border-hairline-strong hover:bg-surface-2 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 sm:h-8";
 ---
 
 <Layout title={title} description={metaDescription} type="article" articleDate={doc?.date ?? null} canonicalPath={canonicalPath}>
@@ -82,7 +82,10 @@ const periodNavLinkClass =
       {
         doc ? (
           <>
-            <header class="space-y-3">
+            <header
+              class="reveal relative isolate overflow-hidden rounded-2xl border border-hairline bg-surface-1 px-5 py-5 shadow-[inset_0_1px_0_var(--panel-highlight)] sm:px-7 sm:py-7"
+            >
+              <div aria-hidden class="grid-bg pointer-events-none absolute inset-0 -z-10"></div>
               <nav class="num flex items-center gap-1.5 text-xs text-muted-foreground" aria-label="面包屑">
                 <a href={withBase("/")} class="rounded-sm outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50">
                   总览
@@ -99,29 +102,43 @@ const periodNavLinkClass =
                 <span class="text-foreground">{doc.date}</span>
               </nav>
 
-              <div class="flex flex-wrap items-end justify-between gap-3">
+              <div class="mt-3 flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
                 <div class="min-w-0">
-                  <h1 class="text-[26px] leading-[1.15] font-semibold tracking-[-0.5px] sm:text-[32px] sm:tracking-[-0.8px]">
+                  <p class="kicker flex items-center gap-2 text-[10px]">
+                    <span class="h-px w-4 bg-primary"></span>
+                    每日摘要 · Daily Brief
+                  </p>
+                  <h1 class="mt-2.5 text-[28px] leading-[1.08] font-semibold sm:text-[38px]">
                     AI 日报
-                    <span class="mx-1 font-normal text-muted-foreground">·</span>
+                    <span class="mx-1.5 font-normal text-ink-tertiary">·</span>
                     <span class="num">{doc.date}</span>
                   </h1>
                   {(doc.itemCount !== null || doc.sourceCount !== null || doc.generatedText) && (
-                    <div class="mt-2.5 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+                    <div class="mt-4 grid grid-cols-2 items-stretch gap-px overflow-hidden rounded-xl border border-hairline-soft bg-hairline-soft sm:flex sm:flex-wrap">
                       {doc.itemCount !== null && (
-                        <span class="rounded-full bg-surface-2 px-2 py-0.5">
-                          <span class="num font-semibold text-foreground">{doc.itemCount}</span> 条
-                        </span>
+                        <div class="bg-surface-1 px-4 py-2.5 sm:flex-1">
+                          <div class="num text-[22px] leading-none font-semibold tracking-[-0.03em] whitespace-nowrap">
+                            {doc.itemCount}
+                            <span class="ml-1 text-xs font-normal text-muted-foreground">条</span>
+                          </div>
+                          <div class="kicker mt-1.5 text-[10px]">本期条目</div>
+                        </div>
                       )}
                       {doc.sourceCount !== null && (
-                        <span class="rounded-full bg-surface-2 px-2 py-0.5">
-                          来自 <span class="num font-semibold text-foreground">{doc.sourceCount}</span> 个源
-                        </span>
+                        <div class="bg-surface-1 px-4 py-2.5 sm:flex-1">
+                          <div class="num text-[22px] leading-none font-semibold tracking-[-0.03em] whitespace-nowrap">
+                            <span class="mr-1 text-xs font-normal text-muted-foreground">来自</span>
+                            {doc.sourceCount}
+                            <span class="ml-1 text-xs font-normal text-muted-foreground">个源</span>
+                          </div>
+                          <div class="kicker mt-1.5 text-[10px]">信息来源</div>
+                        </div>
                       )}
                       {doc.generatedText && (
-                        <span class="num rounded-full bg-surface-2 px-2 py-0.5">
-                          抓取于 {doc.generatedText}（UTC+8）
-                        </span>
+                        <div class="col-span-2 flex min-w-0 flex-col justify-between gap-1.5 bg-surface-1 px-4 py-2.5 sm:col-span-1 sm:flex-[1.4]">
+                          <span class="num text-sm leading-none whitespace-nowrap text-foreground">{doc.generatedText}</span>
+                          <span class="kicker text-[10px]">抓取于（UTC+8）</span>
+                        </div>
                       )}
                     </div>
                   )}
@@ -143,7 +160,7 @@ const periodNavLinkClass =
             </header>
 
             {activeHistoryDates.length > 1 && (
-              <details class="group rounded-lg border border-hairline bg-surface-1 xl:hidden">
+              <details class="group panel overflow-hidden xl:hidden">
                 <summary class="flex cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-3 py-2.5 text-sm font-medium select-none transition-colors hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50">
                   <span>
                     历史日报（
@@ -174,13 +191,10 @@ const periodNavLinkClass =
             {showOverview && (
               <section
                 aria-label="今日概要"
-                class="relative overflow-hidden rounded-lg border border-hairline bg-surface-1 px-4 py-4 ps-5 sm:px-5 sm:ps-6"
+                class="panel relative overflow-hidden px-4 py-5 ps-6 sm:px-6 sm:ps-7"
               >
-                <span
-                  aria-hidden
-                  class="absolute inset-y-0 left-0 w-0.5 bg-accent"
-                />
-                <h2 class="flex items-center gap-1.5 text-xs font-medium tracking-[0.4px] text-heat uppercase">
+                <span aria-hidden class="absolute inset-y-0 left-0 w-[2px] bg-primary" />
+                <h2 class="kicker flex items-center gap-2 text-[10px] text-heat">
                   <svg
                     viewBox="0 0 24 24"
                     fill="none"
@@ -195,15 +209,15 @@ const periodNavLinkClass =
                   </svg>
                   今日概要
                 </h2>
-                <p class="mt-2 text-[15px] leading-[1.8] text-ink-secondary">{doc.overview}</p>
+                <p class="mt-3 max-w-3xl text-[15px] leading-[1.9] text-ink-secondary sm:text-base">{doc.overview}</p>
               </section>
             )}
 
             {
               doc.highlights.length > 0 && (
                 <section aria-label="今日要点">
-                  <div class="mb-3 flex flex-wrap items-baseline gap-x-2 gap-y-1">
-                    <h2 class="inline-flex items-center gap-1.5 text-[15px] font-semibold tracking-[-0.2px]">
+                  <div class="mb-3 flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
+                    <h2 class="flex items-center gap-2 text-[19px] font-semibold">
                       <svg
                         viewBox="0 0 24 24"
                         fill="none"
@@ -211,7 +225,7 @@ const periodNavLinkClass =
                         stroke-width="2"
                         stroke-linecap="round"
                         stroke-linejoin="round"
-                        class="size-4 text-heat"
+                        class="size-[18px] text-heat"
                         aria-hidden
                       >
                         <path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z" />
@@ -222,9 +236,9 @@ const periodNavLinkClass =
                       从各组精选的 {doc.highlights.length} 条，按推荐顺序
                     </span>
                   </div>
-                  <ol class="overflow-hidden rounded-lg border border-hairline bg-surface-1">
+                  <ol class="panel overflow-hidden">
                     {doc.highlights.map((entry, index) => (
-                      <li class="border-b border-hairline last:border-b-0">
+                      <li class="border-b border-hairline-soft last:border-b-0">
                         <DailyEntryRow
                           entry={entry}
                           rank={index + 1}
@@ -245,20 +259,20 @@ const periodNavLinkClass =
                 const totalCount = section.totalCount ?? section.entries.length;
                 return (
                   <section aria-label={section.heading}>
-                    <div class="mb-3 flex flex-wrap items-center gap-x-2 gap-y-1">
+                    <div class="mb-3 flex flex-wrap items-center gap-x-2.5 gap-y-1">
                       <span
                         aria-hidden
-                        class="size-2 rounded-full"
-                        style={`background-color:${meta?.accent ?? "var(--muted-foreground)"}`}
+                        class="size-2 shrink-0 rounded-full"
+                        style={`background-color:${meta?.accent ?? "var(--muted-foreground)"}; box-shadow: 0 0 0 3px color-mix(in srgb, ${meta?.accent ?? "var(--muted-foreground)"} 18%, transparent)`}
                       />
-                      <h2 class="text-lg font-semibold tracking-[-0.3px]">{section.heading}</h2>
-                      <span class="num rounded-full bg-surface-2 px-2 py-0.5 text-xs text-muted-foreground">
+                      <h2 class="text-[19px] font-semibold">{section.heading}</h2>
+                      <span class="num rounded-full border border-hairline-soft bg-surface-2 px-2 py-0.5 text-xs text-muted-foreground">
                         {totalCount} 条
                       </span>
                       {section.groupHref && (
                         <a
                           href={withBase(section.groupHref)}
-                          class="ml-auto inline-flex min-h-8 items-center gap-1 rounded-md px-2 text-xs font-medium text-heat outline-none transition-colors hover:bg-surface-2 hover:text-accent-hover focus-visible:ring-2 focus-visible:ring-ring/50"
+                          class="group/link ml-auto inline-flex min-h-10 items-center gap-1 rounded-lg px-2 text-xs font-medium text-heat outline-none transition-colors hover:bg-surface-2 hover:text-accent-hover focus-visible:ring-2 focus-visible:ring-ring/50 sm:min-h-8"
                         >
                           进入 {section.groupLabel ?? section.heading}
                           <span aria-hidden>→</span>
@@ -267,15 +281,15 @@ const periodNavLinkClass =
                     </div>
 
                     {section.entries.length > 0 ? (
-                      <ol class="overflow-hidden rounded-lg border border-hairline bg-surface-1">
+                      <ol class="panel overflow-hidden">
                         {section.entries.map((entry, index) => (
-                          <li class="border-b border-hairline last:border-b-0">
+                          <li class="border-b border-hairline-soft last:border-b-0">
                             <DailyEntryRow entry={entry} rank={index + 1} nowIso={feed.generatedAt} />
                           </li>
                         ))}
                       </ol>
                     ) : (
-                      <p class="rounded-lg border border-dashed border-hairline px-3 py-4 text-xs text-muted-foreground">
+                      <p class="rounded-xl border border-dashed border-hairline bg-surface-1/50 px-3 py-4 text-xs text-muted-foreground">
                         本组今日暂无条目
                       </p>
                     )}
@@ -283,7 +297,7 @@ const periodNavLinkClass =
                     {section.groupHref && totalCount > section.entries.length && (
                       <a
                         href={withBase(section.groupHref)}
-                        class="mt-2 inline-flex min-h-8 items-center gap-1 rounded-md text-xs text-muted-foreground outline-none transition-colors hover:text-heat focus-visible:ring-2 focus-visible:ring-ring/50"
+                        class="group/link mt-2 inline-flex min-h-10 items-center gap-1 rounded-lg text-xs text-muted-foreground outline-none transition-colors hover:text-heat focus-visible:ring-2 focus-visible:ring-ring/50 sm:min-h-8"
                       >
                         本组共 {totalCount} 条，查看完整列表
                         <span aria-hidden>→</span>
@@ -297,7 +311,7 @@ const periodNavLinkClass =
             {doc.unknown && hasFallback && (
               <article
                 class="daily-prose prose prose-sm max-w-none
-                  prose-headings:tracking-tight prose-headings:font-semibold
+                  prose-headings:font-semibold
                   prose-blockquote:border-l-primary prose-blockquote:py-1 prose-blockquote:not-italic
                   prose-a:text-heat prose-a:no-underline hover:prose-a:underline
                   prose-code:rounded prose-code:bg-surface-2 prose-code:px-1 prose-code:py-0.5 prose-code:before:content-none prose-code:after:content-none
@@ -309,7 +323,7 @@ const periodNavLinkClass =
 
             {/* 底部导航：长日报读到末尾也能直接切换上一期 / 下一期或回到顶部 */}
             <nav
-              class="flex flex-wrap items-center justify-between gap-2 border-t border-hairline pt-4"
+              class="flex flex-wrap items-center justify-between gap-2 border-t border-hairline-soft pt-4"
               aria-label="往期切换与回到顶部"
             >
               <div class="flex flex-wrap items-center gap-1.5">
@@ -330,7 +344,7 @@ const periodNavLinkClass =
             </nav>
           </>
         ) : (
-          <div class="rounded-lg border border-dashed border-hairline bg-surface-1 p-12 text-center">
+          <div class="rounded-xl border border-dashed border-hairline bg-surface-1/50 p-12 text-center">
             <h1 class="text-sm font-semibold">日报尚未生成</h1>
             <p class="mt-2 text-sm text-muted-foreground">
               摘要文档由抓取流程写入 docs/daily/，生成后这里会自动出现最新一期。
@@ -345,34 +359,33 @@ const periodNavLinkClass =
         {
           doc && (
             <section aria-label="本期概况" class="space-y-3">
-              <h2 class="text-xs font-medium tracking-[0.4px] text-muted-foreground uppercase">
-                本期概况
-              </h2>
-              <div class="grid grid-cols-2 gap-3">
-                <div class="rounded-lg border border-hairline bg-surface-1 p-3">
-                  <div class="num text-2xl font-semibold tracking-[-0.5px]">{itemCount}</div>
-                  <div class="mt-0.5 text-xs text-muted-foreground">本期条目</div>
+              <h2 class="kicker text-[10px]">本期概况</h2>
+              <div class="panel grid grid-cols-2 gap-px overflow-hidden rounded-xl bg-hairline-soft">
+                <div class="bg-surface-1 px-3.5 py-3">
+                  <div class="num text-[28px] leading-none font-semibold tracking-[-0.03em]">{itemCount}</div>
+                  <div class="mt-1.5 text-xs text-muted-foreground">本期条目</div>
                 </div>
-                <div class="rounded-lg border border-hairline bg-surface-1 p-3">
-                  <div class="num text-2xl font-semibold tracking-[-0.5px]">{doc.sourceCount ?? "—"}</div>
-                  <div class="mt-0.5 text-xs text-muted-foreground">来源数</div>
+                <div class="bg-surface-1 px-3.5 py-3">
+                  <div class="num text-[28px] leading-none font-semibold tracking-[-0.03em]">{doc.sourceCount ?? "—"}</div>
+                  <div class="mt-1.5 text-xs text-muted-foreground">来源数</div>
                 </div>
               </div>
               {doc.generatedText && (
-                <p class="num text-xs leading-relaxed text-muted-foreground">
+                <p class="num flex items-center gap-1.5 text-xs leading-relaxed text-muted-foreground">
+                  <span aria-hidden class="h-px w-3.5 bg-hairline-strong"></span>
                   抓取于 {doc.generatedText}（UTC+8）
                 </p>
               )}
               {groupStats.length > 0 && (
-                <div class="rounded-lg border border-hairline bg-surface-1 p-2">
-                  <div class="px-1.5 pt-0.5 pb-1 text-xs text-muted-foreground">各分组条数（点击进入对应分组）</div>
+                <div class="panel p-2.5">
+                  <div class="kicker px-1.5 pt-0.5 pb-1.5 text-[10px]">各分组条数（点击进入对应分组）</div>
                   <ul class="space-y-0.5">
                     {groupStats.map((stat) =>
                       stat.href ? (
                         <li>
                           <a
                             href={withBase(stat.href)}
-                            class="flex min-h-9 items-center gap-2 rounded-md px-1.5 py-1.5 text-xs outline-none transition-colors hover:bg-surface-2 focus-visible:ring-2 focus-visible:ring-ring/50"
+                            class="flex min-h-9 items-center gap-2 rounded-lg px-1.5 py-1.5 text-xs outline-none transition-colors hover:bg-surface-2 focus-visible:ring-2 focus-visible:ring-ring/50"
                           >
                             <span
                               aria-hidden
@@ -406,8 +419,8 @@ const periodNavLinkClass =
           )
         }
 
-        <nav aria-label="历史日报" class:list={["space-y-2", doc && "border-t border-hairline pt-4"]}>
-          <h2 class="text-xs font-medium tracking-[0.4px] text-muted-foreground uppercase">历史日报</h2>
+        <nav aria-label="历史日报" class:list={["space-y-2", doc && "border-t border-hairline-soft pt-4"]}>
+          <h2 class="kicker text-[10px]">历史日报</h2>
           {
             historyDates.length > 0 ? (
               <DailyHistory dates={activeHistoryDates} activeDate={doc?.date} />

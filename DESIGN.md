@@ -497,6 +497,34 @@ Linear 原版只有深色；本站保留浅色模式（`data-theme="light"`）�
 - **订阅文件**：`/rss.xml`（每期日报一条，最近 30 期）、`/sitemap.xml`（总览 + 5 分组 + 每日摘要 + 各期日报 + 搜索，共 10 个 URL）、`/robots.txt` 由构建期端点生成；页脚信息条提供站内「RSS 订阅」链接（40px 触控）。
 - **文案口径**：搜索范围说明「覆盖全部 N 条内容，不受信息源筛选隐藏设置影响」；不写「实时」「全网」等超出数据能力的话术。
 
+## 质感与工艺规范（第 8 轮补充）
+
+> 本轮按「editorial intelligence terminal」方向重做视觉工艺，以下条目**覆盖前文冲突处**（Elevation & Depth 的「不使用投影」与「保留热度条渐变」、Charts/List Rows 的渐变条、浅色模式的顶边高光方向，以及 Do's/Don'ts 中与下列规则冲突的表述）。参考：Linear/Raycast/Vercel Geist 表面系统与 FT Origami 排版刻度。
+
+### Token 变更（`src/styles/global.css`）
+- **删除**：`--accent-glow`、`--canvas-glow`（不再使用绿色光晕与画布径向光）。
+- **新增**：`--panel-highlight`（深 `rgba(255,255,255,.06)` / 浅 `rgba(255,255,255,.8)`）——面板顶边 1px 内高光；`--panel-top`、`--panel-shade`、`--hairline-soft`、`--grid-line`、`--grain-opacity`、`--mark-from/to/ink/highlight`（品牌字标渐变与内高光）。
+- **修改**：`--shadow-panel` 深 `0 12px 28px -20px rgba(0,0,0,.7)` / 浅 `0 10px 24px -18px rgba(15,23,42,.18)`；`--shadow-raised` 深 `0 18px 36px -20px rgba(0,0,0,.8)` / 浅 `0 16px 32px -18px rgba(15,23,42,.22)`（单层柔和托底，不再叠加多层纯黑投影）；`--grain-opacity` 深 `.045` / 浅 `.03`；`--grid-line` 均为 `.04`。
+
+### Utility 变更
+- `panel`：`surface-1` + 1px `hairline` + 顶边 `inset 0 1px 0 var(--panel-highlight)` + 很轻的 `--shadow-panel`；层级**主要靠表面亮度阶梯 + 顶边内高光**，阴影只是托底。
+- `panel-inset`：面板内部小块（无投影，`hairline-soft` + 半透明 `surface-2`）。
+- `grid-bg`：masthead / 404 主视觉的极淡 44px 几何网格底纹（opacity `.04`，向下渐隐），仅用于这两类主视觉面板。
+- `brand-mark`：翠绿渐变 + 顶边内高光（无外发光）。
+- `kicker`：11px / `letter-spacing .12em` / uppercase / 500，用于分区眉题与数据说明。
+- `reveal`（0.5s 上升渐显）、`bar-grow`（0.6s 热度条从 0 展开）：只用于首屏一次性进入，不用于常规交互；`prefers-reduced-motion: reduce` 下统一关闭（含 `animation-delay`）。
+- `hover-lift` **已删除**，改为 `panel-hover`：只过渡 `border-color / background-color / color`，`150ms ease`，**无位移、无缩放、无光晕**。
+- `body::before` 极细颗粒噪点（`feTurbulence` 内联 SVG，`fixed`、`z-index 35`、`pointer-events:none`、`opacity: var(--grain-opacity)`）。
+
+### 视觉与排版规则
+- **单一光源**：全站只在面板顶边有 1px 内高光；禁止霓虹光晕、大渐变、彩色渐隐热度条、`box-shadow` 外发光；图标/主按钮/开关不再外发光。
+- **中文标题不使用负字距**（数字/日期用 `.num` 保留 tabular 与紧凑字距）；英文眉题可用 uppercase + `0.12em` 字距。
+- **日报正文**：段落与今日概要 `max-width: 65ch`，长文不横跨整栏。
+- **图表**：来源条目数为服务端直出的纯 CSS 条形图（不再 import recharts，客户端零 JS）；热度条与柱状条用实色 `primary`（TopBoard 行内热度条 2px、`primary/60`、内缩并上移避开行分隔线），不用渐变。
+- **悬停/动效两档**：悬停只变颜色/底色/边框 `150ms`，不做位移或缩放；开关/输入框等 `200ms`；展开/指示条 `200–250ms`；一次性进入动效 `reveal 0.5s` / `bar-grow 0.6s`。
+- **玻璃**：`backdrop-blur` 仅限 sticky Header（全站当前唯一使用处）。
+- **404**：页码「404」用纯色 `primary`，不用渐变文字。
+
 ## Known Gaps
 
 - Inter / Noto Sans SC 是 Linear 商业字体的开源替代；中文粗体可用 Noto Sans SC 700 包，但正文避免 700。

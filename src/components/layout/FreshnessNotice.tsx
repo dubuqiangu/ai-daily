@@ -42,10 +42,27 @@ export function FreshnessNotice({ generatedAt }: FreshnessNoticeProps) {
           : null;
 
   return (
-    <div className="border-b border-hairline bg-surface-1 text-warning">
-      <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-2 gap-y-1 px-4 py-2 text-xs leading-relaxed">
-        <p>
-          数据可能过期：最近一次抓取已超过 6 小时，内容可能不是最新。站点每 2 小时自动更新，可手动检查新版本。
+    <div className="border-b border-warning/20 bg-warning/[0.055]">
+      <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-2 gap-y-0.5 px-4 py-1.5 text-[11.5px] leading-relaxed text-muted-foreground">
+        <span className="inline-flex shrink-0 items-center gap-1.5 font-medium text-warning">
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            className="size-3.5"
+            aria-hidden
+          >
+            <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z" />
+            <path d="M12 9v4" />
+            <path d="M12 17h.01" />
+          </svg>
+          数据可能过期：
+        </span>
+        <p className="min-w-0 flex-1">
+          最近一次抓取已超过 6 小时，内容可能不是最新。站点每 2 小时自动更新，可手动检查新版本。
         </p>
         <button
           type="button"
@@ -53,11 +70,12 @@ export function FreshnessNotice({ generatedAt }: FreshnessNoticeProps) {
           disabled={checking}
           aria-busy={checking}
           className={cn(
-            "inline-flex min-h-10 items-center gap-1 rounded-md px-1.5 font-medium underline underline-offset-2 transition-colors hover:bg-warning/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 sm:min-h-8",
+            "inline-flex min-h-10 shrink-0 items-center gap-1 rounded-full border border-warning/30 bg-warning/10 px-2.5 font-medium text-warning transition-colors hover:border-warning/50 hover:bg-warning/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 sm:min-h-7",
             checking && "cursor-wait opacity-70",
           )}
         >
           {buttonLabel}
+          {!checking && <span aria-hidden>→</span>}
         </button>
         {feedback && (
           <span role="status" aria-live="polite" className="text-warning">

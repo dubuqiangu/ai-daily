@@ -28,11 +28,11 @@ export function SearchResults({ entries, sources, read, nowIso, visibleCount, on
 
   return (
     <div className="flex flex-col gap-3">
-      <ol className="overflow-hidden rounded-lg border border-hairline bg-surface-1">
+      <ol className="panel overflow-hidden">
         {visibleEntries.map((entry) => {
           const source = sourceMap.get(entry.sourceId);
           return (
-            <li key={entry.id} className="border-b border-hairline last:border-b-0">
+            <li key={entry.id} className="border-b border-hairline-soft last:border-b-0">
               <ItemRow
                 item={entry}
                 sourceLabel={source?.label ?? entry.sourceLabel}

@@ -9,10 +9,10 @@ import UsageTips from "@/components/overview/UsageTips.astro";
 /** 右侧栏（xl 及以上）：数据概况 + 来源说明 + 怎么用 + 各来源条目数前 8 */
 ---
 
-<div class="space-y-5">
+<div class="space-y-6">
   <SnapshotStats />
   <FailedSources />
+  <HeatChart sources={feed.sources} limit={8} title="各来源条目数 · 前 8" />
   <SourceCredibility />
   <UsageTips />
-  <HeatChart client:visible sources={feed.sources} limit={8} title="各来源条目数 · 前 8" />
 </div>

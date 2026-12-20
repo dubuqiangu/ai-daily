@@ -7,11 +7,11 @@ import { withBase } from "@/lib/url";
 const description = "这个地址可能已经变更、被移除，或者链接里有一个拼写错误。可以从总览、每日摘要、全站搜索或各分组继续浏览 AI 日报。";
 
 const primaryActionClass =
-  "inline-flex h-10 items-center justify-center gap-1.5 rounded-md bg-primary px-3.5 text-sm font-medium text-primary-foreground outline-none transition-colors hover:bg-accent-hover active:bg-accent-pressed focus-visible:ring-2 focus-visible:ring-ring/50 sm:h-8";
+  "inline-flex h-10 items-center justify-center gap-1.5 rounded-lg border border-transparent bg-primary px-4 text-sm font-medium text-primary-foreground shadow-[inset_0_1px_0_rgba(255,255,255,0.18)] outline-none transition-all duration-150 hover:bg-accent-hover active:translate-y-px active:bg-accent-pressed focus-visible:ring-2 focus-visible:ring-ring/50 sm:h-9";
 const secondaryActionClass =
-  "inline-flex h-10 items-center justify-center gap-1.5 rounded-md border border-hairline bg-surface-1 px-3.5 text-sm font-medium text-foreground outline-none transition-colors hover:border-hairline-strong hover:bg-surface-2 focus-visible:ring-2 focus-visible:ring-ring/50 sm:h-8";
+  "inline-flex h-10 items-center justify-center gap-1.5 rounded-lg border border-hairline bg-surface-1 px-4 text-sm font-medium text-foreground outline-none transition-colors hover:border-hairline-strong hover:bg-surface-2 focus-visible:ring-2 focus-visible:ring-ring/50 sm:h-9";
 const groupLinkClass =
-  "inline-flex h-10 items-center gap-1.5 rounded-full border border-hairline bg-surface-1 px-3 text-xs text-muted-foreground outline-none transition-colors hover:border-hairline-strong hover:bg-surface-2 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 sm:h-8";
+  "inline-flex h-10 items-center gap-1.5 rounded-full border border-hairline-soft bg-surface-1 px-3.5 text-xs text-muted-foreground outline-none transition-colors hover:border-hairline-strong hover:bg-surface-2 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 sm:h-8";
 ---
 
 <Layout title="页面不存在 · AI 日报" description={description} noindex>
@@ -21,30 +21,45 @@ const groupLinkClass =
   <main
     id="main-content"
     tabindex="-1"
-    class="relative z-10 mx-auto w-full max-w-7xl flex-1 scroll-mt-[100vh] px-4 py-12 outline-none lg:py-16"
+    class="relative z-10 mx-auto flex w-full max-w-7xl flex-1 scroll-mt-[100vh] items-center px-4 py-12 outline-none lg:py-16"
   >
-    <div class="max-w-2xl">
-      <p aria-hidden class="num text-[13px] font-semibold tracking-[1.2px] text-heat">404</p>
-      <h1 class="mt-2 text-[26px] leading-[1.15] font-semibold tracking-[-0.5px] sm:text-[32px] sm:tracking-[-0.8px]">
-        没有找到这个页面
-      </h1>
-      <p class="mt-2.5 text-sm leading-relaxed text-muted-foreground">{description}</p>
+    <div class="reveal relative isolate w-full max-w-3xl overflow-hidden rounded-2xl border border-hairline bg-surface-1 px-5 py-8 shadow-[inset_0_1px_0_var(--panel-highlight)] sm:px-9 sm:py-10">
+      <div aria-hidden class="grid-bg pointer-events-none absolute inset-0 -z-10"></div>
+      <p class="kicker flex items-center gap-2 text-[10px]">
+        <span aria-hidden class="h-px w-4 bg-primary"></span>
+        Error · 404
+      </p>
+      <div class="mt-4 flex items-end gap-4">
+        <span
+          aria-hidden
+          class="num text-[64px] leading-[0.82] font-semibold tracking-[-0.05em] text-primary sm:text-[88px]"
+        >
+          404
+        </span>
+        <h1 class="pb-1.5 text-[22px] leading-[1.15] font-semibold sm:text-[30px]">没有找到这个页面</h1>
+      </div>
+      <p class="mt-4 max-w-xl text-sm leading-relaxed text-muted-foreground">{description}</p>
 
       <nav aria-label="从这里继续" class="mt-6 flex flex-wrap items-center gap-2">
-        <a href={withBase("/")} class={primaryActionClass}>返回总览</a>
+        <a href={withBase("/")} class={primaryActionClass}>
+          返回总览
+          <span aria-hidden>→</span>
+        </a>
         <a href={withBase("/daily/")} class={secondaryActionClass}>查看每日摘要</a>
         <a href={withBase("/search/")} class={secondaryActionClass}>全站搜索</a>
       </nav>
 
-      <section aria-labelledby="not-found-groups" class="mt-10">
-        <h2 id="not-found-groups" class="text-xs font-medium tracking-[0.4px] text-muted-foreground uppercase">
-          或按分组浏览
-        </h2>
-        <ul class="mt-2.5 flex flex-wrap gap-1.5">
+      <section aria-labelledby="not-found-groups" class="mt-8 border-t border-hairline-soft pt-5">
+        <h2 id="not-found-groups" class="kicker text-[10px]">或按分组浏览</h2>
+        <ul class="mt-3 flex flex-wrap gap-1.5">
           {GROUPS.map((group) => (
             <li>
               <a href={withBase(`/group/${group.id}/`)} class={groupLinkClass}>
-                <span aria-hidden class="size-1.5 shrink-0 rounded-full" style={`background-color:${group.accent}`} />
+                <span
+                  aria-hidden
+                  class="size-1.5 shrink-0 rounded-full"
+                  style={`background-color:${group.accent}; box-shadow: 0 0 0 2.5px color-mix(in srgb, ${group.accent} 18%, transparent)`}
+                />
                 {group.label}
               </a>
             </li>

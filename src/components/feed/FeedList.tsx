@@ -82,7 +82,7 @@ export function FeedList({ items, sources, nowIso, virtualized = true }: FeedLis
   return (
     <div className="flex min-h-0 flex-col gap-3">
       {/* 工具条：排序 / 筛选 / 搜索 */}
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2 rounded-xl border border-hairline bg-surface-1/70 p-2">
         <Segmented
           ariaLabel="排序方式"
           options={[
@@ -108,14 +108,14 @@ export function FeedList({ items, sources, nowIso, virtualized = true }: FeedLis
           onChange={(value) => setReadFilter(value as ReadFilter)}
         />
         <label className="relative ml-auto min-w-36 flex-1 sm:max-w-64">
-          <Search className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
+          <Search className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-ink-tertiary" />
           <input
             type="search"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder="搜索标题 / 摘要"
             aria-label="搜索标题或摘要"
-            className="h-10 w-full rounded-md border border-hairline bg-surface-1 ps-8 pe-3 text-sm text-foreground outline-none transition-colors placeholder:text-muted-foreground focus-visible:border-hairline-strong focus-visible:ring-2 focus-visible:ring-ring/50 sm:h-8"
+            className="h-10 w-full rounded-lg border border-hairline-soft bg-background/60 ps-8 pe-3 text-sm text-foreground outline-none transition-colors placeholder:text-muted-foreground focus-visible:border-primary/50 focus-visible:ring-2 focus-visible:ring-ring/40 sm:h-8"
           />
         </label>
       </div>
@@ -127,7 +127,7 @@ export function FeedList({ items, sources, nowIso, virtualized = true }: FeedLis
       )}
 
       {hiddenCount > 0 && (
-        <div className="flex items-center gap-2 rounded-md border border-dashed border-hairline px-3 py-1.5 text-xs text-muted-foreground">
+        <div className="flex items-center gap-2 rounded-lg border border-dashed border-hairline-soft bg-surface-1/50 px-3 py-1.5 text-xs text-muted-foreground">
           已隐藏 {hiddenCount} 个来源的内容
           <Button variant="ghost" size="sm" className="ml-auto h-10 gap-1 px-2 text-xs sm:h-8" onClick={() => showAllSources()}>
             <RotateCcw className="size-3" aria-hidden />
@@ -167,7 +167,10 @@ export function FeedList({ items, sources, nowIso, virtualized = true }: FeedLis
       )}
 
       {filtered.length === 0 ? (
-        <div className="rounded-lg border border-dashed border-hairline p-10 text-center text-sm text-muted-foreground">
+        <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-hairline bg-surface-1/50 px-6 py-10 text-center text-sm text-muted-foreground">
+          <span className="mb-2.5 flex size-9 items-center justify-center rounded-full border border-hairline-soft bg-surface-2">
+            <ListFilter className="size-4" aria-hidden />
+          </span>
           <p>没有符合条件的条目</p>
           <p className="mt-1 text-xs text-muted-foreground">
             {hiddenCount > 0
@@ -197,7 +200,7 @@ export function FeedList({ items, sources, nowIso, virtualized = true }: FeedLis
       ) : useVirtualList ? (
         <VirtualList items={filtered} sourceMap={sourceMap} read={read} nowIso={nowIso} />
       ) : (
-        <ol className="overflow-hidden rounded-lg border border-hairline bg-surface-1">
+        <ol className="panel overflow-hidden">
           {plainItems.map((item) => (
             <ListRow key={item.id} item={item} sourceMap={sourceMap} read={read} nowIso={nowIso} />
           ))}
@@ -222,7 +225,7 @@ function ListRow({
 }) {
   const source = sourceMap.get(item.sourceId);
   return (
-    <li className="border-b border-hairline last:border-b-0">
+    <li className="border-b border-hairline-soft last:border-b-0">
       <ItemRow
         item={item}
         sourceLabel={source?.label ?? item.sourceId}
@@ -258,7 +261,7 @@ function VirtualList({
   return (
     <div
       ref={scrollRef}
-      className="scroll-thin h-[calc(100dvh-340px)] min-h-72 overflow-y-auto rounded-lg border border-hairline bg-surface-1 lg:h-[calc(100dvh-280px)]"
+      className="scroll-thin panel h-[calc(100dvh-360px)] min-h-72 overflow-y-auto lg:h-[calc(100dvh-300px)]"
     >
       {/* 不再用 prefsVersion 做 key 重挂载：已读/隐藏变化只更新行内容，保留虚拟列表 DOM 与滚动位置 */}
       <ol style={{ height: virtualizer.getTotalSize(), position: "relative" }}>
@@ -287,7 +290,7 @@ function VirtualList({
                 onOpen={markItemRead}
                 nowIso={nowIso}
               />
-              <div className="mx-4 border-b border-hairline" />
+              <div className="mx-4 border-b border-hairline-soft" />
             </li>
           );
         })}
@@ -346,7 +349,7 @@ function Segmented({
   };
 
   return (
-    <div role="radiogroup" aria-label={ariaLabel} className="inline-flex rounded-md border border-hairline bg-surface-1 p-0.5">
+    <div role="radiogroup" aria-label={ariaLabel} className="inline-flex rounded-lg border border-hairline-soft bg-surface-2/60 p-0.5">
       {options.map((option, index) => {
         const active = option.value === value;
         const Icon = option.icon;
@@ -365,9 +368,9 @@ function Segmented({
             onClick={() => onChange(option.value)}
             onKeyDown={(event) => handleKeyDown(event, option.value)}
             className={cn(
-              "inline-flex h-10 items-center gap-1.5 rounded-sm px-2.5 text-xs outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-40 sm:h-8",
+              "inline-flex h-10 items-center gap-1.5 rounded-md px-2.5 text-xs outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-40 sm:h-8",
               active
-                ? "bg-surface-3 font-medium text-foreground"
+                ? "bg-surface-3 font-medium text-foreground shadow-[inset_0_1px_0_var(--edge-highlight)] ring-1 ring-hairline-strong"
                 : "text-muted-foreground hover:bg-surface-2 hover:text-foreground",
             )}
           >

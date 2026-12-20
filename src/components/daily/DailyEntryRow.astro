@@ -7,7 +7,7 @@ import { isSafeExternalUrl } from "@/lib/url";
 interface Props {
   entry: DailyEntry;
   rank?: number;
-  /** 今日要点的前 3 名用强调色名次徽章；组内列表用素色名次 */
+  /** 今日要点的前 3 名用强调色名次；组内列表用素色名次 */
   rankHighlight?: boolean;
   /** 相对时间基准（feed.generatedAt） */
   nowIso?: string;
@@ -27,29 +27,39 @@ const heatTitle =
   entry.heatScore === null
     ? "该来源没有排名分数（如累计型指标），只展示原始热度"
     : "该来源自己的原始热度指标，不同来源不可直接比较";
-
-function rankBadgeClass(rankValue: number): string {
-  if (rankValue <= 3) return "bg-primary/12 text-heat";
-  return "bg-surface-2 text-muted-foreground";
-}
+const hasRank = rank !== undefined;
+const hasHeat = Boolean(entry.heatLabel);
 ---
 
-<div class:list={["group/row relative transition-colors hover:bg-surface-2"]}>
-  <div class="flex items-baseline gap-2.5 px-4 py-3">
+<div class:list={["group/row relative transition-colors hover:bg-surface-2/70"]}>
+  <span
+    aria-hidden
+    class="pointer-events-none absolute inset-y-2.5 left-0 w-[2px] rounded-full bg-primary opacity-0 transition-opacity duration-150 group-hover/row:opacity-100 group-focus-within/row:opacity-100"
+  />
+  <div
+    class:list={[
+      "grid items-start gap-x-3 px-4 py-3.5",
+      hasRank && hasHeat && "grid-cols-[28px_minmax(0,1fr)_auto]",
+      hasRank && !hasHeat && "grid-cols-[28px_minmax(0,1fr)]",
+      !hasRank && hasHeat && "grid-cols-[minmax(0,1fr)_auto]",
+      !hasRank && !hasHeat && "grid-cols-[minmax(0,1fr)]",
+    ]}
+  >
     {
-      rank !== undefined && (
+      hasRank && (
         <span
           class:list={[
-            "num inline-flex size-5 shrink-0 translate-y-0.5 items-center justify-center rounded-xs text-[11px] font-semibold",
-            rankHighlight ? rankBadgeClass(rank) : "bg-surface-2 text-muted-foreground",
+            "num pt-px text-right text-[13px] leading-5 font-semibold tracking-[-0.02em]",
+            rankHighlight && rank! <= 3 ? "text-heat" : "text-ink-tertiary",
           ]}
         >
-          {rank}
+          {String(rank).padStart(2, "0")}
         </span>
       )
     }
-    <div class="min-w-0 flex-1">
-      <div class="flex min-w-0 items-center gap-2 text-xs text-muted-foreground">
+
+    <div class="min-w-0">
+      <div class="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-[11.5px] leading-4 text-muted-foreground">
         {
           entry.sourceName && (
             site ? (
@@ -62,7 +72,7 @@ function rankBadgeClass(rankValue: number): string {
               >
                 <span aria-hidden class="size-1.5 shrink-0 rounded-full" style={`background-color:${dotColor}`} />
                 <span class="truncate">{entry.sourceName}</span>
-                <span aria-hidden class="shrink-0 text-[10px] opacity-60">↗</span>
+                <span aria-hidden class="shrink-0 text-[10px] opacity-50">↗</span>
               </a>
             ) : (
               <span class="inline-flex min-w-0 items-center gap-1.5" title={`来源：${entry.sourceName}`}>
@@ -75,7 +85,7 @@ function rankBadgeClass(rankValue: number): string {
         {
           entry.matchedSources.length > 0 && (
             <span
-              class="shrink-0 rounded-xs border border-hairline bg-surface-2 px-1 py-px text-[10px] leading-4 text-muted-foreground"
+              class="shrink-0 rounded-full border border-hairline-soft bg-surface-2 px-1.5 py-px text-[10px] leading-4 text-muted-foreground"
               title={`同时被这些来源收录：${matchedLabels.join("、")}`}
             >
               +{entry.matchedSources.length} 源
@@ -92,20 +102,10 @@ function rankBadgeClass(rankValue: number): string {
         {
           showRealtimeTag && (
             <span
-              class="shrink-0 rounded-xs border border-hairline bg-surface-2 px-1 py-px text-[10px] leading-4 text-muted-foreground"
+              class="shrink-0 rounded-full border border-hairline-soft bg-surface-2 px-1.5 py-px text-[10px] leading-4 text-muted-foreground"
               title="该来源未提供发布时间"
             >
               未注明时间
-            </span>
-          )
-        }
-        {
-          entry.heatLabel && (
-            <span
-              class="num ml-auto shrink-0 rounded-xs bg-primary/12 px-1.5 py-0.5 text-[11px] font-medium text-heat"
-              title={heatTitle}
-            >
-              {entry.heatLabel}
             </span>
           )
         }
@@ -117,13 +117,13 @@ function rankBadgeClass(rankValue: number): string {
             href={safeUrl}
             target="_blank"
             rel="noopener noreferrer"
-            class="mt-1 block rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+            class="mt-1.5 block rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
             title={`在新窗口打开原文：${entry.title}`}
           >
             <h3
               class:list={[
-                "line-clamp-2 leading-snug font-medium text-foreground transition-colors group-hover/row:text-heat",
-                featured ? "text-[15px]" : "text-sm",
+                "inline leading-snug font-medium text-foreground transition-colors group-hover/row:text-heat",
+                featured ? "text-[15.5px]" : "text-[14.5px]",
               ]}
             >
               {entry.title}
@@ -134,7 +134,7 @@ function rankBadgeClass(rankValue: number): string {
                 stroke-width="2"
                 stroke-linecap="round"
                 stroke-linejoin="round"
-                class="ms-0.5 inline-block size-3 -translate-y-px align-baseline text-muted-foreground transition-colors group-hover/row:text-heat"
+                class="ms-1 inline-block size-3.5 -translate-y-px align-baseline text-ink-tertiary opacity-50 transition-colors duration-150 group-hover/row:text-heat group-hover/row:opacity-100"
                 aria-hidden
               >
                 <path d="M7 17 17 7" />
@@ -143,11 +143,33 @@ function rankBadgeClass(rankValue: number): string {
             </h3>
           </a>
         ) : (
-          <h3 class="mt-1 line-clamp-2 text-sm leading-snug font-medium text-foreground">{entry.title}</h3>
+          <h3
+            class:list={[
+              "mt-1.5 line-clamp-2 leading-snug font-medium text-foreground",
+              featured ? "text-[15.5px]" : "text-[14.5px]",
+            ]}
+          >
+            {entry.title}
+          </h3>
         )
       }
 
-      {entry.summary && <p class="mt-1.5 line-clamp-2 text-[13px] leading-relaxed text-muted-foreground">{entry.summary}</p>}
+      {
+        entry.summary && (
+          <p class="mt-1.5 line-clamp-2 text-[13px] leading-[1.65] text-muted-foreground">{entry.summary}</p>
+        )
+      }
     </div>
+
+    {
+      hasHeat && (
+        <span
+          class="num mt-px h-5 shrink-0 rounded-md bg-primary/10 px-1.5 text-[11px] leading-5 font-medium text-heat ring-1 ring-primary/20 ring-inset"
+          title={heatTitle}
+        >
+          {entry.heatLabel}
+        </span>
+      )
+    }
   </div>
 </div>

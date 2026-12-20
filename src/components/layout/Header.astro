@@ -28,37 +28,42 @@ const generatedAtText = formatFull(feed.generatedAt);
 const generatedTimeShort = generatedAtText.split(" ")[1] ?? generatedAtText;
 ---
 
-<header class="sticky top-0 z-40 bg-background">
-  <div class="mx-auto flex h-14 max-w-7xl items-center gap-2.5 px-4 sm:gap-3 lg:border-b lg:border-hairline">
+<header
+  class="sticky top-0 z-40 border-b border-hairline bg-background/80 backdrop-blur-xl supports-[backdrop-filter]:bg-background/70"
+>
+  <div class="mx-auto flex h-14 max-w-7xl items-center gap-2.5 px-4 sm:h-16 sm:gap-3">
     <a
       href={withBase("/")}
       aria-label="AI 日报 · 返回总览"
-      class="flex min-h-10 shrink-0 items-center gap-2 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring/50 sm:min-h-8"
+      class="flex min-h-10 shrink-0 items-center gap-2 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring/50 sm:min-h-8"
     >
       <span
         aria-hidden
-        class="flex size-7 items-center justify-center rounded-md bg-primary text-[15px] font-semibold text-primary-foreground"
+        class="brand-mark flex size-7 items-center justify-center rounded-[9px] text-[15px] font-semibold sm:size-8 sm:text-base"
       >
         日
       </span>
-      <span class="hidden text-[15px] font-semibold tracking-[-0.2px] sm:inline">AI 日报</span>
+      <span class="text-[15px] font-semibold sm:text-base">AI 日报</span>
     </a>
 
+    <span aria-hidden class="hidden h-4 w-px bg-hairline md:block"></span>
+
     <span
-      class="num min-w-0 truncate text-xs text-muted-foreground"
+      class="num flex min-w-0 items-center gap-1.5 truncate text-xs text-muted-foreground"
       title={`数据抓取时间：${generatedAtText}（UTC+8）`}
     >
-      <span class="hidden sm:inline">抓取于 {generatedAtText}</span>
-      <span class="sm:hidden">抓取于 {generatedTimeShort}</span>
+      <span aria-hidden class="size-1.5 shrink-0 rounded-full bg-primary"></span>
+      <span class="hidden md:inline">抓取于 {generatedAtText}（UTC+8）</span>
+      <span class="md:hidden">抓取于 {generatedTimeShort}</span>
     </span>
 
-    <div class="ml-auto flex shrink-0 items-center gap-1">
+    <div class="ml-auto flex shrink-0 items-center gap-0.5 sm:gap-1">
       <a
         href={withBase("/daily/")}
         class:list={[
-          "inline-flex h-10 items-center rounded-md px-2.5 text-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/50 sm:h-8 sm:px-3",
+          "hidden h-8 items-center rounded-lg px-3 text-[13px] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/50 md:inline-flex",
           active === "daily"
-            ? "bg-surface-2 font-medium text-foreground"
+            ? "bg-surface-2 font-medium text-foreground ring-1 ring-hairline-strong"
             : "text-muted-foreground hover:bg-surface-2 hover:text-foreground",
         ]}
       >
@@ -70,9 +75,9 @@ const generatedTimeShort = generatedAtText.split(" ")[1] ?? generatedAtText;
         title="搜索全部内容"
         aria-current={active === "search" ? "page" : undefined}
         class:list={[
-          "inline-flex size-10 shrink-0 items-center justify-center rounded-md outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/50 sm:size-8",
+          "inline-flex size-10 shrink-0 items-center justify-center rounded-lg outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/50 sm:size-8",
           active === "search"
-            ? "bg-surface-2 text-foreground"
+            ? "bg-surface-2 text-foreground ring-1 ring-hairline-strong"
             : "text-muted-foreground hover:bg-surface-2 hover:text-foreground",
         ]}
       >
@@ -90,6 +95,7 @@ const generatedTimeShort = generatedAtText.split(" ")[1] ?? generatedAtText;
           <path d="m21 21-4.3-4.3" />
         </svg>
       </a>
+      <span aria-hidden class="mx-0.5 hidden h-4 w-px bg-hairline sm:block"></span>
       <RefreshButton client:load generatedAt={feed.generatedAt} />
       <ThemeToggle client:load />
     </div>
@@ -97,7 +103,7 @@ const generatedTimeShort = generatedAtText.split(" ")[1] ?? generatedAtText;
 
   {/* 移动端：分组导航横向滚动条 */}
   <nav
-    class="scroll-thin flex gap-1 overflow-x-auto border-b border-hairline px-3 pb-2 lg:hidden"
+    class="scroll-thin flex gap-1 overflow-x-auto border-t border-hairline-soft px-3 py-2 lg:hidden"
     aria-label="分组导航"
     data-mobile-nav
   >
@@ -106,14 +112,15 @@ const generatedTimeShort = generatedAtText.split(" ")[1] ?? generatedAtText;
         href={item.href}
         aria-current={active === item.id ? "page" : undefined}
         class:list={[
-          "inline-flex h-10 shrink-0 items-center rounded-full px-3.5 text-xs whitespace-nowrap outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/50",
+          "inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-xs whitespace-nowrap outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/50",
           active === item.id
-            ? "bg-surface-3 font-medium text-foreground"
-            : "text-muted-foreground hover:bg-surface-2 hover:text-foreground",
+            ? "bg-surface-2 font-medium text-foreground shadow-[inset_0_1px_0_var(--edge-highlight)] ring-1 ring-hairline-strong"
+            : "text-muted-foreground hover:bg-surface-1 hover:text-foreground",
         ]}
       >
+        {active === item.id && <span aria-hidden class="size-1 rounded-full bg-primary" />}
         {item.label}
-        {item.count !== null && <span class="num ml-1 text-muted-foreground">{item.count}</span>}
+        {item.count !== null && <span class="num text-[10px] text-muted-foreground">{item.count}</span>}
       </a>
     ))}
   </nav>

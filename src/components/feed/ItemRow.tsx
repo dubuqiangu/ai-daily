@@ -21,13 +21,9 @@ export interface ItemRowProps {
   nowIso?: string;
 }
 
-function rankBadgeClass(rank: number): string {
-  if (rank <= 3) return "bg-primary/12 text-heat";
-  return "bg-surface-2 text-muted-foreground";
-}
-
 /**
- * 通用条目行：来源色点 + 来源名（外链官网）+ 标题（外链原文）+ 摘要 + 相对时间 + 热度徽章。
+ * 通用条目行：左侧名次（可选）+ 中间来源/标题/摘要 + 右侧热度徽章。
+ * 元信息换行只在自身行内，标题与右上箭头是同一行的独立弹性项，不会错位换行。
  * 整行点击区域由标题链接的 ::after 铺满（source anchor 提到更高层级，避免被覆盖）；
  * 来源名是独立的官网链接，和原文链接互不嵌套。
  */
@@ -53,27 +49,43 @@ export const ItemRow = memo(function ItemRow({
   const matchedLabels = matchedSources.map((sourceId) => sourceLabel(sourceId));
   const safeItemUrl = isSafeExternalUrl(item.url) ? item.url.trim() : null;
   const safeSourceSite = sourceSite && isSafeExternalUrl(sourceSite) ? sourceSite.trim() : null;
+  const hasRank = rank !== undefined;
+  const hasHeat = Boolean(heat);
 
   return (
     <div
       className={cn(
-        "group relative block px-4 py-3 transition-colors hover:bg-surface-2",
+        "group relative block transition-colors hover:bg-surface-2/70",
         read && "opacity-60",
       )}
     >
-      <div className="flex items-baseline gap-2.5">
-        {rank !== undefined && (
+      {/* 悬停时的左侧强调线：给列表一点终端感，不喧宾夺主 */}
+      <span
+        aria-hidden
+        className="pointer-events-none absolute inset-y-2.5 left-0 w-[2px] rounded-full bg-primary opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-within:opacity-100"
+      />
+      <div
+        className={cn(
+          "grid items-start gap-x-3 px-4 py-3.5",
+          hasRank && hasHeat && "grid-cols-[28px_minmax(0,1fr)_auto]",
+          hasRank && !hasHeat && "grid-cols-[28px_minmax(0,1fr)]",
+          !hasRank && hasHeat && "grid-cols-[minmax(0,1fr)_auto]",
+          !hasRank && !hasHeat && "grid-cols-[minmax(0,1fr)]",
+        )}
+      >
+        {hasRank && (
           <span
             className={cn(
-              "num inline-flex size-5 shrink-0 translate-y-0.5 items-center justify-center rounded-xs text-[11px] font-semibold",
-              rankBadgeClass(rank),
+              "num pt-px text-right text-[13px] leading-5 font-semibold tracking-[-0.02em]",
+              rank! <= 3 ? "text-heat" : "text-ink-tertiary",
             )}
           >
-            {rank}
+            {String(rank).padStart(2, "0")}
           </span>
         )}
-        <div className="min-w-0 flex-1">
-          <div className="flex min-w-0 items-center gap-2 text-xs text-muted-foreground">
+
+        <div className="min-w-0">
+          <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-[11.5px] leading-4 text-muted-foreground">
             {safeSourceSite ? (
               <a
                 href={safeSourceSite}
@@ -82,19 +94,27 @@ export const ItemRow = memo(function ItemRow({
                 title={`打开 ${itemSourceLabel} 官网（新窗口）`}
                 className="relative z-10 inline-flex min-w-0 items-center gap-1.5 rounded-sm outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
               >
-                <span aria-hidden className="size-1.5 shrink-0 rounded-full" style={{ backgroundColor: sourceColor }} />
+                <span
+                  aria-hidden
+                  className="size-1.5 shrink-0 rounded-full"
+                  style={{ backgroundColor: sourceColor }}
+                />
                 <span className="truncate">{itemSourceLabel}</span>
-                <ArrowUpRight aria-hidden className="size-2.5 shrink-0 opacity-60" />
+                <ArrowUpRight aria-hidden className="size-2.5 shrink-0 opacity-50" />
               </a>
             ) : (
               <span className="inline-flex min-w-0 items-center gap-1.5" title={`来源：${itemSourceLabel}`}>
-                <span aria-hidden className="size-1.5 shrink-0 rounded-full" style={{ backgroundColor: sourceColor }} />
+                <span
+                  aria-hidden
+                  className="size-1.5 shrink-0 rounded-full"
+                  style={{ backgroundColor: sourceColor }}
+                />
                 <span className="truncate">{itemSourceLabel}</span>
               </span>
             )}
             {matchedSources.length > 0 && (
               <span
-                className="shrink-0 rounded-xs border border-hairline bg-surface-2 px-1 py-px text-[10px] leading-4 text-muted-foreground"
+                className="shrink-0 rounded-full border border-hairline-soft bg-surface-2 px-1.5 py-px text-[10px] leading-4 text-muted-foreground"
                 title={`同时被这些来源收录：${matchedLabels.join("、")}`}
               >
                 +{matchedSources.length} 源
@@ -109,42 +129,39 @@ export const ItemRow = memo(function ItemRow({
               </span>
             ) : (
               <span
-                className="shrink-0 rounded-xs border border-hairline bg-surface-2 px-1 py-px text-[10px] leading-4 text-muted-foreground"
+                className="shrink-0 rounded-full border border-hairline-soft bg-surface-2 px-1.5 py-px text-[10px] leading-4 text-muted-foreground"
                 title={item.publishedAt ? undefined : "该来源未提供发布时间"}
               >
                 未注明时间
               </span>
             )}
-            {heat && (
-              <Badge variant="heat" className="num ml-auto shrink-0 px-1.5 py-0.5 font-medium" title={heatTitle}>
-                {heat}
-              </Badge>
-            )}
           </div>
-          <h3 className="mt-1 line-clamp-2 text-sm leading-snug font-medium text-foreground transition-colors group-hover:text-heat">
+
+          <h3 className="mt-1.5 text-[14.5px] leading-snug font-medium text-foreground">
             {safeItemUrl ? (
               <a
                 href={safeItemUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 onClick={() => onOpen(item.id)}
-                className="rounded-sm outline-none after:absolute after:inset-0 focus-visible:ring-2 focus-visible:ring-ring/50"
+                className="rounded-sm outline-none transition-colors after:absolute after:inset-0 group-hover:text-heat focus-visible:ring-2 focus-visible:ring-ring/50"
               >
                 {displayTitle}
                 <ArrowUpRight
                   aria-hidden
-                  className="ms-0.5 inline-block size-3 -translate-y-px align-baseline text-muted-foreground transition-colors group-hover:text-heat"
+                  className="ms-1 inline-block size-3.5 -translate-y-px align-baseline text-ink-tertiary opacity-50 transition-colors duration-150 group-hover:text-heat group-hover:opacity-100"
                 />
               </a>
             ) : (
               displayTitle
             )}
           </h3>
+
           {item.summary && (
-            <p className="mt-1.5 line-clamp-2 text-[13px] leading-relaxed text-muted-foreground">
+            <p className="mt-1.5 line-clamp-2 text-[13px] leading-[1.65] text-muted-foreground">
               {item.summarySource === "ai" && (
                 <span
-                  className="relative -top-px me-1 inline-block rounded-xs border border-hairline bg-surface-2 px-1 text-[10px] leading-4 font-medium tracking-wide text-muted-foreground uppercase"
+                  className="relative -top-px me-1.5 inline-block rounded-[4px] border border-primary/25 bg-primary/10 px-1 align-baseline text-[9.5px] leading-4 font-semibold tracking-[0.08em] text-heat uppercase"
                   title="由 AI 生成的摘要"
                 >
                   AI
@@ -154,6 +171,16 @@ export const ItemRow = memo(function ItemRow({
             </p>
           )}
         </div>
+
+        {hasHeat && (
+          <Badge
+            variant="heat"
+            className="num mt-px h-5 shrink-0 px-1.5 py-0 font-medium"
+            title={heatTitle}
+          >
+            {heat}
+          </Badge>
+        )}
       </div>
     </div>
   );

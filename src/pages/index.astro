@@ -4,7 +4,6 @@ import Header from "@/components/layout/Header.astro";
 import Sidebar from "@/components/layout/Sidebar.astro";
 import GroupCards from "@/components/overview/GroupCards.astro";
 import OverviewRail from "@/components/overview/OverviewRail.astro";
-import SnapshotStats from "@/components/overview/SnapshotStats.astro";
 import FailedSources from "@/components/overview/FailedSources.astro";
 import DailyDigestCard from "@/components/overview/DailyDigestCard.astro";
 import { HeatChart } from "@/components/charts/HeatChart";
@@ -12,6 +11,14 @@ import { SourcePanel, SOURCE_PANEL_TITLE } from "@/components/feed/SourcePanel";
 import { TopBoard } from "@/components/feed/TopBoard";
 import SourceCredibility from "@/components/overview/SourceCredibility.astro";
 import { feed, topBoardItems } from "@/lib/data";
+import { formatFull } from "@/lib/format";
+
+const generatedAtText = formatFull(feed.generatedAt);
+const [generatedDate = "", generatedTime = ""] = generatedAtText.split(" ");
+const okSourceCount = feed.sources.filter((source) => source.ok).length;
+const WEEKDAYS = ["周日", "周一", "周二", "周三", "周四", "周五", "周六"];
+const weekdayLabel =
+  WEEKDAYS[new Date(`${generatedDate}T00:00:00+08:00`).getUTCDay()] ?? "";
 ---
 
 <Layout title="AI 日报 · 热度总览">
@@ -21,30 +28,90 @@ import { feed, topBoardItems } from "@/lib/data";
     <Sidebar active="overview" />
 
     {/* scroll-mt 设成一屏高：「跳到主要内容」/「回到顶部」都落回页面最顶端，避开 sticky 头部与提示条 */}
-    <main id="main-content" tabindex="-1" class="min-w-0 scroll-mt-[100vh] space-y-8 py-6 outline-none lg:py-8">
-      <section>
-        <h1 class="text-2xl font-semibold tracking-[-0.5px]">今日热度总览</h1>
-        <p class="mt-1.5 text-sm text-muted-foreground">
-          跨 {feed.sources.length} 个来源聚合的 {feed.items.length} 条内容 · 按分组查看全部内容
-        </p>
+    <main id="main-content" tabindex="-1" class="min-w-0 scroll-mt-[100vh] space-y-7 py-6 outline-none lg:py-8">
+      {/* 今日情报 masthead：眉题 + 日期 + 关键数字（编辑化排版） */}
+      <section
+        class="reveal relative isolate overflow-hidden rounded-2xl border border-hairline bg-surface-1 px-5 py-6 shadow-[inset_0_1px_0_var(--panel-highlight)] sm:px-7 sm:py-8"
+        aria-label="今日情报"
+      >
+        <div aria-hidden class="grid-bg pointer-events-none absolute inset-0 -z-10"></div>
+        <div
+          aria-hidden
+          class="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-primary/40 to-transparent"
+        >
+        </div>
+
+        <div class="flex flex-wrap items-start justify-between gap-x-6 gap-y-4">
+          <div class="min-w-0">
+            <p class="kicker flex items-center gap-2 text-[10px] sm:text-[11px]">
+              <span aria-hidden class="h-px w-5 bg-primary"></span>
+              AI 日报 · 每日情报
+            </p>
+            <h1 class="mt-3 text-[30px] leading-[1.08] font-semibold sm:text-[40px]">
+              今日热度总览
+            </h1>
+            <p class="mt-2.5 max-w-xl text-sm leading-relaxed text-muted-foreground">
+              跨 {feed.sources.length} 个来源聚合的 {feed.items.length} 条内容 · 按分组查看全部内容
+            </p>
+          </div>
+          <div class="flex shrink-0 flex-col items-start gap-1 sm:items-end">
+            <span class="num text-[24px] leading-none font-medium tracking-[-0.02em] text-ink-secondary sm:text-[28px]">
+              {generatedDate.replaceAll("-", ".")}
+            </span>
+            <span class="num text-[11px] text-muted-foreground">{weekdayLabel} · UTC+8</span>
+          </div>
+        </div>
+
+        <dl
+          class="reveal mt-6 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-hairline-soft bg-hairline-soft sm:grid-cols-4"
+          style="--reveal-delay: 120ms"
+        >
+          <div class="bg-surface-1 px-3.5 py-3 sm:px-4">
+            <dt class="kicker text-[10px]">本期条目</dt>
+            <dd class="num mt-1.5 text-[26px] leading-none font-semibold tracking-[-0.03em]">
+              {feed.items.length}
+            </dd>
+          </div>
+          <div class="bg-surface-1 px-3.5 py-3 sm:px-4">
+            <dt class="kicker text-[10px]">信息源</dt>
+            <dd class="num mt-1.5 text-[26px] leading-none font-semibold tracking-[-0.03em]">
+              {feed.sources.length}
+            </dd>
+          </div>
+          <div class="bg-surface-1 px-3.5 py-3 sm:px-4">
+            <dt class="kicker text-[10px]">正常来源</dt>
+            <dd class="num mt-1.5 text-[26px] leading-none font-semibold tracking-[-0.03em]">
+              <span class:list={[okSourceCount < feed.sources.length && "text-warning"]}>{okSourceCount}</span>
+              <span class="text-sm font-normal text-muted-foreground">/{feed.sources.length}</span>
+            </dd>
+          </div>
+          <div class="bg-surface-1 px-3.5 py-3 sm:px-4">
+            <dt class="kicker text-[10px]">更新时刻（UTC+8）</dt>
+            <dd class="num mt-1.5 text-[26px] leading-none font-semibold tracking-[-0.03em]">
+              {generatedTime}
+            </dd>
+          </div>
+        </dl>
       </section>
 
-      {/* 移动端 / 中小屏：数据概况紧凑条（xl 及以上看右侧栏） */}
-      <SnapshotStats compact />
-
-      <DailyDigestCard />
+      <div class="reveal" style="--reveal-delay: 80ms">
+        <DailyDigestCard />
+      </div>
 
       <TopBoard client:load items={topBoardItems()} sources={feed.sources} nowIso={feed.generatedAt} />
 
       <section aria-label="按分组浏览">
-        <h2 class="mb-3 text-[15px] font-semibold tracking-[-0.2px]">按分组浏览</h2>
+        <div class="mb-3 flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
+          <h2 class="text-[17px] font-semibold">按分组浏览</h2>
+          <span class="text-xs text-muted-foreground">5 个分组 · 点击进入完整列表</span>
+        </div>
         <GroupCards />
       </section>
 
       {/* 移动端 / 中小屏：口径说明、图表与信息源筛选收进可折叠区（lg 起信息源筛选在左侧栏；xl 起图表与口径在右侧栏） */}
       <div class="space-y-3 xl:hidden">
-        <details class="group rounded-lg border border-hairline bg-surface-1">
-          <summary class="flex cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-4 py-3 text-sm font-medium select-none transition-colors hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50">
+        <details class="group panel overflow-hidden">
+          <summary class="flex cursor-pointer list-none items-center justify-between gap-2 px-4 py-3 text-sm font-medium select-none transition-colors hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50">
             <span>数据说明与来源统计</span>
             <svg
               viewBox="0 0 24 24"
@@ -62,12 +129,12 @@ import { feed, topBoardItems } from "@/lib/data";
           <div class="space-y-4 border-t border-hairline p-4">
             <FailedSources />
             <SourceCredibility />
-            <HeatChart client:visible sources={feed.sources} limit={8} title="各来源条目数 · 前 8" />
+            <HeatChart sources={feed.sources} limit={8} title="各来源条目数 · 前 8" />
           </div>
         </details>
 
-        <details class="group rounded-lg border border-hairline bg-surface-1 lg:hidden">
-          <summary class="flex cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-4 py-3 text-sm font-medium select-none transition-colors hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50">
+        <details class="group panel overflow-hidden lg:hidden">
+          <summary class="flex cursor-pointer list-none items-center justify-between gap-2 px-4 py-3 text-sm font-medium select-none transition-colors hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50">
             <span>{SOURCE_PANEL_TITLE}（{feed.sources.length} 个源）</span>
             <svg
               viewBox="0 0 24 24"

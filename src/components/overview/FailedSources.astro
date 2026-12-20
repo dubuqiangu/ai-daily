@@ -8,8 +8,12 @@ const groupLabel = (groupId: string) => GROUPS.find((group) => group.id === grou
 
 {
   failedSources.length > 0 && (
-    <section aria-label="抓取失败来源" class="rounded-lg border border-dashed border-hairline bg-surface-1 p-3">
-      <h2 class="mb-2 text-xs font-medium tracking-[0.4px] text-warning uppercase">这些来源这次没抓到新内容</h2>
+    <section aria-label="抓取失败来源" class="panel relative overflow-hidden p-3.5">
+      <span
+        aria-hidden
+        class="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-warning/60 to-transparent"
+      />
+      <h2 class="kicker mb-2.5 text-[10px] text-warning">这些来源这次没抓到新内容</h2>
       <ul class="space-y-1 text-xs text-muted-foreground">
         {failedSources.map((source) => {
           const site = sourceSite(source.id);

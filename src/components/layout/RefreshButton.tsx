@@ -58,7 +58,7 @@ export function RefreshButton({ generatedAt }: RefreshButtonProps) {
           role="status"
           aria-live="polite"
           className={cn(
-            "absolute top-full right-0 z-50 mt-1.5 w-max max-w-56 rounded-md border border-hairline-strong bg-popover px-2.5 py-1.5 text-xs leading-relaxed",
+            "absolute top-full right-0 z-50 mt-1.5 w-max max-w-56 rounded-lg border border-hairline-strong bg-popover px-2.5 py-1.5 text-xs leading-relaxed shadow-[var(--shadow-panel)]",
             isError ? "border-warning/40 text-warning" : "text-muted-foreground",
           )}
         >
@@ -70,7 +70,7 @@ export function RefreshButton({ generatedAt }: RefreshButtonProps) {
         <div
           role="status"
           aria-live="polite"
-          className="fixed right-3 bottom-3 z-50 flex max-w-[calc(100vw-1.5rem)] items-center gap-2 rounded-lg border border-hairline-strong bg-popover px-3 py-2 text-xs sm:right-4 sm:bottom-4"
+          className="fixed right-3 bottom-3 z-50 flex max-w-[calc(100vw-1.5rem)] items-center gap-2 rounded-xl border border-hairline-strong bg-popover px-3 py-2 text-xs shadow-[var(--shadow-raised)] sm:right-4 sm:bottom-4"
         >
           <span className="font-medium text-foreground">发现新版本</span>
           <button

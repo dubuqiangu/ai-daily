@@ -133,51 +133,57 @@ export function GlobalSearch({ sources, nowIso }: GlobalSearchProps) {
   const resultsHeading = hasQuery ? "搜索结果" : `「${activeGroupLabel}」分组的全部内容`;
 
   return (
-    <div data-global-search className="flex flex-col gap-3">
+    <div data-global-search className="flex flex-col gap-4">
       {status !== "ready" ? (
         <SearchStatusPanel status={status} errorDetail={errorDetail} onRetry={() => void loadIndex()} />
       ) : (
         <>
-          <div className="flex flex-wrap items-center gap-2">
-            <label className="relative min-w-0 flex-1">
-              <SearchIcon
-                aria-hidden
-                className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground"
-              />
-              <input
-                type="search"
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
-                aria-label="搜索全部内容"
-                placeholder="搜索标题、摘要或来源…"
-                autoComplete="off"
-                className="h-10 w-full rounded-md border border-hairline bg-surface-1 ps-8 pe-3 text-sm text-foreground outline-none transition-colors placeholder:text-muted-foreground focus-visible:border-hairline-strong focus-visible:ring-2 focus-visible:ring-ring/50 sm:h-8 [&::-webkit-search-cancel-button]:appearance-none [&::-webkit-search-decoration]:appearance-none"
-              />
-            </label>
-            {query.length > 0 && (
-              <Button
-                variant="secondary"
-                size="sm"
-                className="h-10 shrink-0 gap-1 px-3 text-xs sm:h-8"
-                onClick={clearQuery}
-              >
-                <X aria-hidden className="size-3" />
-                清空搜索
-              </Button>
-            )}
+          <div className="panel relative overflow-hidden p-3 sm:p-4">
+            <span
+              aria-hidden
+              className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-primary/45 to-transparent"
+            />
+            <div className="flex flex-wrap items-center gap-2">
+              <label className="relative min-w-0 flex-1">
+                <SearchIcon
+                  aria-hidden
+                  className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-ink-tertiary"
+                />
+                <input
+                  type="search"
+                  value={query}
+                  onChange={(event) => setQuery(event.target.value)}
+                  aria-label="搜索全部内容"
+                  placeholder="搜索标题、摘要或来源…"
+                  autoComplete="off"
+                  className="h-12 w-full rounded-xl border border-hairline bg-background/70 ps-10 pe-4 text-[15px] text-foreground shadow-[inset_0_1px_2px_rgba(0,0,0,0.12)] outline-none transition-all duration-200 placeholder:text-muted-foreground focus-visible:border-primary/50 focus-visible:ring-2 focus-visible:ring-ring/40 sm:h-11 [&::-webkit-search-cancel-button]:appearance-none [&::-webkit-search-decoration]:appearance-none"
+                />
+              </label>
+              {query.length > 0 && (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  className="h-12 shrink-0 gap-1 px-3.5 text-xs sm:h-11"
+                  onClick={clearQuery}
+                >
+                  <X aria-hidden className="size-3.5" />
+                  清空搜索
+                </Button>
+              )}
+            </div>
+            <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2">
+              <SearchGroupChips value={group} onChange={setGroup} />
+              <p className="text-[11.5px] leading-relaxed text-muted-foreground">
+                覆盖全部 <span className="num text-foreground">{entries.length}</span>{" "}
+                条内容，不受「信息源筛选」里的隐藏设置影响。
+              </p>
+            </div>
           </div>
-
-          <SearchGroupChips value={group} onChange={setGroup} />
-
-          <p className="text-xs leading-relaxed text-muted-foreground">
-            搜索范围覆盖全部 <span className="num text-foreground">{entries.length}</span>{" "}
-            条内容，不受「信息源筛选」里的隐藏设置影响。
-          </p>
 
           <p
             role="status"
             aria-live="polite"
-            className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-muted-foreground"
+            className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 px-0.5 text-xs text-muted-foreground"
           >
             {hasQuery ? (
               <>
@@ -230,7 +236,10 @@ export function GlobalSearch({ sources, nowIso }: GlobalSearchProps) {
             />
           ) : (
             <section aria-label="搜索结果" className="flex flex-col gap-3">
-              <h2 className="text-[15px] font-semibold tracking-[-0.2px]">{resultsHeading}</h2>
+              <h2 className="flex items-baseline gap-2 text-[17px] font-semibold">
+                <span aria-hidden className="h-px w-4 self-center bg-primary" />
+                {resultsHeading}
+              </h2>
               <SearchResults
                 entries={results}
                 sources={sources}

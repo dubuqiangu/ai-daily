@@ -9,8 +9,8 @@ const staleSources = feed.sources.filter((source) => !source.ok && source.stale)
 const mergedItems = feed.items.filter((item) => (item.matchedSources?.length ?? 0) > 0).length;
 ---
 
-<section aria-label="数据说明" class="rounded-lg border border-hairline bg-surface-1 p-3">
-  <h2 class="text-xs font-medium tracking-[0.4px] text-muted-foreground uppercase">数据说明</h2>
+<section aria-label="数据说明" class="panel p-3.5">
+  <h2 class="kicker">数据说明</h2>
   <ul class="mt-2.5 space-y-2 text-xs leading-relaxed text-muted-foreground">
     <li class="flex items-start gap-2">
       <span

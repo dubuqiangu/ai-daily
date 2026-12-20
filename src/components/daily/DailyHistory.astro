@@ -16,14 +16,16 @@ const { dates, activeDate } = Astro.props;
       <li>
         <a
           href={withBase(`/daily/${date}/`)}
+          aria-current={date === activeDate ? "page" : undefined}
           class:list={[
-            "num flex min-h-9 items-center rounded-md px-2.5 py-1.5 text-[13px] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/50",
+            "num flex min-h-9 items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-[13px] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/50",
             date === activeDate
-              ? "bg-surface-2 font-medium text-foreground"
-              : "text-muted-foreground hover:bg-surface-2 hover:text-foreground",
+              ? "bg-surface-2 font-medium text-foreground shadow-[inset_0_1px_0_var(--edge-highlight)] ring-1 ring-hairline-strong"
+              : "text-muted-foreground hover:bg-surface-1 hover:text-foreground",
           ]}
         >
           {date}
+          {date === activeDate && <span aria-hidden class="size-1 rounded-full bg-primary" />}
         </a>
       </li>
     ))

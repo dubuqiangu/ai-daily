@@ -17,30 +17,38 @@ const sourceScopeHint =
   active === "overview"
     ? "隐藏后立即过滤「全站热门」榜单；分组卡片与每日摘要保持不变。"
     : "隐藏后立即过滤本组列表。";
+
+const navItemClass =
+  "relative flex min-h-10 items-center gap-2 rounded-lg px-2.5 py-2 text-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/50";
+const navActiveClass =
+  "bg-surface-2 font-medium text-foreground shadow-[inset_0_1px_0_var(--edge-highlight)] ring-1 ring-hairline-strong";
+const navIdleClass = "text-muted-foreground hover:bg-surface-1 hover:text-foreground";
 ---
 
 <aside class="hidden lg:block">
   <div class="sticky top-20 max-h-[calc(100dvh-11rem)]">
     <div class="scroll-side flex max-h-[calc(100dvh-11rem)] flex-col gap-5 overflow-y-auto pe-1.5 pb-10">
       <nav aria-label="分组导航">
-        <p class="mb-2 text-xs font-medium tracking-[0.4px] text-muted-foreground uppercase">按分组浏览</p>
+        <p class="kicker mb-2 flex items-center gap-2 text-[10px]">
+          <span aria-hidden class="h-px w-3.5 bg-hairline-strong"></span>
+          按分组浏览
+        </p>
         <ul class="space-y-0.5">
           {GROUPS.map((group) => (
             <li>
               <a
                 href={withBase(`/group/${group.id}/`)}
                 aria-current={active === group.id ? "page" : undefined}
-                class:list={[
-                  "relative flex min-h-10 items-center gap-2 rounded-md px-2.5 py-2 text-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/50",
-                  active === group.id
-                    ? "bg-surface-2 font-medium text-foreground"
-                    : "text-muted-foreground hover:bg-surface-1 hover:text-foreground",
-                ]}
+                class:list={[navItemClass, active === group.id ? navActiveClass : navIdleClass]}
               >
                 {active === group.id && (
-                  <span aria-hidden class="absolute inset-y-1.5 left-0 w-0.5 rounded-full bg-primary" />
+                  <span aria-hidden class="absolute inset-y-2 left-0 w-[2px] rounded-full bg-primary" />
                 )}
-                <span aria-hidden class="size-1.5 shrink-0 rounded-full" style={`background-color:${group.accent}`} />
+                <span
+                  aria-hidden
+                  class="size-1.5 shrink-0 rounded-full"
+                  style={`background-color:${group.accent}; box-shadow: 0 0 0 2.5px color-mix(in srgb, ${group.accent} 18%, transparent)`}
+                />
                 <span class="min-w-0 flex-1 truncate">{group.label}</span>
                 <span class="num text-xs text-muted-foreground">{groupCount(group.id)}</span>
               </a>
@@ -49,19 +57,14 @@ const sourceScopeHint =
         </ul>
       </nav>
 
-      <nav aria-label="全站搜索" class="border-t border-hairline pt-4">
+      <nav aria-label="全站搜索" class="border-t border-hairline-soft pt-4">
         <a
           href={withBase("/search/")}
           aria-current={active === "search" ? "page" : undefined}
-          class:list={[
-            "relative flex min-h-10 items-center gap-2 rounded-md px-2.5 py-2 text-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/50",
-            active === "search"
-              ? "bg-surface-2 font-medium text-foreground"
-              : "text-muted-foreground hover:bg-surface-1 hover:text-foreground",
-          ]}
+          class:list={[navItemClass, active === "search" ? navActiveClass : navIdleClass]}
         >
           {active === "search" && (
-            <span aria-hidden class="absolute inset-y-1.5 left-0 w-0.5 rounded-full bg-primary" />
+            <span aria-hidden class="absolute inset-y-2 left-0 w-[2px] rounded-full bg-primary" />
           )}
           <svg
             viewBox="0 0 24 24"
@@ -82,17 +85,23 @@ const sourceScopeHint =
 
       {
         showSources && (
-          <div class="border-t border-hairline pt-4">
+          <div class="border-t border-hairline-soft pt-4">
             <SourcePanel client:load sources={feed.sources} scopeHint={sourceScopeHint} />
           </div>
         )
       }
 
-      <p class="num border-t border-hairline pt-4 text-xs leading-relaxed text-muted-foreground">
-        抓取于
-        <br />
-        {formatFull(feed.generatedAt)}（UTC+8）
-      </p>
+      <div class="flex items-start gap-2 border-t border-hairline-soft pt-4 text-xs leading-relaxed text-muted-foreground">
+        <span
+          aria-hidden
+          class="mt-1.5 size-1.5 shrink-0 rounded-full bg-primary"
+        ></span>
+        <p class="num">
+          抓取于
+          <br />
+          {formatFull(feed.generatedAt)}（UTC+8）
+        </p>
+      </div>
     </div>
   </div>
 </aside>

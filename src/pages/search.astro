@@ -26,10 +26,18 @@ const fallbackLinkClass =
 
     {/* scroll-mt 设成一屏高：「跳到主要内容」落回页面最顶端，避开 sticky 头部与提示条 */}
     <main id="main-content" tabindex="-1" class="min-w-0 scroll-mt-[100vh] space-y-5 py-6 outline-none lg:py-8">
-      <header>
-        <h1 class="text-2xl font-semibold tracking-[-0.5px]">全站搜索</h1>
-        <p class="mt-1.5 text-sm text-muted-foreground">
-          在跨 {feed.sources.length} 个来源聚合的全部 {feed.items.length} 条内容中查找，支持标题、摘要与来源名。
+      <header
+        class="reveal relative isolate overflow-hidden rounded-2xl border border-hairline bg-surface-1 px-5 py-5 shadow-[inset_0_1px_0_var(--panel-highlight)] sm:px-7 sm:py-6"
+      >
+        <div aria-hidden class="grid-bg pointer-events-none absolute inset-0 -z-10"></div>
+        <p class="kicker flex items-center gap-2 text-[10px]">
+          <span aria-hidden class="h-px w-4 bg-primary"></span>
+          全站检索 · Search
+        </p>
+        <h1 class="mt-2.5 text-[26px] leading-[1.1] font-semibold sm:text-[32px]">全站搜索</h1>
+        <p class="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">
+          在跨 {feed.sources.length} 个来源聚合的全部 {feed.items.length}{" "}
+          条内容中查找，支持标题、摘要与来源名。
         </p>
       </header>
 
@@ -40,7 +48,7 @@ const fallbackLinkClass =
             display: none;
           }
         </style>
-        <div class="rounded-lg border border-dashed border-hairline bg-surface-1 p-5 text-sm text-muted-foreground">
+        <div class="panel p-5 text-sm text-muted-foreground">
           <p class="font-medium text-foreground">全站搜索需要启用 JavaScript。</p>
           <p class="mt-1 text-xs leading-relaxed">
             也可以直接从下面的页面开始浏览，或者先看看这 10 条热门内容：

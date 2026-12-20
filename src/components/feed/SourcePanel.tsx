@@ -249,7 +249,7 @@ export function SourcePanel({ sources, scopeHint = DEFAULT_SCOPE_HINT, collapsib
             className="group -mx-1 flex w-full items-center gap-1.5 rounded-md px-1 py-0.5 text-left outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/50"
           >
             <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-              <span className="text-xs font-medium tracking-[0.4px] text-muted-foreground uppercase transition-colors group-hover:text-foreground">
+              <span className="kicker text-[10px] transition-colors group-hover:text-foreground">
                 {SOURCE_PANEL_TITLE}
               </span>
               <span className="num text-xs leading-4 font-normal text-muted-foreground">{summaryText}</span>

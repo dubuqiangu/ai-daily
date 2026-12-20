@@ -24,22 +24,35 @@ const sources = sourcesInGroup(meta.id);
     <Sidebar active={meta.id} />
 
     {/* scroll-mt 设成一屏高：「跳到主要内容」落回页面最顶端，避开 sticky 头部与提示条 */}
-    <main id="main-content" tabindex="-1" class="min-w-0 scroll-mt-[100vh] py-6 outline-none lg:py-8">
-      <header class="mb-5">
-        <div class="flex items-center gap-2">
-          <span aria-hidden class="size-2.5 rounded-full" style={`background-color:${meta.accent}`} />
-          <h1 class="text-2xl font-semibold tracking-[-0.5px]">{meta.label}</h1>
-          <span class="num rounded-full bg-surface-2 px-2 py-0.5 text-xs text-muted-foreground">{groupCount(meta.id)} 条</span>
+    <main id="main-content" tabindex="-1" class="min-w-0 scroll-mt-[100vh] space-y-5 py-6 outline-none lg:py-8">
+      <header
+        class="reveal relative isolate overflow-hidden rounded-2xl border border-hairline bg-surface-1 px-5 py-5 shadow-[inset_0_1px_0_var(--panel-highlight)] sm:px-7 sm:py-6"
+      >
+        <div aria-hidden class="grid-bg pointer-events-none absolute inset-0 -z-10"></div>
+        <p class="kicker flex items-center gap-2 text-[10px]">
+          <span aria-hidden class="h-px w-4 bg-primary"></span>
+          分组 · AI 日报
+        </p>
+        <div class="mt-2.5 flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-2">
+          <span
+            aria-hidden
+            class="size-2.5 shrink-0 rounded-full"
+            style={`background-color:${meta.accent}; box-shadow: 0 0 0 3px color-mix(in srgb, ${meta.accent} 20%, transparent)`}
+          ></span>
+          <h1 class="text-[26px] leading-[1.1] font-semibold sm:text-[32px]">{meta.label}</h1>
+          <span class="num rounded-full border border-hairline-soft bg-surface-2 px-2.5 py-1 text-xs text-ink-secondary">
+            <span class="font-semibold text-foreground">{groupCount(meta.id)}</span> 条
+          </span>
         </div>
-        <p class="mt-1.5 text-sm text-muted-foreground">
+        <p class="mt-2 text-sm leading-relaxed text-muted-foreground">
           {meta.description} · 抓取于 {formatFull(feed.generatedAt)}（UTC+8）
         </p>
       </header>
 
       {/* 移动端：信息源筛选折叠面板（只列当前组的源） */}
-      <details class="group mb-4 rounded-lg border border-hairline bg-surface-1 lg:hidden">
-        <summary class="flex cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-3 py-3 text-sm font-medium select-none transition-colors hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50">
-          <span>{SOURCE_PANEL_TITLE}（{sources.length} 个源）</span>
+      <details class="group panel overflow-hidden lg:hidden">
+        <summary class="flex cursor-pointer list-none items-center justify-between gap-2 px-4 py-3 text-sm font-medium select-none transition-colors hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50">
+            <span>{SOURCE_PANEL_TITLE}（{sources.length} 个源）</span>
           <svg
             viewBox="0 0 24 24"
             fill="none"
@@ -53,7 +66,7 @@ const sources = sourcesInGroup(meta.id);
             <path d="m9 18 6-6-6-6" />
           </svg>
         </summary>
-        <div class="border-t border-hairline px-3 py-3">
+        <div class="border-t border-hairline-soft px-3 py-3">
           <SourcePanel client:load sources={sources} collapsible={false} scopeHint="隐藏后立即过滤本组列表。" />
         </div>
       </details>
