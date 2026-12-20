@@ -1,5 +1,6 @@
 ---
 import { sourceSite } from "@/lib/data";
+import IssueShareBar from "@/components/daily/IssueShareBar.astro";
 import { DAILY_OVERVIEW_GENERATED_NOTE } from "@/lib/daily-overview";
 import { latestDailyDigest } from "@/lib/daily-summary";
 import { isSafeExternalUrl, withBase } from "@/lib/url";
@@ -7,6 +8,7 @@ import { isSafeExternalUrl, withBase } from "@/lib/url";
 /**
  * 总览页顶部的「今日日报」卡片：日期 + 今日概要 + 要点前 3 条 + 完整日报入口。
  * 卡片本身不再是单一链接：要点标题直达原文、来源名链接对应官网、「查看完整日报」单独可点（移动端也可见）。
+ * 卡头下方是传播行（复制首页链接 / RSS 订阅），首屏 HTML 里不写动态地址。
  */
 const digest = await latestDailyDigest();
 ---
@@ -40,6 +42,8 @@ const digest = await latestDailyDigest();
           <span aria-hidden>→</span>
         </a>
       </div>
+
+      <IssueShareBar class="mt-3" path="/" title="今日 AI 与开源热点 · AI 日报" />
 
       {digest.overview && (
         <div class="mt-4">

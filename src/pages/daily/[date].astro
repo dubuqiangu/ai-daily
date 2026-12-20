@@ -21,6 +21,6 @@ const rendered = fallbackLoader ? await fallbackLoader() : null;
 const FallbackContent = rendered?.Content ?? null;
 ---
 
-<DailyPage doc={doc} dates={dailyDates} title={`${date} 日报 · AI 日报`} description={description} canonicalPath={`/daily/${date}/`}>
+<DailyPage doc={doc} dates={dailyDates} title={`${date} 日报 · AI 日报`} description={description} canonicalPath={`/daily/${date}/`} path={`/daily/${date}/`}>
   {FallbackContent && <FallbackContent slot="fallback" />}
 </DailyPage>

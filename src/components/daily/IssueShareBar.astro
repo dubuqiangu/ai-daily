@@ -1,0 +1,43 @@
+---
+import { IssueShareActions } from "@/components/daily/IssueShareActions";
+import { withBase } from "@/lib/url";
+
+/**
+ * 日报传播行：复制本期链接 +（支持时）分享 + 静态的 RSS 订阅链接。
+ * 前两项在 IssueShareActions 岛里；RSS 订阅保持纯 Astro 输出，首屏即可用。
+ */
+interface Props {
+  /** 复制 / 分享的站内路径（不含部署 base）：日报页 /daily/<date>/、聚合页 /daily/<latest>/、首页 / */
+  path: string;
+  /** 分享面板标题（通常是当前页面 title） */
+  title: string;
+  class?: string;
+}
+
+const { path, title, class: className } = Astro.props;
+---
+
+<div class:list={["flex flex-wrap items-center gap-2", className]}>
+  <IssueShareActions client:idle path={path} title={title} />
+  <a
+    href={withBase("/rss.xml")}
+    title="订阅每日摘要 RSS（站内文件）"
+    class="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-lg border border-hairline bg-surface-1 px-3 text-xs text-muted-foreground outline-none transition-colors hover:border-hairline-strong hover:bg-surface-2 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 sm:h-8"
+  >
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      class="size-3 text-heat"
+      aria-hidden
+    >
+      <path d="M4 11a9 9 0 0 1 9 9" />
+      <path d="M4 4a16 16 0 0 1 16 16" />
+      <circle cx="5" cy="19" r="1" />
+    </svg>
+    RSS 订阅
+  </a>
+</div>

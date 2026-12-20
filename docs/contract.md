@@ -178,6 +178,15 @@
 - `fetch.yml`：`permissions` 含 `contents: write` + `issues: write`；`Generate daily digest` 后执行 `node scripts/diagnose.mjs --summary`（exit 0，非硬门禁）；失败时自动创建/评论固定标题 `[ops] 定时抓取失败` issue，成功后评论并关闭；issue 步骤 `continue-on-error` 不掩盖原始失败。
 - `pages.yml`：`push` + `workflow_dispatch` + `workflow_run`（`fetch` 完成且 `conclusion == 'success'`；因默认 `GITHUB_TOKEN` push 不触发 `push` 事件）；构建前 `data/latest.json` 年龄 >12h 发 `::warning::`；构建导出 `generatedAt` 供部署后冒烟断言；冒烟请求带 `?smoke=<run_id>` 绕 Pages CDN 缓存，断言首页 200 且含 canonical、`meta.json.generatedAt` 等于本次构建值；冒烟步骤 `continue-on-error` 仅告警，不改变部署成功结论。
 
+## 产品与营销口径（第 11 轮新增）
+
+- 定位一句话：`一页看完今天 AI 与开源热点`；首页 H1 `今日 AI 与开源热点`、title `今日 AI 与开源热点 · AI 日报`、默认 description / `SITE_DESCRIPTION` / RSS `CHANNEL_DESCRIPTION` 统一为 `聚合 GitHub 热榜、AI 新闻、论文、Newsletter 与中文源，按热度排序并直达原文；可订阅 RSS。`。不承诺实时 / 全网 / 最全 / AI 概要必现。
+- 分享链接口径：日报页 `/daily/<date>/`、`/daily/` → 最新一期、首页 `/`；仅客户端点击时读 `location`；`复制本期链接` 用 `navigator.clipboard` → `execCommand` 回退 → 失败提示；`分享` 仅在 `navigator.share` 可用时渲染，取消不报错。
+- 热榜说明行如实说明 `Newsletter` 与 `中文源` 暂无 `heatScore`、不进入日榜按热度排序也不计入周榜累计分（切到这两个分组按发布时间排列）；不伪造热度分。
+- `/about/` 为纯静态信任页，数字从 `feed` / `dailyDates` 构建期插值，不写死条数；页脚允许且仅允许新增 `关于本站` 与 GitHub 仓库两个文字链接。
+- SEO：`/search/` 输出 `noindex` 并从 `sitemap.xml` 移除；`sitemap.xml` 用 `/about/` 替代（共 10 个地址：总览、5 个分组、`/daily/`、各期日报、`/about/`）。
+- 不新增依赖、不新增 localStorage 键、不引入第三方追踪脚本、不使用虚构订阅数 / 读者数。
+
 ## 分工边界
 
 - `scripts/`、`.github/workflows/`、`sources.yaml`、`data/`、`docs/daily/`、`tests/`、`README.md` → 数据 lane（fixer）

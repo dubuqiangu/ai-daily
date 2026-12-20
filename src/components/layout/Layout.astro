@@ -11,6 +11,7 @@ import {
   serializeJsonLd,
   stripBasePath,
 } from "@/lib/seo";
+import { GITHUB_REPO_URL, SITE_DESCRIPTION, SITE_NAME } from "@/lib/site";
 import { withBase } from "@/lib/url";
 
 interface Props {
@@ -18,7 +19,7 @@ interface Props {
   description?: string;
   /** 页面类型：日报页传 "article"，其余默认 "website" */
   type?: "website" | "article";
-  /** 不希望被搜索引擎收录（404 页） */
+  /** 不希望被搜索引擎收录（404、搜索页） */
   noindex?: boolean;
   /** 日报日期（YYYY-MM-DD），用于 Article JSON-LD 的 headline 与 datePublished */
   articleDate?: string | null;
@@ -28,15 +29,12 @@ interface Props {
 
 const {
   title,
-  description = "AI 与开源信息聚合 · 多源热度总览与每日摘要",
+  description = SITE_DESCRIPTION,
   type = "website",
   noindex = false,
   articleDate = null,
   canonicalPath,
 } = Astro.props;
-
-const SITE_NAME = "AI 日报";
-const SITE_DESCRIPTION = "AI 与开源信息聚合 · 多源热度总览与每日摘要";
 
 const generatedAtText = formatFull(feed.generatedAt);
 
@@ -202,6 +200,23 @@ if (homeUrl && !noindex) {
           <span>排名说明：每个来源内先按热度计分，再合并排序</span>
           <span aria-hidden class="hidden text-hairline-tertiary sm:inline">·</span>
           <span>偏好仅保存在本地浏览器</span>
+          <span aria-hidden class="hidden text-hairline-tertiary sm:inline">·</span>
+          <a
+            href={withBase("/about/")}
+            class="w-fit rounded-sm underline-offset-2 outline-none transition-colors hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring/50"
+          >
+            关于本站
+          </a>
+          <span aria-hidden class="hidden text-hairline-tertiary sm:inline">·</span>
+          <a
+            href={GITHUB_REPO_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="inline-flex w-fit items-center gap-0.5 rounded-sm underline-offset-2 outline-none transition-colors hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring/50"
+          >
+            GitHub 开源仓库
+            <span aria-hidden class="text-[10px] opacity-60">↗</span>
+          </a>
         </div>
 
         <details class="group mt-2 text-xs leading-relaxed text-muted-foreground">

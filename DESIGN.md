@@ -578,9 +578,46 @@ Linear 原版只有深色；本站保留浅色模式（`data-theme="light"`）�
 - 排序与候选池完全由 `compareWeeklyEntries` / `buildWeeklyBoard` 决定（见契约），前端不再重排；隐藏源按主 `sourceId` 过滤，未读状态按条目 `id` 与日榜共享。
 
 ### 说明行与空态（周榜）
-- 说明行替换为周榜口径：前缀热色胶囊「近 7 天 · 已有 N 天」（`days.length < windowDays`；满窗只写「近 7 天」），正文「同一条内容每天在自己来源内按排名计分（第 1 名 100 分、第 2 名 90 分…），多天出现就累加，再按累计分从高到低排；「上榜 N 天」是出现过的归档天数；大徽章是累计分，小徽章仍是来源原始热度，不能直接比较；累计型数字不计分；底部细条是累计分相对最高累计分的比例。」。日榜说明文案逐字不变。
+- 说明行替换为周榜口径：前缀热色胶囊「近 7 天 · 已有 N 天」（`days.length < windowDays`；满窗只写「近 7 天」），正文「同一条内容每天在自己来源内按排名计分（第 1 名 100 分、第 2 名 90 分…），多天出现就累加，再按累计分从高到低排；「上榜 N 天」是出现过的归档天数；大徽章是累计分，小徽章仍是来源原始热度，不能直接比较；累计型数字不计分；底部细条是累计分相对最高累计分的比例。」（第 11 轮起末尾追加未计分来源说明，见下）。日榜说明前半段逐字不变（第 11 轮追加见下）。
 - 无归档空态（`weekly.entries.length === 0`）：虚线面板 + `CalendarRange` 图标 +「还没有可用的归档，周榜暂时为空」+ 说明「周榜由每天的归档累计而成，目前还没有读取到任何一天的归档数据；日榜不受影响。」+「查看日榜」按钮切回日榜。
 - 有池但当前范围为空：沿用遮眼图标空态；有隐藏源时给「恢复全部」，否则写「这个分组在近 7 天归档里没有内容」。
+
+## 产品与营销规范（第 11 轮补充）
+
+本轮是产品经理 / 市场营销视角的一轮：重写首屏定位、让「怎么用」在所有宽度可见、给日报补传播入口、把热榜的计分范围如实写清，并新增信任页「关于本站」。不做营销大字号 hero（沿用现有 Linear 面板语言），不新增依赖，不新增 localStorage 键，不引入第三方追踪脚本，不使用虚构订阅数 / 读者数。
+
+### 首屏定位（`src/pages/index.astro`、`Layout.astro`、`rss.xml.ts`）
+- 眉题改为 `AI 日报 · 每 2 小时更新`（替换「每日情报」，与页脚频率口径一致）。
+- H1 改为 `今日 AI 与开源热点`（含对象词；30px / 40px 字号与不换行约束不变）。
+- 副标题改为 `跨 {feed.sources.length} 个来源聚合的 {feed.items.length} 条内容 · 按分组看全部，点开直达原文`（数字继续动态插值）。
+- 首页 `<Layout title="今日 AI 与开源热点 · AI 日报">`；`Layout.astro` 默认 description 与 `SITE_DESCRIPTION` 改为 `聚合 GitHub 热榜、AI 新闻、论文、Newsletter 与中文源，按热度排序并直达原文；可订阅 RSS。`；`rss.xml.ts` 的 `CHANNEL_DESCRIPTION` 同步为同一句。`daily-description.ts` 的 `FALLBACK_DESCRIPTION` 不动（有测试精确断言）。
+- 全文禁用词：实时、全网、最全、AI 摘要（当前 `summarySource === "ai"` 为 0 条）、每天 0 点发布。不造任何订阅数 / 读者数。
+
+### 「怎么用」全宽度可见（`UsageTips.astro`、`index.astro`）
+- `UsageTips.astro` 增 `variant?: "panel" | "list"`（默认 `panel`，行为不变）。`list` 只输出原 5 条提示的 `<ul>`（不输出 `<section>` 与 `<h2>`，避免与 xl 右栏出现两个同名标题）。
+- `index.astro` 的 `<div class="space-y-3 xl:hidden">` 内新增第一只 `<details class="group panel overflow-hidden">`，`<summary>` 文案 `怎么用`，箭头沿用同块内现有 SVG；内容为 `<UsageTips variant="list" />`。原 5 条文案逐字不变。`xl` 及以上该块隐藏、右栏显示，任意宽度只出现一份。分组页与日报页不引入。
+
+### 日报传播行（`DailyPage.astro`、`DailyDigestCard.astro`）
+- 日报页页头（H1 与上一期/下一期行下方、`header` 内）加一行操作：`复制本期链接` 按钮 +（支持时）`分享` 按钮 + `RSS 订阅` 链接；首页「今日日报」卡头部（「查看完整日报」旁或下方）同样提供 `复制本期链接` 与 `RSS 订阅`（不挤占移动端首屏，不改变卡片原有层级）。
+- 文案：按钮 `复制本期链接`；链接 `RSS 订阅`（`href={withBase("/rss.xml")}`）；成功状态 `已复制本期链接`（2 秒后恢复）；失败状态 `复制失败，请手动复制地址栏链接`。`分享` 按钮仅在 `typeof navigator.share === "function"` 且 `window.isSecureContext` 时渲染（水合后出现，SSR 不输出），调用 `navigator.share({ title, url })`，用户取消（`AbortError`）不显示错误。
+- 复制地址为永久链接：日报页 `/daily/<date>/`，`/daily/` 聚合页指向最新一期 `/daily/<latest>/`，首页 `/`。点击时才读取 `location`，首屏 HTML 不含动态值，避免水合不一致。
+- 复制实现顺序：`navigator.clipboard.writeText` → 失败回退 `document.execCommand("copy")`（临时 textarea）→ 仍失败显示失败文案。
+- a11y：按钮 `type="button"`，触控 `h-10` 移动 / `sm:h-8` 桌面，`focus-visible:ring-2 ring-ring/50` 同族；状态文本 `role="status" aria-live="polite"`。
+- 不放进 `Header`（移动顶栏已 56+105px sticky，再放按钮会挤爆并破坏 `centerActiveNavItem`）。
+
+### 热榜说明行补全计分范围（`TopBoard.tsx`）
+- 日榜 `DAILY_HEAT_NOTE` 末尾（「…不参与计分。」之后）追加：`Newsletter 与中文源暂未提供排名分，不进入按热度榜；把分组切到这两组时会改为按发布时间排列。` 前半段逐字不变。
+- 周榜 `WEEKLY_HEAT_NOTE` 末尾追加：`Newsletter 与中文源暂未提供排名分，不计入累计分。`
+- 说明行保持常显，不写死条数；排序、分组 chips、空态、「按最新」徽标不变。
+
+### 关于本站（`src/pages/about.astro`）
+- 纯静态 Astro 页（不挂内容岛，全部内容在 SSR HTML 中，禁用 JS 也能读全；只继承 Layout / Header 固有的刷新、主题、过期提示 3 个壳层岛），`title="关于本站 · AI 日报"`，`canonicalPath="/about/"`，复用 `Layout` + `Header`（不新增顶栏导航项；不得高亮错误导航项），正文可用单列居中或复用 `Sidebar`（由 designer 定）；沿用 `panel` / `kicker` / `.num` 面板语言，不做大字号 hero。
+- 内容（中文原意，可润色但事实须与现状一致，数字一律构建期动态插值）：① 定位一句「一页看完今天 AI 与开源热点」；② 怎么工作（每 2 小时抓取 {N} 个来源 → 同一链接合并去重 → 来源内按名次计分（第 1 名 100、第 2 名 90…）再合并排序 → 写入每日摘要并按日期归档）；③ 数据来源与口径（5 个分组及各来源列表，来源名链到 `sources[].site`，口径同页脚「数据说明」）；④ 更新与归档（每 2 小时抓取、当天日报为当日最新快照、历史日期以归档为准、已有 {K} 期）；⑤ 隐私（无需注册 / 无账号 / 无第三方追踪脚本 / 偏好仅保存在本机浏览器）；⑥ 已知不足（Newsletter 与中文源暂无排名分；AI 概要需在仓库配置 LLM Secrets 才会出现在 CI 生成的日报里，未配置时按分组与要点确定性整理；周榜取决于已有归档天数）；⑦ 开源与反馈（GitHub 仓库 `https://github.com/dubuqiangu/ai-daily`、Issues、`RSS 订阅`）。
+- 页脚（`Layout.astro`）底部信息行加入 `关于本站`（`withBase("/about/")`）与 `GitHub 开源仓库`（站外，`target="_blank" rel="noopener noreferrer"`）两个文字链接，RSS 订阅按钮保留。
+
+### SEO 卫生
+- `/search/` 页面传 `noindex`（`Layout noindex` → 输出 `meta robots noindex`，不输出 canonical 与 JSON-LD）。
+- `sitemap.xml` 去掉 `/search/`，加入 `/about/`（`lastmod` 取 `generatedAt` 东八区日期）；总数仍为 10 个地址。
 
 ## Known Gaps
 

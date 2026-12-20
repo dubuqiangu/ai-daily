@@ -8,7 +8,7 @@ import { decodeHtmlEntities } from "@/lib/format";
 import { buildSearchIndex, searchEntries } from "@/lib/search";
 import { isSafeExternalUrl, withBase } from "@/lib/url";
 
-const description = `搜索 AI 日报全部 ${feed.items.length} 条内容：按标题、摘要或来源查找 GitHub 热榜、AI 新闻、论文、Newsletter 与中文源。`;
+const description = `搜索 AI 日报当前聚合的 ${feed.items.length} 条内容：按标题、摘要或来源查找 GitHub 热榜、AI 新闻、论文、Newsletter 与中文源。`;
 
 /** 无 JS 兜底：服务端渲染按默认热度排序的前 10 条，直接在 HTML 里给出可点链接 */
 const fallbackEntries = searchEntries(buildSearchIndex(feed).entries, "", "all").slice(0, 10);
@@ -17,7 +17,8 @@ const fallbackLinkClass =
   "rounded-sm text-heat outline-none underline-offset-2 hover:underline focus-visible:ring-2 focus-visible:ring-ring/50";
 ---
 
-<Layout title="全站搜索 · AI 日报" description={description} canonicalPath="/search/">
+<!-- 搜索页结果由客户端按 ?q= 渲染，页面本身无需被收录：输出 noindex，不进 sitemap -->
+<Layout title="全站搜索 · AI 日报" description={description} noindex>
   <Header active="search" />
 
   <div class="relative z-10 mx-auto w-full max-w-7xl gap-8 px-4 lg:grid lg:grid-cols-[224px_minmax(0,1fr)]">

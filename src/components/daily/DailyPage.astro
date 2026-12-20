@@ -5,6 +5,7 @@ import Sidebar from "@/components/layout/Sidebar.astro";
 import DailyEntryRow from "@/components/daily/DailyEntryRow.astro";
 import DailyHistory from "@/components/daily/DailyHistory.astro";
 import DailyOverviewCard from "@/components/daily/DailyOverviewCard.astro";
+import IssueShareBar from "@/components/daily/IssueShareBar.astro";
 import { GROUPS, feed } from "@/lib/data";
 import { buildDailyDescription } from "@/lib/daily-description";
 import type { DailyDocument } from "@/lib/daily-document";
@@ -20,10 +21,13 @@ interface Props {
   description?: string;
   /** 显式 canonical 路径（/daily/ 聚合页指向最新一期） */
   canonicalPath?: string;
+  /** 复制 / 分享用的站内路径（不含 base）：日报页 /daily/<date>/、聚合页 /daily/<latest>/；缺省按日报日期推导 */
+  path?: string;
 }
 
-const { doc, dates, title, description, canonicalPath } = Astro.props;
+const { doc, dates, title, description, canonicalPath, path } = Astro.props;
 const metaDescription = description ?? buildDailyDescription(doc);
+const sharePath = path ?? (doc ? `/daily/${doc.date}/` : "/daily/");
 
 const orderedDates = [...dates].sort().reverse();
 const historyDates = orderedDates.slice(0, 30);
@@ -113,6 +117,8 @@ const periodNavLinkClass =
                   )}
                 </nav>
               </div>
+
+              <IssueShareBar class="mt-4 border-t border-hairline-soft pt-4" path={sharePath} title={title} />
             </header>
 
             {activeHistoryDates.length > 1 && (

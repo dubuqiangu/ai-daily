@@ -5,12 +5,13 @@ import { feed } from "@/lib/data";
 import { decodeHtmlEntities } from "@/lib/format";
 import { buildRssXml, rssPubDate, type RssItem } from "@/lib/rss";
 import { buildCanonical, clampText, normalizeBasePath, normalizeOrigin } from "@/lib/seo";
+import { SITE_DESCRIPTION } from "@/lib/site";
 import { withBase } from "@/lib/url";
 
 /** RSS 只保留最近 30 期日报 */
 const MAX_RSS_ISSUES = 30;
 const RSS_DESCRIPTION_MAX_LENGTH = 300;
-const CHANNEL_DESCRIPTION = "AI 与开源信息聚合 · 多源热度总览与每日摘要";
+const CHANNEL_DESCRIPTION = SITE_DESCRIPTION;
 
 /** 先还原日报 Markdown 里残留的 HTML 实体（&amp; 等），再压空白；随后 escapeXml 负责 XML 转义 */
 function cleanText(value: string): string {

@@ -24,6 +24,7 @@ const FallbackContent = rendered?.Content ?? null;
   title="每日摘要 · AI 日报"
   description={description}
   canonicalPath={latestDate ? `/daily/${latestDate}/` : "/daily/"}
+  path={latestDate ? `/daily/${latestDate}/` : "/daily/"}
 >
   {FallbackContent && <FallbackContent slot="fallback" />}
 </DailyPage>

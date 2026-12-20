@@ -1,0 +1,359 @@
+---
+import Layout from "@/components/layout/Layout.astro";
+import Header from "@/components/layout/Header.astro";
+import Sidebar from "@/components/layout/Sidebar.astro";
+import { GROUPS, feed, groupCount, sourcesInGroup } from "@/lib/data";
+import { dailyDates } from "@/lib/daily-docs";
+import { formatFull } from "@/lib/format";
+import { GITHUB_ISSUES_URL, GITHUB_REPO_URL } from "@/lib/site";
+import { isSafeExternalUrl, withBase } from "@/lib/url";
+
+/** 纯静态信任页：所有数字在构建期从 feed / dailyDates 插值，不写死条数，也不挂任何内容岛 */
+const sourceCount = feed.sources.length;
+const itemCount = feed.items.length;
+const issueCount = dailyDates.length;
+const generatedAtText = formatFull(feed.generatedAt);
+
+/** 5 个分组各自包含哪些来源；来源官网只放行 http(s)，否则退回纯文本 */
+const groupsWithSources = GROUPS.map((group) => ({
+  ...group,
+  itemCount: groupCount(group.id),
+  sources: sourcesInGroup(group.id).map((source) => {
+    const site = source.site?.trim() ?? "";
+    return {
+      id: source.id,
+      label: source.label,
+      site: site && isSafeExternalUrl(site) ? site : null,
+    };
+  }),
+}));
+
+const howItWorks = [
+  {
+    title: "抓取",
+    detail: `每 2 小时从 ${sourceCount} 个来源抓取一次最新条目，覆盖 GitHub 热榜、AI 新闻、论文、Newsletter 与中文源。`,
+  },
+  {
+    title: "去重",
+    detail: "同一链接被多个来源收录时合并为一条，并在来源处标注「+N 源」，避免重复占榜。",
+  },
+  {
+    title: "计分排序",
+    detail:
+      "每个来源内按热度名次计分（第 1 名 100 分、第 2 名 90 分…），再按分数从高到低排；不同来源的原始热度不直接比较。",
+  },
+  {
+    title: "写入归档",
+    detail: "把要点与各组条目整理成当期日报，写入 docs/daily/ 并按日期归档，可在「每日摘要」按日期回看。",
+  },
+];
+
+const description = `关于 AI 日报：一页看完今天 AI 与开源热点。数据来自 ${sourceCount} 个来源，每 2 小时更新，按来源内名次计分排序并直达原文；另有每日摘要归档、隐私说明与开源仓库。`;
+
+const sectionHeadingClass = "flex items-center gap-2 text-[15px] font-semibold";
+const sectionNumberClass = "num text-xs font-medium text-heat";
+const metaPillClass =
+  "inline-flex items-center gap-1.5 rounded-full border border-hairline-soft bg-surface-2 px-2.5 py-1 text-xs text-ink-secondary";
+const actionLinkClass =
+  "inline-flex h-10 shrink-0 items-center gap-1.5 rounded-lg border border-hairline bg-surface-1 px-3 text-xs text-muted-foreground outline-none transition-colors hover:border-hairline-strong hover:bg-surface-2 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 sm:h-8";
+const externalMarkClass = "text-[10px] opacity-60";
+const bulletListClass = "mt-3 space-y-2.5 text-xs leading-relaxed text-muted-foreground";
+const bulletDotClass = "mt-1.5 size-1 shrink-0 rounded-full bg-primary";
+---
+
+<Layout title="关于本站 · AI 日报" description={description} canonicalPath="/about/">
+  <Header active="about" />
+
+  <div class="relative z-10 mx-auto w-full max-w-7xl gap-8 px-4 lg:grid lg:grid-cols-[224px_minmax(0,1fr)]">
+    {/* 搜索页同样不展示信息源筛选：本页只讲站点本身，避免和尚不存在的交互联动 */}
+    <Sidebar active="about" showSources={false} />
+
+    {/* scroll-mt 设成一屏高：「跳到主要内容」落回页面最顶端，避开 sticky 头部与提示条 */}
+    <main id="main-content" tabindex="-1" class="min-w-0 scroll-mt-[100vh] space-y-5 py-6 outline-none lg:py-8">
+      {/* ① 定位：一句话说清本站是什么，不做营销大字号 hero */}
+      <header
+        class="reveal relative isolate overflow-hidden rounded-2xl border border-hairline bg-surface-1 px-5 py-6 shadow-[inset_0_1px_0_var(--panel-highlight)] sm:px-7 sm:py-7"
+      >
+        <div aria-hidden class="grid-bg pointer-events-none absolute inset-0 -z-10"></div>
+        <div
+          aria-hidden
+          class="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-primary/40 to-transparent"
+        >
+        </div>
+        <p class="kicker flex items-center gap-2 text-[10px]">
+          <span aria-hidden class="h-px w-4 bg-primary"></span>
+          关于本站 · About
+        </p>
+        <h1 class="mt-2.5 text-[26px] leading-[1.1] font-semibold sm:text-[32px]">关于本站</h1>
+        <p class="mt-3 max-w-2xl text-[17px] leading-relaxed font-medium text-foreground">
+          一页看完今天 AI 与开源热点。
+        </p>
+        <p class="mt-1.5 max-w-2xl text-sm leading-relaxed text-muted-foreground">
+          这里把 GitHub 热榜、AI 新闻、论文、Newsletter 与中文源聚到一处：先在各来源内部按热度名次计分再合并排序，每条都能点开直达原文，每天还会整理一期日报按日期归档。
+        </p>
+        <ul class="mt-5 flex flex-wrap items-center gap-2">
+          <li class={metaPillClass}>
+            <span aria-hidden class="size-1.5 rounded-full bg-primary"></span>
+            每 2 小时更新
+          </li>
+          <li class={metaPillClass}>
+            <span class="num font-medium text-foreground">{sourceCount}</span> 个来源
+          </li>
+          <li class={metaPillClass}>
+            <span class="num font-medium text-foreground">{itemCount}</span> 条内容
+          </li>
+          <li class={metaPillClass}>
+            <span class="num font-medium text-foreground">{issueCount}</span> 期日报归档
+          </li>
+          <li class={metaPillClass}>无需注册</li>
+        </ul>
+      </header>
+
+      {/* ② 怎么工作：四步流水线 */}
+      <section aria-labelledby="about-how" class="panel overflow-hidden">
+        <div class="px-4 pt-4 pb-3 sm:px-5 sm:pt-5">
+          <h2 id="about-how" class={sectionHeadingClass}>
+            <span aria-hidden class={sectionNumberClass}>01</span>
+            怎么工作
+          </h2>
+          <p class="mt-1.5 max-w-3xl text-xs leading-relaxed text-muted-foreground">
+            抓取、计分与整理都在 GitHub Actions 里自动完成，页面只是构建期读取数据生成的静态 HTML。
+          </p>
+        </div>
+        <ol class="grid gap-px border-t border-hairline-soft bg-hairline-soft sm:grid-cols-2 xl:grid-cols-4">
+          {
+            howItWorks.map((step, index) => (
+              <li class="bg-surface-1 px-4 py-4 sm:px-5">
+                <div class="flex items-baseline gap-2">
+                  <span aria-hidden class="num text-[11px] font-medium text-heat">
+                    {String(index + 1).padStart(2, "0")}
+                  </span>
+                  <h3 class="text-sm font-semibold">{step.title}</h3>
+                </div>
+                <p class="mt-1.5 text-xs leading-relaxed text-muted-foreground">{step.detail}</p>
+              </li>
+            ))
+          }
+        </ol>
+      </section>
+
+      {/* ③ 数据来源与口径：5 个分组 + 来源官网链接 */}
+      <section aria-labelledby="about-sources" class="panel overflow-hidden">
+        <div class="px-4 pt-4 pb-4 sm:px-5 sm:pt-5">
+          <h2 id="about-sources" class={sectionHeadingClass}>
+            <span aria-hidden class={sectionNumberClass}>02</span>
+            数据来源与口径
+          </h2>
+          <p class="mt-2 max-w-3xl text-xs leading-relaxed text-muted-foreground">
+            共 <span class="num text-ink-secondary">{sourceCount}</span>{" "}
+            个来源，分 5 个分组。口径与页脚「数据说明」一致：每个来源内先按热度排名计分（第 1 名 100 分、第 2 名
+            90 分…），再合并排序，不跨来源比较原始热度；累计型数字（如总点击、被引次数）不参与计分；同一链接被多个来源收录时合并为一条并标「+N
+            源」；抓取失败的来源沿用上一次的内容并标注「沿用」。来源名链接到各自官网，在新窗口打开。
+          </p>
+        </div>
+        <div class="grid gap-px border-t border-hairline-soft bg-hairline-soft sm:grid-cols-2">
+          {
+            groupsWithSources.map((group, index) => (
+              <div
+                class:list={[
+                  "bg-surface-1 px-4 py-4 sm:px-5",
+                  index === groupsWithSources.length - 1 && "sm:col-span-2",
+                ]}
+              >
+                <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
+                  <span
+                    aria-hidden
+                    class="size-2 shrink-0 rounded-full"
+                    style={`background-color:${group.accent}; box-shadow: 0 0 0 2.5px color-mix(in srgb, ${group.accent} 18%, transparent)`}
+                  />
+                  <h3 class="text-sm font-semibold">{group.label}</h3>
+                  <span class="text-xs text-muted-foreground">{group.description}</span>
+                  <span class="num ml-auto text-[11px] text-muted-foreground">
+                    {group.sources.length} 个源 · {group.itemCount} 条
+                  </span>
+                </div>
+                <ul class="mt-3 flex flex-wrap gap-1.5">
+                  {group.sources.map((source) => (
+                    <li>
+                      {source.site ? (
+                        <a
+                          href={source.site}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          title={`打开 ${source.label} 官网（新窗口）`}
+                          class="inline-flex min-h-8 items-center gap-1 rounded-full border border-hairline-soft bg-surface-2 px-2.5 text-xs text-ink-secondary outline-none transition-colors hover:border-hairline-strong hover:bg-surface-3 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 sm:min-h-7"
+                        >
+                          {source.label}
+                          <span aria-hidden class={externalMarkClass}>
+                            ↗
+                          </span>
+                        </a>
+                      ) : (
+                        <span class="inline-flex min-h-8 items-center rounded-full border border-hairline-soft bg-surface-2 px-2.5 text-xs text-ink-secondary sm:min-h-7">
+                          {source.label}
+                        </span>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))
+          }
+        </div>
+      </section>
+
+      {/* ④ 更新与归档 + ⑤ 隐私：两栏短卡片 */}
+      <div class="grid gap-4 sm:grid-cols-2">
+        <section aria-labelledby="about-update" class="panel p-4 sm:p-5">
+          <h2 id="about-update" class={sectionHeadingClass}>
+            <span aria-hidden class={sectionNumberClass}>03</span>
+            更新与归档
+          </h2>
+          <ul class={bulletListClass}>
+            <li class="flex items-start gap-2">
+              <span aria-hidden class={bulletDotClass}></span>
+              <span>
+                <span class="font-medium text-foreground">每 2 小时自动抓取</span>
+                ，最近一次抓取：
+                <span class="num text-ink-secondary">{generatedAtText}</span>
+                （UTC+8）。
+              </span>
+            </li>
+            <li class="flex items-start gap-2">
+              <span aria-hidden class={bulletDotClass}></span>
+              <span>
+                <span class="font-medium text-foreground">当天日报是当日最新快照</span>
+                ，会随当天的抓取更新；历史日期以归档文件为准。
+              </span>
+            </li>
+            <li class="flex items-start gap-2">
+              <span aria-hidden class={bulletDotClass}></span>
+              <span>
+                目前已有
+                <span class="num font-medium text-foreground">{issueCount}</span>
+                期日报归档，可在「每日摘要」按日期回看；RSS 订阅保留最近 30 期。
+              </span>
+            </li>
+          </ul>
+        </section>
+
+        <section aria-labelledby="about-privacy" class="panel p-4 sm:p-5">
+          <h2 id="about-privacy" class={sectionHeadingClass}>
+            <span aria-hidden class={sectionNumberClass}>04</span>
+            隐私
+          </h2>
+          <ul class={bulletListClass}>
+            <li class="flex items-start gap-2">
+              <span aria-hidden class={bulletDotClass}></span>
+              <span>
+                <span class="font-medium text-foreground">无需注册，也没有账号体系</span>
+                ，不会要求登录，也不收集邮箱。
+              </span>
+            </li>
+            <li class="flex items-start gap-2">
+              <span aria-hidden class={bulletDotClass}></span>
+              <span>
+                <span class="font-medium text-foreground">没有第三方追踪脚本</span>
+                、广告或统计 SDK。
+              </span>
+            </li>
+            <li class="flex items-start gap-2">
+              <span aria-hidden class={bulletDotClass}></span>
+              <span>
+                主题、已读条目、隐藏来源等偏好只保存在本机浏览器（localStorage），不会上传服务器；换设备或清空浏览器数据后需要重新设置。
+              </span>
+            </li>
+            <li class="flex items-start gap-2">
+              <span aria-hidden class={bulletDotClass}></span>
+              <span>外链直接在新窗口打开原文，不经过本站跳转与计数。</span>
+            </li>
+          </ul>
+        </section>
+      </div>
+
+      {/* ⑥ 已知不足：如实说明边界 */}
+      <section aria-labelledby="about-limits" class="panel p-4 sm:p-5">
+        <h2 id="about-limits" class={sectionHeadingClass}>
+          <span aria-hidden class={sectionNumberClass}>05</span>
+          已知不足
+        </h2>
+        <ul class="mt-3 grid gap-2.5 sm:grid-cols-3">
+          <li class="panel-inset p-3.5">
+            <h3 class="text-xs font-semibold text-foreground">Newsletter 与中文源暂无排名分</h3>
+            <p class="mt-1.5 text-xs leading-relaxed text-muted-foreground">
+              这两组暂未提供排名分，不进入按热度的日榜排序，也不计入周榜累计分；把热榜分组切到这两组时会改为按发布时间排列。
+            </p>
+          </li>
+          <li class="panel-inset p-3.5">
+            <h3 class="text-xs font-semibold text-foreground">日报不一定带 AI 概要</h3>
+            <p class="mt-1.5 text-xs leading-relaxed text-muted-foreground">
+              只有在仓库里配置了 LLM Secrets，CI 生成日报时才会写入 AI
+              概要；未配置时按分组与要点做确定性整理，不会凭空补内容。
+            </p>
+          </li>
+          <li class="panel-inset p-3.5">
+            <h3 class="text-xs font-semibold text-foreground">周榜取决于归档天数</h3>
+            <p class="mt-1.5 text-xs leading-relaxed text-muted-foreground">
+              周榜由近 7 天归档累计而成，目前已有
+              <span class="num text-ink-secondary">{issueCount}</span>
+              期归档；归档天数不足时只统计已有天数。
+            </p>
+          </li>
+        </ul>
+      </section>
+
+      {/* ⑦ 开源与反馈 */}
+      <section aria-labelledby="about-open-source" class="panel p-4 sm:p-5">
+        <h2 id="about-open-source" class={sectionHeadingClass}>
+          <span aria-hidden class={sectionNumberClass}>06</span>
+          开源与反馈
+        </h2>
+        <p class="mt-2 max-w-3xl text-xs leading-relaxed text-muted-foreground">
+          本站是开源项目，抓取脚本、页面代码与日报归档都在 GitHub 仓库里。发现来源失效、数据有误，或想推荐新的信息源，欢迎提 Issue
+          或直接提交 PR。
+        </p>
+        <div class="mt-4 flex flex-wrap items-center gap-2">
+          <a
+            href={GITHUB_REPO_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-lg bg-primary px-3.5 text-xs font-medium text-primary-foreground shadow-[inset_0_1px_0_rgba(255,255,255,0.18)] outline-none transition-colors hover:bg-accent-hover focus-visible:ring-2 focus-visible:ring-ring/50 sm:h-8"
+          >
+            GitHub 开源仓库
+            <span aria-hidden class={externalMarkClass}>
+              ↗
+            </span>
+          </a>
+          <a
+            href={GITHUB_ISSUES_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            class={actionLinkClass}
+          >
+            问题反馈 · Issues
+            <span aria-hidden class={externalMarkClass}>
+              ↗
+            </span>
+          </a>
+          <a href={withBase("/rss.xml")} title="订阅每日摘要 RSS（站内文件）" class={actionLinkClass}>
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              class="size-3 text-heat"
+              aria-hidden
+            >
+              <path d="M4 11a9 9 0 0 1 9 9" />
+              <path d="M4 4a16 16 0 0 1 16 16" />
+              <circle cx="5" cy="19" r="1" />
+            </svg>
+            RSS 订阅
+          </a>
+        </div>
+      </section>
+    </main>
+  </div>
+</Layout>
