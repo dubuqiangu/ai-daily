@@ -239,7 +239,7 @@ export function SourcePanel({ sources, scopeHint = DEFAULT_SCOPE_HINT, collapsib
   return (
     <div ref={rootRef} className="text-sm">
       <div className="flex items-start justify-between gap-2">
-        <h2 className="min-w-0 flex-1">
+        <div className="min-w-0 flex-1">
           <button
             ref={toggleRef}
             type="button"
@@ -262,7 +262,7 @@ export function SourcePanel({ sources, scopeHint = DEFAULT_SCOPE_HINT, collapsib
               )}
             />
           </button>
-        </h2>
+        </div>
         {hiddenInPanel > 0 && <RestoreAllButton className="-me-1 mt-0.5" />}
       </div>
 

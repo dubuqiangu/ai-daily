@@ -274,3 +274,43 @@
 .daily-prose table {
   font-size: 0.8125rem;
 }
+
+/* 「跳到主要内容」链接：平时视觉隐藏，键盘聚焦时固定显示在左上角 */
+.skip-link {
+  position: fixed;
+  top: 0.75rem;
+  left: 0.75rem;
+  z-index: 50;
+  display: inline-flex;
+  min-height: 2.5rem;
+  align-items: center;
+  padding: 0.5rem 0.75rem;
+  border-radius: 8px;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.25;
+  outline: 2px solid transparent;
+  transform: translateY(calc(-100% - 1.5rem));
+}
+.skip-link:focus {
+  transform: none;
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+/* 尊重系统「减少动态效果」：关闭过渡/动画时长，滚动改为瞬时 */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

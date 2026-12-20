@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
-import { ArrowDownWideNarrow, EyeOff, ListFilter, RotateCcw, Search, Timer } from "lucide-react";
+import { ArrowDownWideNarrow, EyeOff, ListFilter, RotateCcw, Search, Timer, X } from "lucide-react";
 import { ItemRow } from "@/components/feed/ItemRow";
 import { Button } from "@/components/ui/button";
 import { byPublishedDesc, byRankDesc, hasHeatData as hasHeatScores, sourceColor } from "@/lib/data";
@@ -61,6 +61,19 @@ export function FeedList({ items, sources, nowIso, virtualized = true }: FeedLis
     [sources, hidden],
   );
 
+  /* 有筛选（搜索 / 只看未读 / 隐藏了来源）时给出「显示 N / 共 M 条」的实时反馈 */
+  const keyword = query.trim();
+  const hasActiveFilter = keyword.length > 0 || readFilter === "unread" || hiddenCount > 0;
+  const filterDescriptions: string[] = [];
+  if (keyword) filterDescriptions.push(`搜索「${keyword}」`);
+  if (readFilter === "unread") filterDescriptions.push("只看未读");
+  if (hiddenCount > 0) filterDescriptions.push(`已隐藏 ${hiddenCount} 个来源`);
+
+  const clearSearchAndReadFilter = () => {
+    setQuery("");
+    setReadFilter("all");
+  };
+
   const useVirtualList = virtualized && mounted && filtered.length > VIRTUALIZE_THRESHOLD;
   // 水合前（SSR）只直出前 24 条普通列表，水合后再按需切虚拟滚动
   const previewOnly = virtualized && !mounted && filtered.length > SSR_PREVIEW_COUNT;
@@ -101,6 +114,7 @@ export function FeedList({ items, sources, nowIso, virtualized = true }: FeedLis
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder="搜索标题 / 摘要"
+            aria-label="搜索标题或摘要"
             className="h-10 w-full rounded-md border border-hairline bg-surface-1 ps-8 pe-3 text-sm text-foreground outline-none transition-colors placeholder:text-muted-foreground focus-visible:border-hairline-strong focus-visible:ring-2 focus-visible:ring-ring/50 sm:h-8"
           />
         </label>
@@ -122,14 +136,63 @@ export function FeedList({ items, sources, nowIso, virtualized = true }: FeedLis
         </div>
       )}
 
+      {hasActiveFilter && (
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+          <p role="status" aria-live="polite" className="flex flex-wrap items-center gap-x-1.5">
+            <span>
+              显示 <span className="num font-medium text-foreground">{filtered.length}</span> / 共{" "}
+              <span className="num font-medium text-foreground">{items.length}</span> 条
+            </span>
+            {filterDescriptions.length > 0 && (
+              <>
+                <span aria-hidden className="text-hairline-tertiary">
+                  ·
+                </span>
+                <span>{filterDescriptions.join(" · ")}</span>
+              </>
+            )}
+          </p>
+          {(keyword || readFilter === "unread") && (
+            <Button
+              variant="ghost"
+              size="sm"
+              className="h-10 gap-1 px-2 text-xs sm:h-8"
+              onClick={clearSearchAndReadFilter}
+            >
+              <X className="size-3" aria-hidden />
+              清空筛选
+            </Button>
+          )}
+        </div>
+      )}
+
       {filtered.length === 0 ? (
         <div className="rounded-lg border border-dashed border-hairline p-10 text-center text-sm text-muted-foreground">
           <p>没有符合条件的条目</p>
           <p className="mt-1 text-xs text-muted-foreground">
             {hiddenCount > 0
-              ? "可以试试清空搜索、切换筛选，或点上方「恢复全部」显示被隐藏的来源"
+              ? "可以试试清空搜索、切换筛选，或恢复被隐藏的来源"
               : "可以试试清空搜索或切换筛选条件"}
           </p>
+          {(keyword || readFilter === "unread" || hiddenCount > 0) && (
+            <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+              {keyword && (
+                <Button variant="secondary" size="sm" className="h-10 px-3 sm:h-8" onClick={() => setQuery("")}>
+                  清空搜索
+                </Button>
+              )}
+              {readFilter === "unread" && (
+                <Button variant="secondary" size="sm" className="h-10 px-3 sm:h-8" onClick={() => setReadFilter("all")}>
+                  查看全部条目
+                </Button>
+              )}
+              {hiddenCount > 0 && (
+                <Button variant="secondary" size="sm" className="h-10 px-3 sm:h-8" onClick={() => showAllSources()}>
+                  恢复全部来源
+                </Button>
+              )}
+            </div>
+          )}
         </div>
       ) : useVirtualList ? (
         <VirtualList items={filtered} sourceMap={sourceMap} read={read} nowIso={nowIso} />
@@ -302,7 +365,7 @@ function Segmented({
             onClick={() => onChange(option.value)}
             onKeyDown={(event) => handleKeyDown(event, option.value)}
             className={cn(
-              "inline-flex h-9 items-center gap-1.5 rounded-sm px-2.5 text-xs outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-40 sm:h-7",
+              "inline-flex h-10 items-center gap-1.5 rounded-sm px-2.5 text-xs outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-40 sm:h-8",
               active
                 ? "bg-surface-3 font-medium text-foreground"
                 : "text-muted-foreground hover:bg-surface-2 hover:text-foreground",

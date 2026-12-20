@@ -78,7 +78,7 @@ ai-daily/
 │  │  ├─ prefs.ts             # localStorage 偏好（主题、隐藏源、已读、信息源筛选展开状态）
 │  │  ├─ refresh.ts           # 刷新状态机：带时间戳拉 /meta.json 比对 generatedAt（检查 / 刷新 / 静默检查）
 │  │  ├─ types.ts / url.ts / utils.ts
-│  └─ styles/global.css       # 深/浅色 token（canvas / surface-1..4 / hairline / ink / accent / warning / danger）、@theme inline 暴露 Tailwind 颜色、.num / .edge-top / .scroll-thin / .scroll-side / .daily-prose 样式
+│  └─ styles/global.css       # 深/浅色 token（canvas / surface-1..4 / hairline / ink / accent / warning / danger）、@theme inline 暴露 Tailwind 颜色、.num / .edge-top / .scroll-thin / .scroll-side / .daily-prose / .skip-link 样式与 prefers-reduced-motion 降级
 ├─ public/
 │  └─ favicon.svg             # 站点图标
 ├─ data/                  # 自动生成：latest.json、YYYY-MM-DD.json 当日归档（启用 AI 摘要时另有 ai-cache.json）
@@ -174,8 +174,8 @@ sources.yaml
 - **头部「刷新」按钮**（`src/components/layout/RefreshButton.tsx`，React island，位于 Header 右侧、靠近抓取时间与主题切换）：桌面显示「刷新」文字，移动端收成图标（`aria-label="刷新数据"`）。点击后由 `src/lib/refresh.ts` 的状态机带时间戳和 `cache: "no-store"` 拉取 `meta.json`，与页面内 `generatedAt` 比对：
   - 相同 → 提示「已是最新数据」；请求失败 → 明确显示失败原因（如「站点返回 503」「网络不可用」「返回内容格式异常」）并变为「重试」；
   - 更晚 → 提示「发现新版本，正在刷新…」，带缓存破坏参数 `?r=时间戳` 重新加载当前页（保留其他查询参数与 hash）；主题、隐藏源、已读等偏好存在 `localStorage`，不受影响；
-  - 检查中 / 刷新中按钮禁用，避免重复点击；SSR 初始态固定为 `idle`，不会出现 hydration 警告。
-- **过期提示联动**：`FreshnessNotice`（抓取超过 6 小时）除提示外提供「立即刷新」按钮，检查结果（已是最新 / 失败原因 / 正在刷新）显示在同一提示条内，失败可重试。
+  - 检查中 / 刷新中按钮禁用并带 `aria-busy`，避免重复点击；SSR 初始态固定为 `idle`，不会出现 hydration 警告。
+- **过期提示联动**：`FreshnessNotice`（抓取超过 6 小时）除提示外提供「立即刷新」按钮（运行中带 `aria-busy`），检查结果（已是最新 / 失败原因 / 正在刷新）显示在同一提示条内，失败可重试；第 6 轮起提示条位于 sticky 顶栏之外、随页面滚动滚走，不再长期占用视口顶部。
 - **页面重新可见时静默检查**：`RefreshButton` 监听 `visibilitychange`，页面重新可见且距上次检查超过 5 分钟时静默拉取 `meta.json`；有新版本只在页面右下角弹出非侵入提示「发现新版本 / 点击刷新 / 关闭」，不强制自动刷新；静默检查失败不打扰阅读。
 - **真正更新数据**：GitHub Actions 的 `fetch.yml` 定时每 2 小时抓取（`0 */2 * * *`）并支持在 Actions 页面手动 `workflow_dispatch` 触发；提交 `data/` 与 `docs/daily/` 后由 `pages.yml` 重新构建部署 Pages，刷新按钮才能看到新的 `generatedAt`。本地更新可跑 `npm run refresh`（= `npm run fetch && npm run daily`），再 `npm run build`。
 
@@ -365,7 +365,7 @@ npm run daily
 - `src/lib/daily-document.ts` 在构建期把 Markdown 解析为结构化文档（`src/lib/daily-docs.ts` 按需读取原始 Markdown）：
   - **今日概要**（有则显示）、**今日要点**（排名徽章、标题、摘要、来源、相对时间、热度徽章，以及 +N 源合并提示；来源名可点官网；匹配到 feed 条目但没有发布时间的显示「未注明时间」小标）；
   - **5 个分组条目**：组标题 + 条数 + 「进入 {分组}」跳转链接；组内条目不足全量时再显示「本组共 N 条，查看完整列表」链接；条目来源名可点官网；
-  - **上一期 / 下一期**：上一期指向更早一期，下一期指向更新一期；
+  - **上一期 / 下一期**：上一期指向更早一期，下一期指向更新一期；顶部与日报末尾底部导航均有（含「回到顶部」）。
   - **右栏（lg 及以上）**：**本期概况**（本期条目、来源数、抓取时间、**各分组条数（点击进入对应分组）**）+ 历史日报（最近 30 期，当前页不在其中时补入）；移动端历史日报收进折叠面板；
   - 条目会按规范化 URL 从构建期 `latest.json` 的 `feed.items` 回填来源、分组、`publishedAt`、`matchedSources`、`heatLabel`、`heatScore`，未匹配到的条目仍按 Markdown 内容展示；
   - **解析失败回退**：结构无法识别（没有可识别的要点/分组条目，`unknown=true`）时不白屏，改由 Astro 渲染原始 Markdown，并经 `astro.config.mjs` 中的 `rehype-sanitize` 白名单净化（脚本、iframe、style、图片、表单等被剔除，链接仅允许 http(s)/mailto/相对路径）；净化后再由 `rehypeDailyExternalLinks` 给站外链接补 `target="_blank" rel="noopener noreferrer"`，`## 今日概要` 段落另做导语样式标记。
@@ -377,17 +377,18 @@ npm run daily
 - **左栏「信息源筛选」（`SourcePanel`，标题固定 `SOURCE_PANEL_TITLE = "信息源筛选"`）**：桌面侧栏默认收起，标题按钮（`aria-expanded` / `aria-controls`，支持 Enter/Space）显示「信息源筛选」+ 摘要「N 个源 · 全部显示 / 已隐藏 M」+ 旋转箭头；有隐藏项时收起态头部也提供「恢复全部」。展开后显示 `scopeHint` 作用范围说明与按组分布的源列表（状态点、沿用徽章、警告图标、条目数、Switch）；**5 个分组各自可独立展开/收起**（标题按钮带 `aria-expanded` / `aria-controls` 与组内源数量，默认展开，切换源开关保持展开态）。来源名在 `site` 合法时是官网外链（新窗口，带 ↗ 图标），否则纯文本。展开状态记忆在本机 `aidaily:source-panel-open`（`useSyncExternalStore`，SSR 安全地默认收起）；监听 `aidaily:open-source-panel` 事件后打开并滚动定位到面板（仅当前可见实例响应）。
 - **右栏（xl 及以上，`OverviewRail`）**：数据概况（`SnapshotStats`：本期条目、正常来源、最热条目（标题与来源官网外链）、抓取于时间）→ 失败源（`FailedSources`，仅当有失败源时出现；标题「这些来源这次没抓到新内容」，源名可点官网，stale 显示「沿用上次」，底部提供按钮「打开信息源筛选 →」打开并定位面板）→ 数据说明（`SourceCredibility`：4 条摘要 + `<details>`「展开完整说明 / 收起完整说明」：计分、排序、原始热度与累计型、过滤与截断、归档）→ 怎么用（`UsageTips`：5 条提示，含右上角「刷新」）→ 各来源条目数图表（`HeatChart`，`各来源条目数 · 前 8`，Y 轴来源名与 Tooltip 可点官网，失败/沿用条灰化）。小于 xl 时顶部显示紧凑快照条，「数据说明」与「信息源筛选」收进折叠区。
 - **条目行（`ItemRow`）**：来源色点与名称（`sourceSite` 合法时为官网外链，带 ↗ 图标与新窗口 `title`，否则纯文本）、`+N 源`（悬停显示同时收录的来源）、相对时间（悬停显示完整 UTC+8 时间）或「未注明时间」小标、热度徽章（悬停说明：无 `heatScore` 时为"该来源没有排名分数（如累计型指标），只展示原始热度"，有分时为"该来源自己的原始热度指标，不同来源不可直接比较"）、标题末尾外链 ↗ 图标、AI 摘要标签（`summarySource === "ai"` 时显示 `AI` 小标）、已读条目淡化。
-- **分组页**：完整列表支持「热度优先 / 最新优先」排序（无任何 `heatScore` 时热度项禁用并说明原因「本组来源暂未提供热度数据，无法按热度排序」，列表上方也提示已按发布时间排列）、全部/未读筛选、标题/摘要搜索、信息源筛选联动；隐藏源后的空状态提示可点「恢复全部」（文字按钮）显示被隐藏的来源；条目数 >120 时 SSR 先直出前 24 条，水合后切虚拟滚动（Newsletter 173 条仍走虚拟列表）。
+- **分组页**：完整列表支持「热度优先 / 最新优先」排序（无任何 `heatScore` 时热度项禁用并说明原因「本组来源暂未提供热度数据，无法按热度排序」，列表上方也提示已按发布时间排列）、全部/未读筛选、标题/摘要搜索（搜索框 `aria-label="搜索标题或摘要"`）、信息源筛选联动；搜索 / 「只看未读」/ 隐藏来源生效时，列表上方以 `role="status" aria-live="polite"` 实时显示「显示 N / 共 M 条 · 搜索「x」/ 只看未读 / 已隐藏 K 个来源」，搜索或未读生效时提供「清空筛选」；无结果空态按原因给「清空搜索 / 查看全部条目 / 恢复全部来源」按钮（隐藏源时另有「恢复全部」文字按钮）；条目数 >120 时 SSR 先直出前 24 条，水合后切虚拟滚动（Newsletter 173 条仍走虚拟列表）。
 - **全站页脚**：信息条（源数量、抓取于时间（UTC+8）、GitHub Actions 每 2 小时自动更新且可点右上角「刷新」检查、排名说明「每个来源内先按热度计分，再合并排序」、偏好仅存本地）+ 可展开的「数据说明」（热度与排名、去重、过滤、归档），**不包含任何外链**。
-- **移动端**：顶栏按钮在移动端统一为 40×40 触控目标（`RefreshButton` 40×40、`ThemeToggle` 40×40，`sm:` 起收回 32px）；分组导航为横向滚动条（分组胶囊当前项 `surface-3` 底、其余 `surface-2` hover，高度 40px），加载/缩放时自动把当前所在项滚动到可视区中间；首页日报卡精简为 2 条要点；总览页与分组页的「信息源筛选」收进原生 `<details>` 折叠面板（标题「信息源筛选（N 个源）」，内部 `collapsible={false}`，不重复标题与箭头，显示「已隐藏 N 个源」+ 恢复全部 + 作用域提示；日报页不渲染信息源筛选）；条目行与来源名外链在移动端同样可用。
-- **主题与滚动**：默认深色（`#010102` canvas），浅色按 DESIGN.md 的 inverse 表面阶梯反转（`#ffffff` canvas + `surface-1..4` 灰阶），两套 token 均由 `src/styles/global.css` 定义，浅色下对比度按 WCAG AA 校验；主题切换持久化到 `localStorage`（`aidaily:theme`）并在首屏前由内联脚本恢复，避免闪烁。按钮、链接、开关与折叠标题均带 `focus-visible` 焦点环；侧栏与右栏使用细滚动条（`.scroll-side`，列表区 `.scroll-thin`），侧栏底部不再有渐隐遮罩（第 5 轮已移除，层次由发丝边框承担）。
+- **移动端**：sticky 区域只含 56px 顶栏 + 横向滚动分组导航（共 ≈105px，过期提示条在其外随页面滚走）；顶栏按钮统一为 40×40 触控目标（`RefreshButton` 40×40、`ThemeToggle` 40×40，`sm:` 起收回 32px），分段选择器 / 排序与筛选控件高 40px（桌面 32px）；分组导航为横向滚动条（分组胶囊当前项 `surface-3` 底、其余 `surface-2` hover，高度 40px），加载/缩放时自动把当前所在项滚动到可视区中间；首页日报卡精简为 2 条要点；总览页与分组页的「信息源筛选」收进原生 `<details>` 折叠面板（标题「信息源筛选（N 个源）」，内部 `collapsible={false}`，不重复标题与箭头，显示「已隐藏 N 个源」+ 恢复全部 + 作用域提示；日报页不渲染信息源筛选）；条目行与来源名外链在移动端同样可用。
+- **主题与滚动**：默认深色（`#010102` canvas），浅色按 DESIGN.md 的 inverse 表面阶梯反转（`#ffffff` canvas + `surface-1..4` 灰阶），两套 token 均由 `src/styles/global.css` 定义，浅色下对比度按 WCAG AA 校验；主题切换持久化到 `localStorage`（`aidaily:theme`）并在首屏前由内联脚本恢复，避免闪烁。每页首位是「跳到主要内容」skip link（`.skip-link`，聚焦显示、目标 `#main-content`）；`prefers-reduced-motion: reduce` 下关闭过渡/动画并把平滑滚动改为 `auto`；按钮、链接、开关与折叠标题均带 `focus-visible` 焦点环；侧栏与右栏使用细滚动条（`.scroll-side`，列表区 `.scroll-thin`），侧栏底部不再有渐隐遮罩（第 5 轮已移除，层次由发丝边框承担）。
 - **偏好存储**：主题、隐藏源、已读状态、信息源筛选展开状态仅保存在当前浏览器 `localStorage`（`aidaily:*`），隐私模式下退回内存兜底。
 
 ### 设计规范（DESIGN.md）
 
-完整规范见根目录 [DESIGN.md](DESIGN.md)（含 YAML token、排版阶梯、组件规则与自查清单），实现以 `src/styles/global.css` 与 `src/components/**` 为准。
+完整规范见根目录 [DESIGN.md](DESIGN.md)（含 YAML token、排版阶梯、组件规则、自查清单与第 6 轮补充的交互与反馈规范），实现以 `src/styles/global.css` 与 `src/components/**` 为准。
 
 - **来源与改编**：改编自 [VoltAgent/awesome-design-md](https://github.com/VoltAgent/awesome-design-md) 的 `linear.app/DESIGN.md`（MIT，142k★ 集合中的一份）。改编点：① 唯一强调色由 Linear 薰衣草紫换为 ai-daily 的翠绿「热度」色（深色 `#3ecf8e` / 浅色 `#157a54`，浅色下 `--heat` 与徽章文字用 `#0f5e40` 保证 AA）；② 补充浅色模式（Linear 原版只有深色）；③ 字号阶梯按资讯面板收敛（`display-xl` 48 → `headline` 24 → `body` 14 等，取消 `Noto Serif SC` 展示衬线，全站单一无衬线声部）；④ 营销大标题改为真实数据界面主角（信息流、日报正文、来源图表）。
+- **交互与反馈规范（第 6 轮补充）**：DESIGN.md 新增「交互与反馈规范」一节，来源为 `thesysdev/openui` 的 React 组件行为（Callout / Button / Tabs / Chips / FormControl / ThemeProvider）与 `VoltAgent/awesome-design-md` 多份 DESIGN.md 的通用 UX 规则（空态、禁用原因、触控、动效、焦点），经 2026-12-20 逐页点击审计后收敛为本站规则，涵盖：状态计数反馈（`role="status" aria-live="polite"` 的「显示 N / 共 M 条」+ 一键「清空筛选」）、空态必须给下一步按钮、禁用必须给原因、sticky 只给核心导航（顶栏 56px / 移动端约 105px）、skip link / 首个 heading 为 H1 / 图标链接可访问名 / `aria-busy` / `aria-current`、触控目标 ≥40px（桌面 28–32px）、长页底部镜像上一期/下一期与「回到顶部」、`prefers-reduced-motion` 关闭过渡与平滑滚动、外链 `↗` + `target="_blank" rel="noopener noreferrer"`。
 - **深色色板（默认）**：canvas `#010102`；`surface-1..4` `#0f1011` / `#141516` / `#18191a` / `#191a1b`；`hairline` `#23252a` / `hairline-strong` `#34343a` / `hairline-tertiary` `#3e3e44`；ink `#f7f8f8` / `#d0d6e0` / `#8a8f98` / `#62666d`；accent `#3ecf8e` / hover `#5ee0a8` / pressed `#24b47e` / on-accent `#04140d`；语义色 warning `#f5a623`、danger `#ff5c5c`。
 - **浅色色板（补充）**：canvas `#ffffff`；`surface-1..4` `#f6f7f8` / `#eef0f2` / `#e6e8eb` / `#dfe2e6`；`hairline` `#e4e6ea` / `#cdd1d6` / `#b6bbc2`；ink `#0a0b0d` / `#2a2d33` / `#5c616a` / `#6f757f`；accent `#157a54` / hover `#126e4b` / pressed `#0f5e40` / on-accent `#ffffff`；warning `#9a4708`、danger `#dc2626`；`--heat` 用 `#0f5e40`（`#157a54` 在 `accent/12` 底上仅 4.23:1，11–12px 热度徽章改用此色过 AA）。
 - **层级与形状**：四层表面阶梯 + 1px 发丝边框承担层级；卡片 = `surface-1` + `hairline` + 12px 圆角，按钮/输入框 8px、徽章 4px，胶囊只给状态/筛选/开关；不使用投影卡片、氛围渐变、毛玻璃、多色渐变；列表 = 一个 `surface-1` 面板 + 行间发丝分隔。
@@ -408,6 +409,15 @@ npm run daily
 - **字号阶梯**：首页 `h1` 24px / 600 / -0.5px；日报 `h1` 桌面 32px / 600 / -0.8px（移动端 26px / -0.5px）；卡片标题 15–18px；正文 14 / 15px；眉题 12px / 500 / 0.4px 大写；`.num` 保持 `tabular-nums`。
 - **零回归**：第 4 轮的刷新三路径（已是最新 / 新版本 `?r=` 重载 / 失败重试）、信息源筛选（5 组独立折叠 / 恢复全部 / `scopeHint` / 移动端 `<details>`）、全部来源官网外链、TopBoard 分组筛选、虚拟列表（Newsletter 173 条）、`BASE_PATH` 子路径、深 / 浅色切换全部保留。
 - **QA**：9 条路由 × 1440 / 390 × 深 / 浅共 36 组全部 200、0 console error、0 失败请求、无横向溢出；5 个分组页 `main` 宽 992px@1440 / 358px@390；外链均 `target="_blank" rel="noopener noreferrer"`、无嵌套 `<a>`、无空 href；`npm run typecheck` 0 / `npm run test` 41/41 / `npm run diagnose:strict` 0 / `npm run build` 0（含 `BASE_PATH=/ai-daily` 子路径构建）。
+
+### 界面修复记录（2026-12-20 第 6 轮：小白视角交互审计与修复）
+
+- **sticky 头部（问题 → 修复）**：原来顶栏与数据过期提示条都包在 sticky `<header>` 内（桌面 106px、390px 移动端 205px），滚动时侧栏/右栏 `sticky top-20` 顶部被遮 26px。现在 sticky 只保留 56px 顶栏（`h-14`）+ 移动端横滑分组导航（≈105px）；`FreshnessNotice` 移到 `<header>` 之外随页面滚走；桌面用顶栏 `lg:border-b`、移动端用分组导航 `border-b`（二选一，无双线），提示条改为 `border-b`。
+- **可访问性**：`Layout.astro` 首位新增「跳到主要内容」skip link（`href="#main-content"`，`.skip-link` 平时位移隐藏、键盘聚焦时固定显示在左上角）；三个 `<main>` 加 `id="main-content" tabindex="-1" class="scroll-mt-[100vh] outline-none"`；侧栏「按分组浏览」`<h2>` → `<p>`、`SourcePanel` 包裹展开按钮的 `<h2>` → `<div>`（9 条路由 DOM 首个 heading 均为页面 H1）；Header logo 链接补 `aria-label="AI 日报 · 返回总览"`（390px 下不再是无名链接）；`FeedList` 搜索框加 `aria-label="搜索标题或摘要"`；`RefreshButton` 与 `FreshnessNotice` 的刷新按钮加 `aria-busy`。
+- **列表反馈与空态**：`FeedList` 在有搜索 / 「只看未读」/ 隐藏来源时显示 `role="status" aria-live="polite"` 的「显示 N / 共 M 条 · 搜索「x」/ 只看未读 / 已隐藏 K 个来源」，搜索或未读生效时提供「清空筛选」；无结果空态按原因给「清空搜索 / 查看全部条目 / 恢复全部来源」按钮；`Segmented` 分段按钮由 `h-9 sm:h-7` 改为 `h-10 sm:h-8`（移动 40px / 桌面 32px）。
+- **日报页**：`DailyPage` 底部新增与顶部同款的「上一期 / 下一期」镜像导航（`aria-label="往期切换与回到顶部"`）与「回到顶部」（`href="#main-content"`），顶部与底部共用 `periodNavLinkClass`。
+- **动效**：`src/styles/global.css` 新增 `@media (prefers-reduced-motion: reduce)`（关闭过渡/动画时长，`scroll-behavior` 设为 `auto`）与 `.skip-link` 样式。
+- **验证**：`npm run typecheck` 0 / `npm run test` 41/41 / `npm run build` 0（9 页）；9 路由 × 1440 / 390 × 深 / 浅共 36 组全 200，0 console error / pageerror / 失败请求，横向溢出 0，嵌套 `<a>` / 空 href / 外链缺 `_blank` 或 `rel` 均 0，`box-shadow` 0，渐变仅 TopBoard 10 条单色渐隐条；实测 1440 滚动后 header 高 56、侧栏/右栏顶 80，390 滚动后 sticky 高 105 且提示条滚出视口；skip link 首次 Tab 聚焦、Enter 后焦点落 `MAIN#main-content`；搜索 `OpenAI` 显示 22/173、`the` 显示 95/173；日报 12-20 底部上一期跳 12-19、12-19 底部下一期跳 12-20、回到顶部后 `scrollY` 回到 0；reduced-motion 下 `scroll-behavior: auto`。
 
 ## 部署到 GitHub Pages
 

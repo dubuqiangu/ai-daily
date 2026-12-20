@@ -20,7 +20,8 @@ import { feed, topBoardItems } from "@/lib/data";
   <div class="relative z-10 mx-auto w-full max-w-7xl gap-8 px-4 lg:grid lg:grid-cols-[224px_minmax(0,1fr)] xl:grid-cols-[224px_minmax(0,1fr)_300px]">
     <Sidebar active="overview" />
 
-    <main class="min-w-0 space-y-8 py-6 lg:py-8">
+    {/* scroll-mt 设成一屏高：「跳到主要内容」/「回到顶部」都落回页面最顶端，避开 sticky 头部与提示条 */}
+    <main id="main-content" tabindex="-1" class="min-w-0 scroll-mt-[100vh] space-y-8 py-6 outline-none lg:py-8">
       <section>
         <h1 class="text-2xl font-semibold tracking-[-0.5px]">今日热度总览</h1>
         <p class="mt-1.5 text-sm text-muted-foreground">

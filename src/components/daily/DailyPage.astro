@@ -57,6 +57,10 @@ const groupStats: GroupStat[] = (doc?.sections ?? [])
 
 const hasFallback = Astro.slots.has("fallback");
 const showOverview = Boolean(doc && doc.overview && !doc.unknown);
+
+/** 上一期 / 下一期 / 回到顶部链接（顶部与底部导航共用同一外观） */
+const periodNavLinkClass =
+  "num inline-flex h-10 items-center gap-1 rounded-md border border-hairline bg-surface-1 px-2.5 text-xs text-muted-foreground outline-none transition-colors hover:border-hairline-strong hover:bg-surface-2 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 sm:h-8";
 ---
 
 <Layout title={title}>
@@ -67,7 +71,8 @@ const showOverview = Boolean(doc && doc.overview && !doc.unknown);
   >
     <Sidebar active="daily" showSources={false} />
 
-    <main class="min-w-0 space-y-6 py-6 lg:py-8">
+    {/* scroll-mt 设成一屏高：「跳到主要内容」/「回到顶部」都落回页面最顶端，避开 sticky 头部与提示条 */}
+    <main id="main-content" tabindex="-1" class="min-w-0 scroll-mt-[100vh] space-y-6 py-6 outline-none lg:py-8">
       {
         doc ? (
           <>
@@ -118,18 +123,12 @@ const showOverview = Boolean(doc && doc.overview && !doc.unknown);
 
                 <nav class="flex shrink-0 items-center gap-1.5" aria-label="往期切换">
                   {previousDate && (
-                    <a
-                      href={withBase(`/daily/${previousDate}/`)}
-                      class="num inline-flex h-10 items-center gap-1 rounded-md border border-hairline bg-surface-1 px-2.5 text-xs text-muted-foreground outline-none transition-colors hover:border-hairline-strong hover:bg-surface-2 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 sm:h-8"
-                    >
+                    <a href={withBase(`/daily/${previousDate}/`)} class={periodNavLinkClass}>
                       <span aria-hidden>←</span> 上一期
                     </a>
                   )}
                   {nextDate && (
-                    <a
-                      href={withBase(`/daily/${nextDate}/`)}
-                      class="num inline-flex h-10 items-center gap-1 rounded-md border border-hairline bg-surface-1 px-2.5 text-xs text-muted-foreground outline-none transition-colors hover:border-hairline-strong hover:bg-surface-2 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 sm:h-8"
-                    >
+                    <a href={withBase(`/daily/${nextDate}/`)} class={periodNavLinkClass}>
                       下一期 <span aria-hidden>→</span>
                     </a>
                   )}
@@ -301,6 +300,28 @@ const showOverview = Boolean(doc && doc.overview && !doc.unknown);
                 <slot name="fallback" />
               </article>
             )}
+
+            {/* 底部导航：长日报读到末尾也能直接切换上一期 / 下一期或回到顶部 */}
+            <nav
+              class="flex flex-wrap items-center justify-between gap-2 border-t border-hairline pt-4"
+              aria-label="往期切换与回到顶部"
+            >
+              <div class="flex flex-wrap items-center gap-1.5">
+                {previousDate && (
+                  <a href={withBase(`/daily/${previousDate}/`)} class={periodNavLinkClass}>
+                    <span aria-hidden>←</span> 上一期
+                  </a>
+                )}
+                {nextDate && (
+                  <a href={withBase(`/daily/${nextDate}/`)} class={periodNavLinkClass}>
+                    下一期 <span aria-hidden>→</span>
+                  </a>
+                )}
+              </div>
+              <a href="#main-content" class={periodNavLinkClass}>
+                <span aria-hidden>↑</span> 回到顶部
+              </a>
+            </nav>
           </>
         ) : (
           <div class="rounded-lg border border-dashed border-hairline bg-surface-1 p-12 text-center">

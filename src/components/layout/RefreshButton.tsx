@@ -45,6 +45,7 @@ export function RefreshButton({ generatedAt }: RefreshButtonProps) {
         className="h-10 min-w-10 gap-1 px-2 text-xs sm:h-8 sm:min-w-8"
         onClick={() => void checkNow()}
         disabled={busy}
+        aria-busy={busy}
         aria-label={ariaLabel}
         title={`${ariaLabel}（站点每 2 小时自动更新）`}
       >

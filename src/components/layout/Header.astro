@@ -25,9 +25,13 @@ const navItems = [
 const generatedAtText = formatFull(feed.generatedAt);
 ---
 
-<header class="sticky top-0 z-40 border-b border-hairline bg-background">
-  <div class="mx-auto flex h-14 max-w-7xl items-center gap-2.5 px-4 sm:gap-3">
-    <a href={withBase("/")} class="flex min-h-10 shrink-0 items-center gap-2 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring/50 sm:min-h-8">
+<header class="sticky top-0 z-40 bg-background">
+  <div class="mx-auto flex h-14 max-w-7xl items-center gap-2.5 px-4 sm:gap-3 lg:border-b lg:border-hairline">
+    <a
+      href={withBase("/")}
+      aria-label="AI 日报 · 返回总览"
+      class="flex min-h-10 shrink-0 items-center gap-2 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring/50 sm:min-h-8"
+    >
       <span
         aria-hidden
         class="flex size-7 items-center justify-center rounded-md bg-primary text-[15px] font-semibold text-primary-foreground"
@@ -61,11 +65,9 @@ const generatedAtText = formatFull(feed.generatedAt);
     </div>
   </div>
 
-  <FreshnessNotice client:load generatedAt={feed.generatedAt} />
-
   {/* 移动端：分组导航横向滚动条 */}
   <nav
-    class="scroll-thin flex gap-1 overflow-x-auto px-3 pb-2 lg:hidden"
+    class="scroll-thin flex gap-1 overflow-x-auto border-b border-hairline px-3 pb-2 lg:hidden"
     aria-label="分组导航"
     data-mobile-nav
   >
@@ -107,3 +109,6 @@ const generatedAtText = formatFull(feed.generatedAt);
     })();
   </script>
 </header>
+
+{/* 数据过期提示条：不放进 sticky 容器，随页面滚动滚走，避免长期占用视口顶部 */}
+<FreshnessNotice client:load generatedAt={feed.generatedAt} />
