@@ -9,10 +9,12 @@ import DailyDigestCard from "@/components/overview/DailyDigestCard.astro";
 import { HeatChart } from "@/components/charts/HeatChart";
 import { SourcePanel, SOURCE_PANEL_TITLE } from "@/components/feed/SourcePanel";
 import { TopBoard } from "@/components/feed/TopBoard";
+import FocusBoard from "@/components/focus/FocusBoard";
 import SourceCredibility from "@/components/overview/SourceCredibility.astro";
 import UsageTips from "@/components/overview/UsageTips.astro";
 import { GROUPS, feed, topBoardItems } from "@/lib/data";
 import { formatFull } from "@/lib/format";
+import { loadFocusBoards } from "@/lib/focus-archives";
 import { loadWeeklyBoard } from "@/lib/weekly-archives";
 
 const generatedAtText = formatFull(feed.generatedAt);
@@ -22,6 +24,7 @@ const WEEKDAYS = ["周日", "周一", "周二", "周三", "周四", "周五", "�
 const weekdayLabel =
   WEEKDAYS[new Date(`${generatedDate}T00:00:00+08:00`).getUTCDay()] ?? "";
 const weeklyBoard = loadWeeklyBoard();
+const focusBoards = loadFocusBoards();
 ---
 
 <Layout title="今日 AI 与开源热点 · AI 日报">
@@ -96,6 +99,14 @@ const weeklyBoard = loadWeeklyBoard();
           </div>
         </dl>
       </section>
+
+      {/* 信息聚焦：首页默认先看聚焦榜（今日 8 / 本周 10 / 本月 12），下面保留今日日报、全站热门榜与按分组浏览 */}
+      <FocusBoard
+        client:load
+        boards={focusBoards}
+        sources={feed.sources}
+        nowIso={feed.generatedAt}
+      />
 
       <div class="reveal" style="--reveal-delay: 80ms">
         <DailyDigestCard />

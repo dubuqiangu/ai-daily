@@ -13,7 +13,7 @@ interface Props {
 
 const { active = "overview" } = Astro.props;
 const navItems = [
-  { id: "overview", href: withBase("/"), label: "总览", count: null as number | null },
+  { id: "overview", href: withBase("/"), label: "聚焦", count: null as number | null },
   ...GROUPS.map((group) => ({
     id: group.id,
     href: withBase(`/group/${group.id}/`),
@@ -36,7 +36,7 @@ const generatedTimeShort = generatedAtText.split(" ")[1] ?? generatedAtText;
       href={withBase("/")}
       target="_blank"
       rel="noopener noreferrer"
-      aria-label="AI 日报 · 返回总览（新窗口）"
+      aria-label="AI 日报 · 返回聚焦首页（新窗口）"
       class="flex min-h-10 shrink-0 items-center gap-2 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring/50 sm:min-h-8"
     >
       <span

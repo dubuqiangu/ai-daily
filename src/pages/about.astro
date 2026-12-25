@@ -139,11 +139,70 @@ const bulletDotClass = "mt-1.5 size-1 shrink-0 rounded-full bg-primary";
         </ol>
       </section>
 
-      {/* ③ 数据来源与口径：有来源的分组 + 来源官网链接 */}
+      {/* ③ 信息聚焦：首页默认先看聚焦榜，同一事件只留 1 条 */}
+      <section aria-labelledby="about-focus" class="panel overflow-hidden">
+        <div class="px-4 pt-4 pb-4 sm:px-5 sm:pt-5">
+          <h2 id="about-focus" class={sectionHeadingClass}>
+            <span aria-hidden class={sectionNumberClass}>02</span>
+            信息聚焦
+          </h2>
+          <p class="mt-2 max-w-3xl text-xs leading-relaxed text-muted-foreground">
+            首页默认先展示聚焦榜：今日 8 条、本周 10 条、本月 12 条。同一事件只留 1
+            条——同一链接，或标题高度相似的多篇报道会合并（标题近重复阈值 0.6；同厂商官网与视频、同一来源跨天近重复标题也会合并，版本号冲突或 GitHub 仓库不合并）；再由热度分、共现分、持续分、首发分与时效分综合排序，并保证每组都有代表。聚焦榜不是原始热度榜，条目上不显示聚焦分数字；全站热门榜仍在首页下方。
+          </p>
+        </div>
+        <div class="grid gap-px border-t border-hairline-soft bg-hairline-soft sm:grid-cols-2">
+          <div class="bg-surface-1 px-4 py-4 sm:px-5">
+            <h3 class="text-sm font-semibold">聚焦分构成（满分 130）</h3>
+            <ul class="mt-2.5 space-y-1.5 text-xs leading-relaxed text-muted-foreground">
+              <li>
+                <span class="font-medium text-foreground">热度分 0–60</span>：窗口内单日最高源内名次分 ×
+                0.6；没有名次分的来源记 0，不伪造热度。
+              </li>
+              <li>
+                <span class="font-medium text-foreground">共现分 0–30</span>：每多 1 家独立来源 / 机构
+                +10（同一厂商官网与视频算 1 家），上限 30。
+              </li>
+              <li>
+                <span class="font-medium text-foreground">持续分 0–20</span>：周榜 / 月榜多天在榜时每多 1 天
+                +4，上限 20；日榜不计。
+              </li>
+              <li>
+                <span class="font-medium text-foreground">首发分 0–10</span>：官方动态一手发布、且被其他分组的来源报道。
+              </li>
+              <li>
+                <span class="font-medium text-foreground">时效分 0–10</span>：24 小时内（或未注明发布时间）满分，每多 1
+                天 −3；月榜不计。
+              </li>
+            </ul>
+          </div>
+          <div class="bg-surface-1 px-4 py-4 sm:px-5">
+            <h3 class="text-sm font-semibold">入选与窗口</h3>
+            <ul class="mt-2.5 space-y-1.5 text-xs leading-relaxed text-muted-foreground">
+              <li>
+                <span class="font-medium text-foreground">配额</span>：每组保底 1 条、上限 3 条，同一来源最多 2 条。
+              </li>
+              <li>
+                <span class="font-medium text-foreground">三档窗口</span>：今日看最新一期归档，本周看近 7
+                天归档，本月看近 30 天滚动窗口。
+              </li>
+              <li>
+                <span class="font-medium text-foreground">归档不足时</span>：按已有天数如实标注（如「近 30 天 · 已有 12
+                天归档」），不补造缺失日期。
+              </li>
+              <li>
+                <span class="font-medium text-foreground">固定快照</span>：聚焦榜在构建期预先算好，不随信息源隐藏或已读状态变化；首页全站热门榜仍会随信息源筛选联动。
+              </li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      {/* ④ 数据来源与口径：有来源的分组 + 来源官网链接 */}
       <section aria-labelledby="about-sources" class="panel overflow-hidden">
         <div class="px-4 pt-4 pb-4 sm:px-5 sm:pt-5">
           <h2 id="about-sources" class={sectionHeadingClass}>
-            <span aria-hidden class={sectionNumberClass}>02</span>
+            <span aria-hidden class={sectionNumberClass}>03</span>
             数据来源与口径
           </h2>
           <p class="mt-2 max-w-3xl text-xs leading-relaxed text-muted-foreground">
@@ -207,11 +266,11 @@ const bulletDotClass = "mt-1.5 size-1 shrink-0 rounded-full bg-primary";
         </div>
       </section>
 
-      {/* ④ 更新与归档 + ⑤ 隐私：两栏短卡片 */}
+      {/* ⑤ 更新与归档 + ⑥ 隐私：两栏短卡片 */}
       <div class="grid gap-4 sm:grid-cols-2">
         <section aria-labelledby="about-update" class="panel p-4 sm:p-5">
           <h2 id="about-update" class={sectionHeadingClass}>
-            <span aria-hidden class={sectionNumberClass}>03</span>
+            <span aria-hidden class={sectionNumberClass}>04</span>
             更新与归档
           </h2>
           <ul class={bulletListClass}>
@@ -244,7 +303,7 @@ const bulletDotClass = "mt-1.5 size-1 shrink-0 rounded-full bg-primary";
 
         <section aria-labelledby="about-privacy" class="panel p-4 sm:p-5">
           <h2 id="about-privacy" class={sectionHeadingClass}>
-            <span aria-hidden class={sectionNumberClass}>04</span>
+            <span aria-hidden class={sectionNumberClass}>05</span>
             隐私
           </h2>
           <ul class={bulletListClass}>
@@ -276,13 +335,13 @@ const bulletDotClass = "mt-1.5 size-1 shrink-0 rounded-full bg-primary";
         </section>
       </div>
 
-      {/* ⑥ 已知不足：如实说明边界 */}
+      {/* ⑦ 已知不足：如实说明边界 */}
       <section aria-labelledby="about-limits" class="panel p-4 sm:p-5">
         <h2 id="about-limits" class={sectionHeadingClass}>
-          <span aria-hidden class={sectionNumberClass}>05</span>
+          <span aria-hidden class={sectionNumberClass}>06</span>
           已知不足
         </h2>
-        <ul class="mt-3 grid gap-2.5 sm:grid-cols-3">
+        <ul class="mt-3 grid gap-2.5 sm:grid-cols-2">
           <li class="panel-inset p-3.5">
             <h3 class="text-xs font-semibold text-foreground">Newsletter、中文源与官方动态暂无排名分</h3>
             <p class="mt-1.5 text-xs leading-relaxed text-muted-foreground">
@@ -304,13 +363,20 @@ const bulletDotClass = "mt-1.5 size-1 shrink-0 rounded-full bg-primary";
               期归档；归档天数不足时只统计已有天数。
             </p>
           </li>
+          <li class="panel-inset p-3.5">
+            <h3 class="text-xs font-semibold text-foreground">聚焦榜的周 / 月榜随归档天数累积</h3>
+            <p class="mt-1.5 text-xs leading-relaxed text-muted-foreground">
+              周榜 / 月榜由每天的归档累计而成，归档不足时按已有天数如实标注；月度窗口需约 30
+              天归档才完整。
+            </p>
+          </li>
         </ul>
       </section>
 
-      {/* ⑦ 开源与反馈 */}
+      {/* ⑧ 开源与反馈 */}
       <section aria-labelledby="about-open-source" class="panel p-4 sm:p-5">
         <h2 id="about-open-source" class={sectionHeadingClass}>
-          <span aria-hidden class={sectionNumberClass}>06</span>
+          <span aria-hidden class={sectionNumberClass}>07</span>
           开源与反馈
         </h2>
         <p class="mt-2 max-w-3xl text-xs leading-relaxed text-muted-foreground">

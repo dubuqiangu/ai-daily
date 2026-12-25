@@ -639,9 +639,22 @@ Linear 原版只有深色；本站保留浅色模式（`data-theme="light"`）�
 - 日报页（`DailyPage.astro`）的分组标题、`aria-label` 与目录项统一显示 `section.groupLabel ?? section.heading`，因此旧归档（含 `## 厂商官方`）在页面上也显示当前分组名「官方动态」；`DailyOverviewCard` 已按 `GROUPS.label` 展示。
 - 排序口径不变：该组 31 个源都没有 `heat` → `heatScore = null` → 按 `publishedAt` 倒序（同时间按 id），不进入按热度日榜、不计入周榜累计分。
 
+## 信息聚焦（第 15 轮补充）
+
+来源：用户反馈信息源很多、精力有限、可能有重复，要求在此之上做「信息聚焦」，看到当日/周/月最精彩的信息，并指定**默认首页就是聚焦页面**。方案调研了 Techmeme（每事件 1 条 leader + 多源列表）、Hacker News（时间衰减 / best 不看时效）、TLDR 等日报（固定条数 + 固定板块 + 增量窗口）、HF Daily Papers（按日归档 + week/month 切换）、GitHub Trending（日/周/月同一指标 + 快照差值）、Import AI / 机器之心（焦点 + 重要动态配额）。
+
+- **首页结构**：`index.astro` 在 masthead 之后、`DailyDigestCard` 之前渲染 `<FocusBoard client:load boards={loadFocusBoards()} sources={feed.sources} nowIso={feed.generatedAt} />`（`src/components/focus/FocusBoard.tsx`，React island）；原有「今日日报」卡、全站热门榜、按分组浏览、折叠区与右栏全部保留在下方。`Header.astro` 导航首项 `label` 由「总览」改为「聚焦」（`href` 仍 `/`），品牌链接 `aria-label` 改为「AI 日报 · 返回聚焦首页（新窗口）」。masthead 文案不改。
+- **周期与条数**：`FocusPeriod = daily | weekly | monthly`，`FOCUS_WINDOW_DAYS = 1 / 7 / 30`，`FOCUS_BOARD_SIZE = 8 / 10 / 12`。窗口为 UTC 日历日闭区间 `[anchor - (windowDays - 1), anchor]`（同周榜口径），`anchor` 为最新合法归档日；归档不足时按已有天数，并在范围徽章如实显示「近 7 天 · 已有 K 天归档」/「近 30 天 · 已有 K 天归档」。daily 候选 = 最新归档日条目：`github / ai-news / papers` 全收；`official / newsletter / cn` 只收 `publishedAt` 存在且在 `anchorDate` 结束前 48 小时内的（GitHub 无发布时间视为当日快照）。weekly / monthly 收窗口内全部归档条目。
+- **去重（事件簇）**：先按规范化 URL 合并（跨天、跨来源，含 `matchedSources`）；再对时间相差 ≤3 天（缺时间时要求归档日有交集）、任一 unit 非 `github` 组、且标题相似度 ≥ 0.6 的 unit 做并查集合并（**允许同来源与同厂商合并**：同厂商官网 + YouTube 同题、同一来源在不同天发的同一事件近重复标题都会合为一条）。标题分词：ASCII 词 ≥3 去停用词（含 launches/announces/releases/introducing/update/available 等）、CJK 连续段 bigram（丢弃单字段）、数字/版本 token（`\d+(?:\.\d+)*`）。相似度取三路 Jaccard 最大值：合并集；ASCII 路径（双方 ≥3 词且交集 ≥2）；CJK 路径（双方 ≥3 且交集 ≥3）。数字冲突守卫：双方数字 token 均非空且无交集（如 5.6 vs 5.7、GPT-5 vs GPT-5.1）直接不合并。URL 单元内任一条目标题命中即可合并。同厂商官网 / YouTube / X / 微博 / B 站算 1 家机构（`sourceOrgId`，只用于 `sourceCount` / 共现分）。簇内 leader 规则：`heatScore` 降序 → 非 YouTube 优先 → 有摘要优先 → `publishedAt` 降序 → `id` 升序；其他来源的 leader 收进 `related`（按 `sourceId` 去重，最多 8 条）。实测 7 天归档：Claude Opus 5.6 合 1 簇（7 家、24 次出现）、OpenAI Voyager 官网 + YouTube 合 1 条、Gemini Helium 1 簇；已知边界：同活动不同场次标题（如 `…: Mirendil Office Hours` 与 `…: Modal Office Hours`，Jaccard 恰 0.6）可能误并，UI 通过展开「另有 N 家来源报道」让用户看到各来源标题。
+- **聚焦分（0–130，确定性、不调 LLM）**：热度分 0–60 = 窗口内单日最高 `heatScore` × 0.6（无分来源记 0，不伪造）；共现分 0–30 = `min(30, (机构数 − 1) × 10)`；持续分 0–20 = 周/月 `min(20, (天数 − 1) × 4)`，天数取 `scoredDays`（有分条目）或 `daysOn`（无分条目），日榜 0；首发分 0–10 = leader 为 `official` 且簇内存在其他组条目；时效分 0–10 = 日/周：无 `publishedAt` 或 ≤24h 满分，否则 `max(0, 10 − 3 × ceil((ageHours − 24) / 24))`，月榜 0。理由标签 `multi-source / top-of-source / persistent / official-first / fresh` 固定顺序输出，**不在条目上显示聚焦分数字**。
+- **配额**：按 `focusScore` 降序 → `publishedAt` 降序 → `id` 升序；先每组保底 1 条（组顺序 `github, ai-news, official, papers, newsletter, cn`），再按分补满且每组 ≤3 条、同一 `sourceId` ≤2 条；不足时依次放宽组上限、来源上限。最终 `entries` 按分降序。
+- **UI 文案**：kicker `Focus · 信息聚焦`；标题 `今日聚焦 / 本周聚焦 / 本月聚焦`；范围徽章；透明行 `候选 N 条 → 合并为 M 个事件 → 选出 K 条`；常显口径行 `同一事件只留 1 条（同一链接，或标题高度相似的多篇报道合并）；按源内名次分、多来源共现、持续在榜与时效综合排序，并保证每组都有代表。这不是原始热度榜。` + `<details>`「怎么选出」完整权重说明（合并项说明同厂商官网与视频、同来源跨天近重复会合并；版本号冲突或 GitHub 仓库不合并）。理由 chips：`{sourceCount} 家来源报道`、`今日源内第 1`（周/月 `源内第 1`）、`在榜 {daysOn} 天`、`官方首发`、`24 小时内`。相关报道用 `<details>`「另有 N 家来源报道」，标题外链 `_blank` + `rel` + 「（新窗口）」提示；不引入 hidden/read 状态（构建期预计算，不随信息源筛选变化）。
+- **空态**：无归档 →「还没有可用的归档，聚焦榜暂时为空」；周/月档归档不足 → 如实说明只有 K 天归档并可切回今日。
+- **关于本站**：新增「信息聚焦」说明与已知不足（周/月榜随归档天数累积，月度窗口需约 30 天归档才完整）。
+
 ## Known Gaps
 
-- Inter / Noto Sans SC 是 Linear 商业字体的开源替代；中文粗体可用 Noto Sans SC 700 包，但正文避免 700。
+- 信息聚焦：标题近重复聚类阈值（0.6）与配额权重为首版经验值，需用真实归档持续抽查误并/漏并；月榜在归档不足 30 天时只是「已有天数」口径。中文粗体可用 Noto Sans SC 700 包，但正文避免 700。
 - Linear 原规范无浅色模式，本规范浅色色值为按同一阶梯逻辑补充，需在实现后做对比度与截图复核。
 - 来源身份色（`sourceColor`）不是 Linear 规范的一部分，保留但需收敛饱和度，避免与翠绿强调色竞争。
 - 不做营销页/落地页的大字号 hero；本规范的字号阶梯已按资讯面板收敛。

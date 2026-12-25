@@ -207,6 +207,15 @@
 - 历史归档 `docs/daily/*.md` 的 `## 厂商官方` 不改写；`src/lib/daily-document.ts` `GROUP_ALIASES` 对 `official` 保留 `["官方动态", "厂商官方", "官方"]`，新旧归档都能解析；新生成的日报用「官方动态」。日报页（`DailyPage.astro`）分组标题 / `aria-label` / 目录项改为 `section.groupLabel ?? section.heading`，旧归档在页面上也显示「官方动态」。
 - `tests/` 如有构建产物断言，应保持：站内页面链接 `target="_blank"` + `rel` 含 `noopener`、页内锚点无 `target`。
 
+## 信息聚焦（第 15 轮新增）
+
+- 首页默认聚焦优先：`index.astro` 在 masthead 后、`DailyDigestCard` 前渲染 `FocusBoard`（`src/components/focus/FocusBoard.tsx`，React island）；`Header` 首项 label「总览」→「聚焦」（`href` 仍 `/`），品牌 `aria-label` 含「返回聚焦首页（新窗口）」；原有「今日日报」卡、全站热门榜、按分组浏览等保留在下方，masthead 文案不动。
+- 算法纯函数 `src/lib/focus.ts`（不 import Astro/JSON/node；`FocusPeriod = daily | weekly | monthly`、`FOCUS_WINDOW_DAYS = 1 / 7 / 30`、`FOCUS_BOARD_SIZE = 8 / 10 / 12`、`FocusEntry`、`FocusBoard`、`buildFocusBoard`、`buildFocusBoards`）+ 构建期读取 `src/lib/focus-archives.ts`（`loadFocusBoards`）。窗口与 anchor 口径同周榜（UTC 日历日闭区间，anchor 为最新合法归档日）；daily 候选：`github / ai-news / papers` 全收，`official / newsletter / cn` 只收 `publishedAt` 在 anchor 结束前 48h 内；weekly / monthly 收窗口内全部归档条目。
+- 去重：规范化 URL 合并（跨天跨源，含 `matchedSources`）→ 标题相似度 ≥ 0.6、时间差 ≤3 天（缺时间要求归档日有交集）、非 `github` 组并查集合并；允许同来源与同厂商合并（同厂商官网 + YouTube 同题、同源跨天近重复都合 1 条）。分词：ASCII 词 ≥3 去停用词、CJK 连续段 bigram（丢单字段）、数字/版本 token（`\d+(?:\.\d+)*`）；相似度取三路 Jaccard 最大（合并集；ASCII 双方 ≥3 词且交集 ≥2；CJK 双方 ≥3 且交集 ≥3）；双方数字 token 均非空且无交集（5.6 vs 5.7、GPT-5 vs GPT-5.1）直接不合并；URL 单元内任一条目标题命中即可合并。同厂商 official 源（官网 / YouTube / X / 微博 / B 站）算 1 家机构，只用于 `sourceCount` / 共现分。leader：`heatScore` 降序 → 非 YouTube → 有摘要 → `publishedAt` 降序 → `id` 升序；`related` 为簇内其他 unit 的 leader（按 `sourceId` 去重，≤8）。7 天归档实测：Opus 5.6 一簇（7 家 / 24 次）、OpenAI Voyager 官网 + YouTube 合 1 条、Gemini Helium 一簇；边界误并示例：`…: Mirendil Office Hours` 与 `…: Modal Office Hours`（Jaccard 0.6）。
+- 聚焦分 0–130：热度 0–60（单日最高 `heatScore` × 0.6）、共现 0–30（`(机构数−1)×10` 上限 30）、持续 0–20（周/月，`(天数−1)×4` 上限 20，日榜 0）、首发 0–10（leader 为 `official` 且簇内有其他组条目）、时效 0–10（日/周，无 `publishedAt` 或 ≤24h 满分，否则每多 1 天 −3，月榜 0）。`reasons`：`multi-source / top-of-source / persistent / official-first / fresh`。不显示聚焦分数字。
+- 配额：按分降序 → `publishedAt` 降序 → `id` 升序；每组保底 1 条 → 按分补满（每组 ≤3、同 `sourceId` ≤2）→ 不足时依次放宽组上限、来源上限；最终按分降序。`tests/focus.test.ts` 覆盖合并、评分、配额、窗口、空归档、确定性。
+- 文案与禁用词规则同全站：不伪造热度、不造订阅数；外链 `_blank` + `rel="noopener noreferrer"` + 「（新窗口）」提示；不新增依赖与 localStorage 键；不写 `data/*.json` 或 `docs/daily/*.md`。
+
 ## 分工边界
 
 - `scripts/`、`.github/workflows/`、`sources.yaml`、`data/`、`docs/daily/`、`tests/`、`README.md` → 数据 lane（fixer）
