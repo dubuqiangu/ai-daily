@@ -590,7 +590,7 @@ Linear 原版只有深色；本站保留浅色模式（`data-theme="light"`）�
 - 眉题改为 `AI 日报 · 每 2 小时更新`（替换「每日情报」，与页脚频率口径一致）。
 - H1 改为 `今日 AI 与开源热点`（含对象词；30px / 40px 字号与不换行约束不变）。
 - 副标题改为 `跨 {feed.sources.length} 个来源聚合的 {feed.items.length} 条内容 · 按分组看全部，点开直达原文`（数字继续动态插值）。
-- 首页 `<Layout title="今日 AI 与开源热点 · AI 日报">`；`Layout.astro` 默认 description 与 `SITE_DESCRIPTION` 为 `聚合 GitHub 热榜、AI 新闻、厂商官方、论文、Newsletter 与中文源，按热度排序并直达原文；可订阅 RSS。`（第 12 轮加入「厂商官方」）；`rss.xml.ts` 的 `CHANNEL_DESCRIPTION` 同步为同一句。`daily-description.ts` 的 `FALLBACK_DESCRIPTION` 不动（有测试精确断言）。
+- 首页 `<Layout title="今日 AI 与开源热点 · AI 日报">`；`Layout.astro` 默认 description 与 `SITE_DESCRIPTION` 为 `聚合 GitHub 热榜、AI 新闻、官方动态、论文、Newsletter 与中文源，按热度排序并直达原文；可订阅 RSS。`（第 12 轮加入「厂商官方」，第 14 轮改名「官方动态」）；`rss.xml.ts` 的 `CHANNEL_DESCRIPTION` 同步为同一句。`daily-description.ts` 的 `FALLBACK_DESCRIPTION` 不动（有测试精确断言）。
 - 全文禁用词：实时、全网、最全、AI 摘要（当前 `summarySource === "ai"` 为 0 条）、每天 0 点发布。不造任何订阅数 / 读者数。
 
 ### 「怎么用」全宽度可见（`UsageTips.astro`、`index.astro`）
@@ -606,13 +606,13 @@ Linear 原版只有深色；本站保留浅色模式（`data-theme="light"`）�
 - 不放进 `Header`（移动顶栏已 56+105px sticky，再放按钮会挤爆并破坏 `centerActiveNavItem`）。
 
 ### 热榜说明行补全计分范围（`TopBoard.tsx`）
-- 日榜 `DAILY_HEAT_NOTE` 末尾（「…不参与计分。」之后）为：`Newsletter、中文源与厂商官方暂未提供排名分，不进入按热度榜；把分组切到这三组时会改为按发布时间排列。` 前半段逐字不变（第 12 轮把「与」改为顿号并加入厂商官方）。
-- 周榜 `WEEKLY_HEAT_NOTE` 末尾：`Newsletter、中文源与厂商官方暂未提供排名分，不计入累计分。`
+- 日榜 `DAILY_HEAT_NOTE` 末尾（「…不参与计分。」之后）为：`Newsletter、中文源与官方动态暂未提供排名分，不进入按热度榜；把分组切到这三组时会改为按发布时间排列。` 前半段逐字不变（第 12 轮把「与」改为顿号并加入该组，第 14 轮随分组改名为「官方动态」）。
+- 周榜 `WEEKLY_HEAT_NOTE` 末尾：`Newsletter、中文源与官方动态暂未提供排名分，不计入累计分。`
 - 说明行保持常显，不写死条数；排序、分组 chips、空态、「按最新」徽标不变。
 
 ### 关于本站（`src/pages/about.astro`）
 - 纯静态 Astro 页（不挂内容岛，全部内容在 SSR HTML 中，禁用 JS 也能读全；只继承 Layout / Header 固有的刷新、主题、过期提示 3 个壳层岛），`title="关于本站 · AI 日报"`，`canonicalPath="/about/"`，复用 `Layout` + `Header`（不新增顶栏导航项；不得高亮错误导航项），正文可用单列居中或复用 `Sidebar`（由 designer 定）；沿用 `panel` / `kicker` / `.num` 面板语言，不做大字号 hero。
-- 内容（中文原意，可润色但事实须与现状一致，数字一律构建期动态插值）：① 定位一句「一页看完今天 AI 与开源热点」；② 怎么工作（每 2 小时抓取 {N} 个来源 → 同一链接合并去重 → 来源内按名次计分（第 1 名 100、第 2 名 90…）再合并排序 → 写入每日摘要并按日期归档）；③ 数据来源与口径（各分组及各来源列表，只列有来源的分组、分组数动态插值，来源名链到 `sources[].site`，口径同页脚「数据说明」）；④ 更新与归档（每 2 小时抓取、当天日报为当日最新快照、历史日期以归档为准、已有 {K} 期）；⑤ 隐私（无需注册 / 无账号 / 无第三方追踪脚本 / 偏好仅保存在本机浏览器）；⑥ 已知不足（Newsletter、中文源与厂商官方暂无排名分；AI 概要需在仓库配置 LLM Secrets 才会出现在 CI 生成的日报里，未配置时按分组与要点确定性整理；周榜取决于已有归档天数）；⑦ 开源与反馈（GitHub 仓库 `https://github.com/dubuqiangu/ai-daily`、Issues、`RSS 订阅`）。
+- 内容（中文原意，可润色但事实须与现状一致，数字一律构建期动态插值）：① 定位一句「一页看完今天 AI 与开源热点」；② 怎么工作（每 2 小时抓取 {N} 个来源 → 同一链接合并去重 → 来源内按名次计分（第 1 名 100、第 2 名 90…）再合并排序 → 写入每日摘要并按日期归档）；③ 数据来源与口径（各分组及各来源列表，只列有来源的分组、分组数动态插值，来源名链到 `sources[].site`，口径同页脚「数据说明」）；④ 更新与归档（每 2 小时抓取、当天日报为当日最新快照、历史日期以归档为准、已有 {K} 期）；⑤ 隐私（无需注册 / 无账号 / 无第三方追踪脚本 / 偏好仅保存在本机浏览器）；⑥ 已知不足（Newsletter、中文源与官方动态暂无排名分；AI 概要需在仓库配置 LLM Secrets 才会出现在 CI 生成的日报里，未配置时按分组与要点确定性整理；周榜取决于已有归档天数）；⑦ 开源与反馈（GitHub 仓库 `https://github.com/dubuqiangu/ai-daily`、Issues、`RSS 订阅`）。
 - 页脚（`Layout.astro`）底部信息行加入 `关于本站`（`withBase("/about/")`）与 `GitHub 开源仓库`（站外，`target="_blank" rel="noopener noreferrer"`）两个文字链接，RSS 订阅按钮保留。
 
 ### SEO 卫生
@@ -621,13 +621,23 @@ Linear 原版只有深色；本站保留浅色模式（`data-theme="light"`）�
 
 ## 站内链接新标签页规范（第 13 轮补充）
 
-来源：用户反馈在「厂商官方」点条目标题偶尔在当前页打开，要求所有站内链接都在新标签页打开。站点自身 HTML 与无头点击复核均已确认外链带 `target="_blank" rel="noopener noreferrer"`；用户浏览器里的 Tampermonkey 脚本「网页加速器」（instant.page 分支）开启「加速链接在当前页打开」时会在悬停 ≥65ms 后把任意链接的 `target` 改写为 `_self`，是偶发同页打开的来源，与本规范不冲突（本规范只约束站点输出）。
+来源：用户反馈在「官方动态」（时称「厂商官方」）点条目标题偶尔在当前页打开，要求所有站内链接都在新标签页打开。站点自身 HTML 与无头点击复核均已确认外链带 `target="_blank" rel="noopener noreferrer"`；用户浏览器里的 Tampermonkey 脚本「网页加速器」（instant.page 分支）开启「加速链接在当前页打开」时会在悬停 ≥65ms 后把任意链接的 `target` 改写为 `_self`，是偶发同页打开的来源，与本规范不冲突（本规范只约束站点输出）。
 
 - **范围**：所有站内页面 `<a>`（`href` 来自 `withBase(...)`：总览、分组、每日摘要、各期日报、搜索、关于本站、RSS）一律加 `target="_blank" rel="noopener noreferrer"`；共 30 处源码位置（`Header`、`Sidebar`、`Layout` 页脚、`GroupCards`、`DailyDigestCard`、`FeedList` 空态、`DailyPage` 面包屑/上下期/分组入口/完整列表、`DailyOverviewCard` 占比行、`DailyHistory` 日期、`IssueShareBar` RSS、`search.astro` noscript 回退、`404.astro`、`about.astro` RSS）。
 - **a11y 提示**：沿用外链约定，可访问名包含「新窗口」——已有 `aria-label` 的写进 `aria-label`，否则用 `title`（如「分组名（新窗口）」「查看 YYYY-MM-DD 日报（新窗口）」「订阅每日摘要 RSS（站内文件，新窗口）」）；`aria-current="page"`、`focus-visible` 环与触控高度不变。
 - **不改为新标签页**：页内锚点（skip link `#main-content`、日报「回到顶部」、目录 `#daily-highlights` / `#daily-section-N`）保持同页跳转；外链保持原样（已带 `↗` 与 `_blank`）。
 - **不改可见外观**：不新增可见文字、箭头或图标，不新增 JS、依赖、`onOpen` 逻辑与 localStorage 键；排序/筛选/主题/刷新/复制/分享/来源面板等按钮控件不是链接，不改。
 - **关于本站文案**：隐私条目如实说明「外链直接在新窗口打开原文，不经过本站跳转与计数；站内页面链接也在新标签页打开，页内锚点仍在当前页跳转」。
+
+## 分组改名：官方动态（第 14 轮补充）
+
+来源：用户反馈「厂商官方」这个名字不好听，选定新名 **官方动态**。只改展示名，不改 `group: "official"` 这个 id、分组顺序、颜色、description 与短 chip。
+
+- 展示名「厂商官方」→「官方动态」出现在：`src/lib/data.ts` 的 `GROUPS.label`、`scripts/generate-daily.ts` 的 `GROUP_TITLES.official`、`SITE_DESCRIPTION` / `CHANNEL_DESCRIPTION`、`/search/` description、`/about/` 文案（工作流程、已知不足小标题与正文）、`TopBoard` 的 `DAILY_HEAT_NOTE` / `WEEKLY_HEAT_NOTE`、`README.md`、`sources.yaml` 分组注释。
+- 短 chip 仍为「官方」（`TopBoard`、`search.ts`、`sources.yaml` 分组注释里的短名）；description 仍为「AI 公司官网与官方账号的一手发布」。
+- 历史归档 `docs/daily/*.md` 中已生成的 `## 厂商官方` 标题不改写；`src/lib/daily-document.ts` 的 `GROUP_ALIASES` 对 `official` 同时保留「官方动态」「厂商官方」「官方」三个关键词，新旧归档都能解析。下一期起生成的日报标题使用「官方动态」。
+- 日报页（`DailyPage.astro`）的分组标题、`aria-label` 与目录项统一显示 `section.groupLabel ?? section.heading`，因此旧归档（含 `## 厂商官方`）在页面上也显示当前分组名「官方动态」；`DailyOverviewCard` 已按 `GROUPS.label` 展示。
+- 排序口径不变：该组 31 个源都没有 `heat` → `heatScore = null` → 按 `publishedAt` 倒序（同时间按 id），不进入按热度日榜、不计入周榜累计分。
 
 ## Known Gaps
 

@@ -48,7 +48,7 @@ const hasFallback = Astro.slots.has("fallback");
  */
 const tocItems = (doc?.sections ?? []).map((section, index) => ({
   anchorId: `daily-section-${index + 1}`,
-  label: section.heading,
+  label: section.groupLabel ?? section.heading,
   accent: GROUPS.find((group) => group.id === section.groupId)?.accent ?? "var(--hairline-strong)",
 }));
 const hasToc = Boolean(doc && (doc.highlights.length > 0 || tocItems.length > 0));
@@ -199,7 +199,7 @@ const periodNavLinkClass =
                 return (
                   <section
                     id={`daily-section-${sectionIndex + 1}`}
-                    aria-label={section.heading}
+                    aria-label={section.groupLabel ?? section.heading}
                     class="scroll-mt-24"
                   >
                     <div class="mb-3 flex flex-wrap items-center gap-x-2.5 gap-y-1">
@@ -208,7 +208,7 @@ const periodNavLinkClass =
                         class="size-2 shrink-0 rounded-full"
                         style={`background-color:${meta?.accent ?? "var(--muted-foreground)"}; box-shadow: 0 0 0 3px color-mix(in srgb, ${meta?.accent ?? "var(--muted-foreground)"} 18%, transparent)`}
                       />
-                      <h2 class="text-[19px] font-semibold">{section.heading}</h2>
+                      <h2 class="text-[19px] font-semibold">{section.groupLabel ?? section.heading}</h2>
                       <span class="num rounded-full border border-hairline-soft bg-surface-2 px-2 py-0.5 text-xs text-muted-foreground">
                         {totalCount} 条
                       </span>

@@ -7,10 +7,10 @@ export const feed = rawFeed as unknown as FeedData;
 export const GROUPS: { id: GroupId; label: string; description: string; accent: string }[] = [
   { id: "github", label: "GitHub 热榜", description: "趋势仓库与社区热门项目", accent: "#9b8ec4" },
   { id: "ai-news", label: "AI 新闻", description: "行业动态与技术热点", accent: "#7fa6c4" },
-  // 厂商官方：低饱和鼠尾草绿（色相 ~76°），与薰衣草/蓝/赭黄/薄荷/玫瑰五个既有分组色拉开距离
+  // 官方动态：低饱和鼠尾草绿（色相 ~76°），与薰衣草/蓝/赭黄/薄荷/玫瑰五个既有分组色拉开距离
   {
     id: "official",
-    label: "厂商官方",
+    label: "官方动态",
     description: "AI 公司官网与官方账号的一手发布",
     accent: "#a5b47d",
   },

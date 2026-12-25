@@ -101,7 +101,7 @@ function resolveSourceId(sourceName: string | null): string | null {
 const GROUP_ALIASES: { id: GroupId; keywords: string[] }[] = [
   { id: "github", keywords: ["github", "github热榜"] },
   { id: "ai-news", keywords: ["ai新闻", "ainews"] },
-  { id: "official", keywords: ["厂商官方", "官方"] },
+  { id: "official", keywords: ["官方动态", "厂商官方", "官方"] },
   { id: "papers", keywords: ["论文", "papers"] },
   { id: "newsletter", keywords: ["newsletter"] },
   { id: "cn", keywords: ["中文源", "中文"] },

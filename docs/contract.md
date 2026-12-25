@@ -43,7 +43,7 @@
 
 ### 规则（v2 修订）
 
-- `group` 枚举固定六种（`github | ai-news | official | papers | newsletter | cn`，`official` 为第 12 轮新增的「厂商官方」），页面导航按此渲染。
+- `group` 枚举固定六种（`github | ai-news | official | papers | newsletter | cn`，`official` 为第 12 轮新增，展示名第 14 轮由「厂商官方」改为「官方动态」），页面导航按此渲染。
 - **heatScore 定义（源内名次分）**：同源内按 `heat` 降序排名 `r`（1-based，`heat` 相同按 `publishedAt` 降序），
   `heatScore = Math.max(0, 100 - (r - 1) * 10)`（第 1 名 100、第 2 名 90 … 第 10 名 10、第 11 名起 0）。
   - 无 `heat` 的条目 `heatScore = null`；无 `heat` 的源全部 null。
@@ -180,16 +180,16 @@
 
 ## 产品与营销口径（第 11 轮新增）
 
-- 定位一句话：`一页看完今天 AI 与开源热点`；首页 H1 `今日 AI 与开源热点`、title `今日 AI 与开源热点 · AI 日报`、默认 description / `SITE_DESCRIPTION` / RSS `CHANNEL_DESCRIPTION` 统一为 `聚合 GitHub 热榜、AI 新闻、厂商官方、论文、Newsletter 与中文源，按热度排序并直达原文；可订阅 RSS。`（第 12 轮加入「厂商官方」）。不承诺实时 / 全网 / 最全 / AI 概要必现。
+- 定位一句话：`一页看完今天 AI 与开源热点`；首页 H1 `今日 AI 与开源热点`、title `今日 AI 与开源热点 · AI 日报`、默认 description / `SITE_DESCRIPTION` / RSS `CHANNEL_DESCRIPTION` 统一为 `聚合 GitHub 热榜、AI 新闻、官方动态、论文、Newsletter 与中文源，按热度排序并直达原文；可订阅 RSS。`（第 12 轮加入该组，第 14 轮改名「官方动态」）。不承诺实时 / 全网 / 最全 / AI 概要必现。
 - 分享链接口径：日报页 `/daily/<date>/`、`/daily/` → 最新一期、首页 `/`；仅客户端点击时读 `location`；`复制本期链接` 用 `navigator.clipboard` → `execCommand` 回退 → 失败提示；`分享` 仅在 `navigator.share` 可用时渲染，取消不报错。
-- 热榜说明行如实说明 `Newsletter`、`中文源` 与 `厂商官方` 暂无 `heatScore`、不进入日榜按热度排序也不计入周榜累计分（切到这三个分组按发布时间排列）；不伪造热度分。
+- 热榜说明行如实说明 `Newsletter`、`中文源` 与 `官方动态` 暂无 `heatScore`、不进入日榜按热度排序也不计入周榜累计分（切到这三个分组按发布时间排列）；不伪造热度分。
 - `/about/` 为纯静态信任页，数字从 `feed` / `dailyDates` 构建期插值，不写死条数；页脚允许且仅允许新增 `关于本站` 与 GitHub 仓库两个文字链接。
 - SEO：`/search/` 输出 `noindex` 并从 `sitemap.xml` 移除；`sitemap.xml` 用 `/about/` 替代（第 12 轮后共 11 个地址：总览、6 个分组、`/daily/`、各期日报、`/about/`）。
 - 不新增依赖、不新增 localStorage 键、不引入第三方追踪脚本、不使用虚构订阅数 / 读者数。
 
-## 厂商官方源与分组（第 12 轮新增）
+## 官方动态源与分组（第 12 轮新增，第 14 轮改名）
 
-- 新增分组 `official`（label `厂商官方`，description `AI 公司官网与官方账号的一手发布`，短 chip `官方`），顺序在 `ai-news` 之后、`papers` 之前：`github, ai-news, official, papers, newsletter, cn`；`scripts/lib/types.ts` 的 `Group`、`scripts/lib/config.ts` 的 `GROUP_VALUES`、`scripts/generate-daily.ts` 的 `GROUP_ORDER`/`GROUP_TITLES`、`scripts/diagnose.mjs` 的 `GROUP_ORDER`、`src/lib/types.ts` 的 `GroupId`、`src/lib/data.ts` 的 `GROUPS`、`TopBoard` 的 `GROUP_CHIPS`、`src/lib/search.ts` 的 `SEARCH_GROUP_CHIPS`、`src/lib/daily-document.ts` 的 `GROUP_ALIASES` 均须同步。
+- 分组 `official`（label `官方动态`，description `AI 公司官网与官方账号的一手发布`，短 chip `官方`），顺序在 `ai-news` 之后、`papers` 之前：`github, ai-news, official, papers, newsletter, cn`；`scripts/lib/types.ts` 的 `Group`、`scripts/lib/config.ts` 的 `GROUP_VALUES`、`scripts/generate-daily.ts` 的 `GROUP_ORDER`/`GROUP_TITLES`、`scripts/diagnose.mjs` 的 `GROUP_ORDER`、`src/lib/types.ts` 的 `GroupId`、`src/lib/data.ts` 的 `GROUPS`、`TopBoard` 的 `GROUP_CHIPS`、`src/lib/search.ts` 的 `SEARCH_GROUP_CHIPS`、`src/lib/daily-document.ts` 的 `GROUP_ALIASES` 均须同步。
 - `sources.yaml` 新增过滤预设 `official-recent`（`maxAgeDays: 30`）；`official` 组共 34 条：31 个启用源（17 个官网博客 RSS + 14 个官方 YouTube 频道 Atom RSS，全部 `type: rss`，均无热度、按发布时间展示；高频源用源级 `filter.maxAgeDays` 收窄，低频源放宽到 45 天，`meta-newsroom` 用 `ai-news-keywords`）+ 3 个未启用社交源（`x-openai`、`weibo-moonshot`、`bili-moonshot`，`type: rsshub`、`enabled: false`，需自建 RSSHub，X 另需 `TWITTER_AUTH_TOKEN`）。总源数 30 → 64（启用 58 / 未启用 6）。
 - 官方源无 `heat`/`heatScore`，与 Newsletter、中文源同属「暂未提供排名分」：不进入日榜按热度排序、不计入周榜累计分，切到该分组按发布时间排列；热榜说明行（`DAILY_HEAT_NOTE`/`WEEKLY_HEAT_NOTE`）与 `/about/` 的「已知不足」须如实写明三组。
 - 已知不可直接抓取的平台与公司（详见 `README.md`「官方源与社交账号调研（2026-12-25）」）：X/Nitter/xcancel 不可用；微博/公众号/知乎/B站需自建 RSSHub（部分需 cookie/Puppeteer）；LinkedIn/Instagram/Facebook 无公开 RSS；xAI 全站 403、Meta AI 400、Microsoft AI feed 空、Cohere/Perplexity/Scale/Figure/Runway/Databricks/Stability 无 feed；中国公司（DeepSeek/智谱/MiniMax/字节 Seed/百度 ERNIE/腾讯混元/Kimi/上海 AI Lab/ModelScope/BAAI）无官方博客 feed，Qwen GitHub 博客已停更。
@@ -198,7 +198,13 @@
 ## 站内链接新标签页（第 13 轮新增）
 
 - 所有站内页面 `<a>`（`href` 来自 `withBase(...)`）带 `target="_blank" rel="noopener noreferrer"`，可访问名（`title` 或 `aria-label`）含「新窗口」；页内锚点（`#main-content`、`#daily-highlights`、`#daily-section-N`）与站外链接保持不变；不新增可见文字/图标、JS、依赖或 localStorage 键。
-- 起因：用户在「厂商官方」偶发遇到条目标题在当前页打开。站点构建产物复核（685 个站内页面链接全部带 `_blank`、76 个页内锚点未误加、2318 个外链 `target/rel` 完整）与无头点击均证明站点输出正确；根因定位为用户浏览器 Tampermonkey 脚本「网页加速器」（instant.page 分支，uid `51fe3af3`）开启「加速链接在当前页打开」（`enable_target_self: true`）时，在 `mouseover` 65ms 后对任意链接执行 `linkElement.target = '_self'`，导致悬停后点击偶发同页打开。解决方式：用户在 Tampermonkey 中取消勾选该选项或对该站禁用脚本（站点侧无法阻止用户脚本改写 DOM 属性）。
+- 起因：用户在「官方动态」（时称「厂商官方」）偶发遇到条目标题在当前页打开。站点构建产物复核（685 个站内页面链接全部带 `_blank`、76 个页内锚点未误加、2318 个外链 `target/rel` 完整）与无头点击均证明站点输出正确；根因定位为用户浏览器 Tampermonkey 脚本「网页加速器」（instant.page 分支，uid `51fe3af3`）开启「加速链接在当前页打开」（`enable_target_self: true`）时，在 `mouseover` 65ms 后对任意链接执行 `linkElement.target = '_self'`，导致悬停后点击偶发同页打开。解决方式：用户在 Tampermonkey 中取消勾选该选项或对该站禁用脚本（站点侧无法阻止用户脚本改写 DOM 属性）。
+
+## 分组改名：官方动态（第 14 轮新增）
+
+- `official` 的展示名「厂商官方」→「官方动态」：`src/lib/data.ts` `GROUPS.label`、`scripts/generate-daily.ts` `GROUP_TITLES.official`、`SITE_DESCRIPTION` / `CHANNEL_DESCRIPTION`、`/search/` description、`/about/` 文案、`TopBoard` 的 `DAILY_HEAT_NOTE` / `WEEKLY_HEAT_NOTE`、`README.md`、`sources.yaml` 分组注释。
+- 不改 `group: "official"` id、顺序、颜色、description「AI 公司官网与官方账号的一手发布」与短 chip「官方」；排序口径不变（31 个源均无 `heat` → `heatScore = null` → 按 `publishedAt` 倒序，同时间按 id；不进入按热度日榜、不计入周榜累计分）。
+- 历史归档 `docs/daily/*.md` 的 `## 厂商官方` 不改写；`src/lib/daily-document.ts` `GROUP_ALIASES` 对 `official` 保留 `["官方动态", "厂商官方", "官方"]`，新旧归档都能解析；新生成的日报用「官方动态」。日报页（`DailyPage.astro`）分组标题 / `aria-label` / 目录项改为 `section.groupLabel ?? section.heading`，旧归档在页面上也显示「官方动态」。
 - `tests/` 如有构建产物断言，应保持：站内页面链接 `target="_blank"` + `rel` 含 `noopener`、页内锚点无 `target`。
 
 ## 分工边界

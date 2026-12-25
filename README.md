@@ -1,6 +1,6 @@
 # ai-daily
 
-每日 AI 资讯聚合站：定时抓取 GitHub 热榜、AI 新闻、厂商官方、论文、Newsletter 与中文源，归一化为统一 JSON 契约，生成人可读的每日 Markdown 日报，并以 Astro 静态站发布到 GitHub Pages。
+每日 AI 资讯聚合站：定时抓取 GitHub 热榜、AI 新闻、官方动态、论文、Newsletter 与中文源，归一化为统一 JSON 契约，生成人可读的每日 Markdown 日报，并以 Astro 静态站发布到 GitHub Pages。
 
 - 数据契约（两端共同遵守）：[docs/contract.md](docs/contract.md)
 - 信息源与每日摘要配置：[sources.yaml](sources.yaml)
@@ -229,7 +229,7 @@ sources.yaml
   - Open Graph / Twitter Card：`og:title` / `og:description` / `og:type`（日报页 `article`，其余 `website`）/ `og:site_name` / `og:locale=zh_CN`；有 canonical 时输出 `og:url`；有站点配置时输出 `og:image`（`/og-image.png`，1200×630）与 `summary_large_image`，无图时为 `summary`；
   - JSON-LD：全站 `WebSite`（含 `SearchAction`，目标 `/search/?q={search_term_string}`），日报页额外输出 `Article`（`datePublished`、`publisher`、`isPartOf` 指回 `WebSite`）；序列化时转义 `<`、`>`、`&` 与行分隔符，避免标题中的 `</script>` 逃逸；
   - **仅配置 `SITE_URL` 时输出**：本地默认构建 `Astro.site` 为空，canonical / `og:url` / `og:image` / JSON-LD 整体跳过，绝不输出 localhost 或占位域名。
-- **RSS（`/rss.xml`）**：`src/pages/rss.xml.ts` 取最近 30 期 `docs/daily/*.md`，每期一条 `<item>`（链接与 `guid isPermaLink="true"` 都指向 `/daily/YYYY-MM-DD/`，`pubDate` 按东八区当天 00:00 换算为 RFC 822）；描述优先「今日概要」，否则「统计行：标题（来源：X）；…」，截到约 300 字；标题 / 链接 / 描述经 XML 转义；`CHANNEL_DESCRIPTION` 统一为 `聚合 GitHub 热榜、AI 新闻、厂商官方、论文、Newsletter 与中文源，按热度排序并直达原文；可订阅 RSS。`；有 `SITE_URL` 时输出绝对地址，否则退回站内相对路径。
+- **RSS（`/rss.xml`）**：`src/pages/rss.xml.ts` 取最近 30 期 `docs/daily/*.md`，每期一条 `<item>`（链接与 `guid isPermaLink="true"` 都指向 `/daily/YYYY-MM-DD/`，`pubDate` 按东八区当天 00:00 换算为 RFC 822）；描述优先「今日概要」，否则「统计行：标题（来源：X）；…」，截到约 300 字；标题 / 链接 / 描述经 XML 转义；`CHANNEL_DESCRIPTION` 统一为 `聚合 GitHub 热榜、AI 新闻、官方动态、论文、Newsletter 与中文源，按热度排序并直达原文；可订阅 RSS。`；有 `SITE_URL` 时输出绝对地址，否则退回站内相对路径。
 - **sitemap（`/sitemap.xml`）**：总览、6 个分组、`/daily/`、各期日报与 `/about/`（共 11 个地址）；已移除 `/search/`（内部搜索结果页输出 `noindex`）；`lastmod` 取东八区日期（`xmlDate`），无有效时间则省略；无 `SITE_URL` 时退回相对路径（仍是合法 XML，构建不失败）。
 - **robots（`/robots.txt`）**：`User-agent: *` + `Allow: /`；有 `SITE_URL` 时追加 `Sitemap: <绝对地址>/sitemap.xml`。
 - **404 页（`404.astro`）**：标题「没有找到这个页面」，提供「返回总览 / 查看每日摘要 / 全站搜索」与 6 个分组入口；`noindex`，不输出 canonical 与 JSON-LD。
@@ -242,7 +242,7 @@ sources.yaml
 
 - **增删或下线抓取**：只改 `sources.yaml`。`enabled: false` 的源抓取时跳过、也不会出现在站点数据里；删除条目则完全移除。
 - **来源官网外链**：`sources.yaml` 与 `data/latest.json` 的 `sources[]` 都含必填 `site`（来源官网/榜单页，不是 feed 端点；`scripts/lib/config.ts` 校验必须是合法 http/https URL）。前端所有展示来源名的位置都从 `sources[].site` 渲染外链（`target="_blank" rel="noopener noreferrer"`），并用 `isSafeExternalUrl` 守卫，缺失或非法时回退纯文本：信息源筛选面板、条目行（标题是主链接，来源名是独立官网链接，互不嵌套 `<a>`）、全站热门榜、日报条目行、今日日报卡片、失败来源卡、来源条目数图表（Y 轴来源名与 Tooltip）、总览页右栏「数据概况」的最热条目来源名；日报 Markdown 回退渲染的站外链接由 `astro.config.mjs` 的 `rehypeDailyExternalLinks` 插件统一补 `target/rel`。
-- **仅隐藏（不重新抓取）**：站点侧栏的「信息源筛选」面板（`SourcePanel`，标题固定为 `SOURCE_PANEL_TITLE = "信息源筛选"`；桌面侧栏默认收起、点击标题展开并记住选择，移动端收进原生 `<details>` 折叠区）可对单个源开关显隐，偏好保存在当前浏览器的 `localStorage`（`aidaily:*` 键），只影响本机，不跨设备、不影响抓取与他人；收起态显示「N 个源 · 全部显示 / 已隐藏 M」并提供「恢复全部」。展开后 6 个分组（GitHub 热榜 / AI 新闻 / 厂商官方 / 论文 / Newsletter / 中文源）各自可独立展开/收起（`aria-expanded` / `aria-controls`，标题显示组内源数量，默认展开，切换源开关保持展开态）；作用域提示写明只立即过滤热门榜单与列表，分组卡片与每日摘要为静态快照；展开状态记在本机 `aidaily:source-panel-open`。
+- **仅隐藏（不重新抓取）**：站点侧栏的「信息源筛选」面板（`SourcePanel`，标题固定为 `SOURCE_PANEL_TITLE = "信息源筛选"`；桌面侧栏默认收起、点击标题展开并记住选择，移动端收进原生 `<details>` 折叠区）可对单个源开关显隐，偏好保存在当前浏览器的 `localStorage`（`aidaily:*` 键），只影响本机，不跨设备、不影响抓取与他人；收起态显示「N 个源 · 全部显示 / 已隐藏 M」并提供「恢复全部」。展开后 6 个分组（GitHub 热榜 / AI 新闻 / 官方动态 / 论文 / Newsletter / 中文源）各自可独立展开/收起（`aria-expanded` / `aria-controls`，标题显示组内源数量，默认展开，切换源开关保持展开态）；作用域提示写明只立即过滤热门榜单与列表，分组卡片与每日摘要为静态快照；展开状态记在本机 `aidaily:source-panel-open`。
 - **信息源筛选作用范围**：只联动 **React 实时列表**——总览页的「全站热门 Top 10」（`TopBoard`，日榜与周榜共用同一份隐藏源与分组筛选）与分组页的列表（`FeedList`）；**分组卡片（`GroupCards`）、首页「今日日报」卡（`DailyDigestCard`）与日报页是构建期静态快照，不受信息源筛选影响**；日报页不渲染信息源筛选（`Sidebar` 的 `showSources={false}`）。侧栏/面板中的 `scopeHint` 会随页面说明这一范围，避免"隐藏了但卡片没变"的误解。
 - 新增源前建议先本地 `npm run fetch` 确认端点与解析结果；`sources.yaml` 加载时会做结构校验（含 `site` 必填且为合法 http(s) URL），配置写错会直接非零退出并列出问题。
 
@@ -445,7 +445,7 @@ npm run daily
 ### Markdown 日报（`docs/daily/YYYY-MM-DD.md`）
 
 - 由 `npm run daily` 生成，日期取**生成时 Asia/Shanghai 当天日期**；每次运行覆盖写当天文件（当天归档 `data/YYYY-MM-DD.json` 与 `docs/daily/<date>.md` 均被当日最新快照覆盖），历史日期文件保留，以归档为准。当前仓库最新一期为 `2026-12-20`（473 条 / 27 源），由 CI（`fetch.yml`）生成；仓库未配置 `ENABLE_AI_SUMMARY` / `LLM_*` Secrets，因此该期不含 `## 今日概要` 与逐条 AI 摘要，`data/latest.json` 中 `summarySource === "ai"` 为 0 条。`2026-12-19`（354 条）作为前一日历史快照保留。
-- 结构：标题 `# AI 日报 · YYYY-MM-DD`、统计行（共 N 条 / 来自 M 个源 / 抓取于 …（UTC+8））、可选的 `## 今日概要`（仅启用 AI 摘要并生成成功时出现）、`## 🔥 今日要点`、六个分组（GitHub 热榜 / AI 新闻 / 厂商官方 / 论文 / Newsletter / 中文源），每组列 `topPerGroup` 条并以 `> 本组共 N 条，完整列表见站点 /group/<id>/` 结尾。
+- 结构：标题 `# AI 日报 · YYYY-MM-DD`、统计行（共 N 条 / 来自 M 个源 / 抓取于 …（UTC+8））、可选的 `## 今日概要`（仅启用 AI 摘要并生成成功时出现）、`## 🔥 今日要点`、六个分组（GitHub 热榜 / AI 新闻 / 官方动态 / 论文 / Newsletter / 中文源），每组列 `topPerGroup` 条并以 `> 本组共 N 条，完整列表见站点 /group/<id>/` 结尾。
 - **今日要点**：每组按其排序取前 2 条，跨组拼接；若某组前两条同源，则第 2 条改为该组下一个不同源的条目（没有则保留原第 2 条）。累计型源条目没有 `heatScore`，在组内按发布时间参与排序。
 - **摘要截断与转义**：
   - 条目摘要（`—` 后文本）在写入 Markdown 前先用 `cleanSummaryText` 清洗，再用 `truncateAtBoundary` 截断到约 **150 字**（`SUMMARY_MAX_CHARACTERS = 150`）：超长时优先在标点/空白处断句（断点不早于上限的 60%），去掉结尾标点后追加 `…`；`items[].summary` 保持原样（前端列表自行 clamp，AI 摘要另有 ≤60 字上限）。
@@ -467,7 +467,7 @@ npm run daily
 
 ## 前端界面与交互
 
-- **总览页**：首屏定位为 H1 `今日 AI 与开源热点`、眉题 `AI 日报 · 每 2 小时更新`、副标题 `跨 N 个来源聚合的 M 条内容 · 按分组看全部，点开直达原文`（数字动态插值，`<title>今日 AI 与开源热点 · AI 日报</title>`）；`Layout` 默认 description / `SITE_DESCRIPTION` / RSS `CHANNEL_DESCRIPTION` 统一为 `聚合 GitHub 热榜、AI 新闻、厂商官方、论文、Newsletter 与中文源，按热度排序并直达原文；可订阅 RSS。`。内容流：顶部「今日日报」卡 → **「全站热门 Top 10」**（`TopBoard`）→「按分组浏览」6 张入口卡。Top 榜标题区新增「日榜 | 周榜」分段切换（`BoardPeriodSwitch`，两枚 `aria-pressed` 按钮组成的分段控件，默认日榜；左右方向键可切换并移动焦点，移动端 40px / 桌面 32px，悬停提示各榜排序口径）：
+- **总览页**：首屏定位为 H1 `今日 AI 与开源热点`、眉题 `AI 日报 · 每 2 小时更新`、副标题 `跨 N 个来源聚合的 M 条内容 · 按分组看全部，点开直达原文`（数字动态插值，`<title>今日 AI 与开源热点 · AI 日报</title>`）；`Layout` 默认 description / `SITE_DESCRIPTION` / RSS `CHANNEL_DESCRIPTION` 统一为 `聚合 GitHub 热榜、AI 新闻、官方动态、论文、Newsletter 与中文源，按热度排序并直达原文；可订阅 RSS。`。内容流：顶部「今日日报」卡 → **「全站热门 Top 10」**（`TopBoard`）→「按分组浏览」6 张入口卡。Top 榜标题区新增「日榜 | 周榜」分段切换（`BoardPeriodSwitch`，两枚 `aria-pressed` 按钮组成的分段控件，默认日榜；左右方向键可切换并移动焦点，移动端 40px / 桌面 32px，悬停提示各榜排序口径）：
   - **日榜**：行为与文案不变——标题带「按热度」徽标，候选范围没有 `heatScore` 时额外显示「按最新」徽标并退化为按发布时间排序；标题下方**常显一行说明**（每条内容先在自己来源内按热度排名计分——第 1 名 100 分、第 2 名 90 分…——再按分数从高到低排；右侧徽章是各来源自己的原始热度，不同来源的数字不能直接比较；累计型数字不参与计分；末尾补全计分范围「Newsletter 与中文源暂未提供排名分，不进入按热度榜；把分组切到这两组时会改为按发布时间排列。」）；条目底部热度条宽度直接取 `heatScore`（0-100，无分值不画）。
   - **周榜数据**：来自 `data/YYYY-MM-DD.json` 近 7 天归档，构建期由 `src/pages/index.astro` 调用 `loadWeeklyBoard()`（`src/lib/weekly-archives.ts`，仅服务端）读取文件名匹配 `^\d{4}-\d{2}-\d{2}\.json$` 的归档，经纯函数 `buildWeeklyBoard()`（`src/lib/weekly-board.ts`）汇总后作为 `weekly` prop 传入；不新增抓取协议或 data 文件，目录缺失 / 坏 JSON / 非法日期文件跳过而不中断构建。以最新归档日期为锚点取闭区间 `[anchorDate - 6 天, anchorDate]` 的实际归档（缺失日期跳过，`days` 升序）；同 URL 跨天合并为一条，`daysOn` 为出现过的归档天数（按日期去重），每天沿用同一套源内名次分累加为 `totalScore`（仅数值 `heatScore` 累加，`null` 不计也不当 0；`scoredDays` 为有数值分的天数，`bestScore` 为单日最高分）；代表字段（标题、来源、原始热度文案、摘要、发布时间等）取窗口内最后一次出现；排序 tie-break 为「有计分天优先 → `totalScore` 降序 → `daysOn` 降序 → `bestScore` 降序（`null` 最后）→ `publishedAt` 降序（无时间最后）→ `id` 升序」，从未计分条目仍保留在候选池、排在计分条目之后按发布时间倒序；再按代表 `sourceId` 每源取周榜排序前 12 条构成候选池并全局排序，页面渲染前 10。
   - **周榜展示**：条目元信息行显示「上榜 N 天」小标（悬停说明归档中出现天数），右侧主徽章为「累计 N 分」（悬停说明累计分、计分天数与每日计分规则）或「未计分」；原始热度徽章改为次要样式排在主徽章下方（悬停说明与周榜累计分无关、不同来源不可直接比较）；列表表头右侧为「累计分」；条目底部热度条宽度为 `totalScore / 周榜候选池最高累计分`（分母固定为整张候选池，不随分组 / 隐藏源变化，切筛选时条长不跳；未计分不画条）。

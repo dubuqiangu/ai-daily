@@ -32,7 +32,7 @@ const GROUP_ORDER: Group[] = ["github", "ai-news", "official", "papers", "newsle
 const GROUP_TITLES: Record<Group, string> = {
   github: "GitHub 热榜",
   "ai-news": "AI 新闻",
-  official: "厂商官方",
+  official: "官方动态",
   papers: "论文",
   newsletter: "Newsletter",
   cn: "中文源",
