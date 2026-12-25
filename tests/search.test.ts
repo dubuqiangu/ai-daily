@@ -264,11 +264,11 @@ test("buildSearchIndex 精简字段：摘要截断 200、省略空字段、回�
 test("SEARCH_GROUP_CHIPS 与 TopBoard 分组同名同序，isSearchGroupFilter 只接受已知分组", () => {
   assert.deepEqual(
     SEARCH_GROUP_CHIPS.map((chip) => chip.id),
-    ["all", "github", "ai-news", "papers", "newsletter", "cn"],
+    ["all", "github", "ai-news", "official", "papers", "newsletter", "cn"],
   );
   assert.deepEqual(
     SEARCH_GROUP_CHIPS.map((chip) => chip.label),
-    ["全部", "GitHub", "新闻", "论文", "Newsletter", "中文"],
+    ["全部", "GitHub", "新闻", "官方", "论文", "Newsletter", "中文"],
   );
   assert.equal(isSearchGroupFilter("all"), true);
   assert.equal(isSearchGroupFilter("github"), true);

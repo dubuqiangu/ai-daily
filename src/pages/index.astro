@@ -11,7 +11,7 @@ import { SourcePanel, SOURCE_PANEL_TITLE } from "@/components/feed/SourcePanel";
 import { TopBoard } from "@/components/feed/TopBoard";
 import SourceCredibility from "@/components/overview/SourceCredibility.astro";
 import UsageTips from "@/components/overview/UsageTips.astro";
-import { feed, topBoardItems } from "@/lib/data";
+import { GROUPS, feed, topBoardItems } from "@/lib/data";
 import { formatFull } from "@/lib/format";
 import { loadWeeklyBoard } from "@/lib/weekly-archives";
 
@@ -112,7 +112,7 @@ const weeklyBoard = loadWeeklyBoard();
       <section aria-label="按分组浏览">
         <div class="mb-3 flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
           <h2 class="text-[17px] font-semibold">按分组浏览</h2>
-          <span class="text-xs text-muted-foreground">5 个分组 · 点击进入完整列表</span>
+          <span class="text-xs text-muted-foreground">{GROUPS.length} 个分组 · 点击进入完整列表</span>
         </div>
         <GroupCards />
       </section>

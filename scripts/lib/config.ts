@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { parse as parseYaml } from "yaml";
 import type { FieldMap, FilterConfig, SourceConfig, SourcesFile } from "./types.ts";
 
-const GROUP_VALUES = new Set(["github", "ai-news", "papers", "newsletter", "cn"]);
+const GROUP_VALUES = new Set(["github", "ai-news", "official", "papers", "newsletter", "cn"]);
 const TYPE_VALUES = new Set(["rss", "rsshub", "json", "html"]);
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -100,7 +100,7 @@ export function validateSourcesFile(raw: unknown, sourceLabel = "sources.yaml"):
         problems.push(`${entryLabel}.label 必须是非空字符串`);
       }
       if (typeof entry.group !== "string" || !GROUP_VALUES.has(entry.group)) {
-        problems.push(`${entryLabel}.group 必须是 github | ai-news | papers | newsletter | cn 之一`);
+        problems.push(`${entryLabel}.group 必须是 github | ai-news | official | papers | newsletter | cn 之一`);
       }
       if (typeof entry.type !== "string" || !TYPE_VALUES.has(entry.type)) {
         problems.push(`${entryLabel}.type 必须是 rss | rsshub | json | html 之一`);

@@ -469,7 +469,7 @@ Linear 原版只有深色；本站保留浅色模式（`data-theme="light"`）�
    - [ ] 列表行分隔线清晰；悬停克制；已读淡化仍可辨。
    - [ ] 翠绿是唯一强调色；主 CTA 每屏 ≤2。
    - [ ] 所有按钮/链接/开关/折叠有 hover、focus-visible、disabled 原因与可访问名称。
-   - [ ] 1440 / 1280 / 1024 / 768 / 390 无横向溢出；5 分组页 main 宽度一致；移动端刷新按钮/头部不溢出。
+   - [ ] 1440 / 1280 / 1024 / 768 / 390 无横向溢出；各分组页 main 宽度一致；移动端刷新按钮/头部不溢出。
    - [ ] 深/浅色关键文本对比度 ≥ WCAG AA（正文 4.5:1，大字 3:1）。
    - [ ] 功能零回归：信息源筛选（分组独立折叠、恢复全部、隐藏源即时过滤、scopeHint）、刷新三路径（最新/新版 `?r=` 重载/失败重试）、全部来源官网外链、热门榜分组筛选、日报结构化/回退渲染、上一期/下一期、搜索/排序/未读、主题切换、虚拟列表、SSR 前 24 条预览、`BASE_PATH` 子路径。
    - [ ] 既有文案与标题（第 4 轮改名后的版本）保持；不改信息架构。
@@ -492,9 +492,9 @@ Linear 原版只有深色；本站保留浅色模式（`data-theme="light"`）�
 
 - **全站搜索 `/search/`**：沿用现有 `surface-1 + hairline` 面板与 `ItemRow` 行样式；输入框 `type="search"` + `aria-label="搜索全部内容"`，移动端高 40px / 桌面 32px；分组 chip 与 TopBoard 同语义同顺序；计数用 `role="status" aria-live="polite"`（「找到 N / 共 M 条 · 搜索「x」· 分组」）。空查询给引导 + 建议词 + 前 10 条预览，不出现空白面板；无结果给虚线空态面板 + 「清空搜索」/「查看全部分组」；索引加载失败给原因 + 「重试」。无 JS 时由 `<noscript>` 隐藏搜索岛并直出站点/分组链接与 10 条热点，不白屏。
 - **搜索入口**：顶部右侧搜索图标（移动 40×40 / 桌面 32×32，`aria-label="搜索全部内容"`，`aria-current="page"` 高亮）、移动横滑导航「搜索」项、侧栏「全站搜索」条目；三处均不挤爆 390px；移动端当前项高亮查询限定在 `[data-mobile-nav]` 内，避免与顶栏搜索图标冲突。
-- **404 页**：`noindex`、无 canonical/JSON-LD；保留 Header 与 skip link，首个 heading 为 H1「没有找到这个页面」；给「返回总览 / 查看每日摘要 / 全站搜索」按钮与 5 个分组快捷链接，按钮触控 ≥40px。
+- **404 页**：`noindex`、无 canonical/JSON-LD；保留 Header 与 skip link，首个 heading 为 H1「没有找到这个页面」；给「返回总览 / 查看每日摘要 / 全站搜索」按钮与全部分组快捷链接，按钮触控 ≥40px。
 - **分享与 SEO**：`public/og-image.png` 1200×630（深色 canvas + 翠绿标识 + 站名/副标题/统计，无渐变投影）；页面 head 由纯函数 `src/lib/seo.ts` 输出 canonical / Open Graph / Twitter card / theme-color（深 `#010102`、浅 `#ffffff`）/ JSON-LD（全站 WebSite + SearchAction；日报 Article）；只有配置 `SITE_URL` 时才输出绝对 URL，本地构建不出现 localhost 或占位域名；`/daily/` canonical 指向最新一期，`/search/` canonical 不带查询串。
-- **订阅文件**：`/rss.xml`（每期日报一条，最近 30 期）、`/sitemap.xml`（总览 + 5 分组 + 每日摘要 + 各期日报 + 搜索，共 10 个 URL）、`/robots.txt` 由构建期端点生成；页脚信息条提供站内「RSS 订阅」链接（40px 触控）。
+- **订阅文件**：`/rss.xml`（每期日报一条，最近 30 期）、`/sitemap.xml`（总览 + 各分组 + 每日摘要 + 各期日报 + 关于本站，第 12 轮后共 11 个 URL）、`/robots.txt` 由构建期端点生成；页脚信息条提供站内「RSS 订阅」链接（40px 触控）。
 - **文案口径**：搜索范围说明「覆盖全部 N 条内容，不受信息源筛选隐藏设置影响」；不写「实时」「全网」等超出数据能力的话术。
 
 ## 质感与工艺规范（第 8 轮补充）
@@ -590,7 +590,7 @@ Linear 原版只有深色；本站保留浅色模式（`data-theme="light"`）�
 - 眉题改为 `AI 日报 · 每 2 小时更新`（替换「每日情报」，与页脚频率口径一致）。
 - H1 改为 `今日 AI 与开源热点`（含对象词；30px / 40px 字号与不换行约束不变）。
 - 副标题改为 `跨 {feed.sources.length} 个来源聚合的 {feed.items.length} 条内容 · 按分组看全部，点开直达原文`（数字继续动态插值）。
-- 首页 `<Layout title="今日 AI 与开源热点 · AI 日报">`；`Layout.astro` 默认 description 与 `SITE_DESCRIPTION` 改为 `聚合 GitHub 热榜、AI 新闻、论文、Newsletter 与中文源，按热度排序并直达原文；可订阅 RSS。`；`rss.xml.ts` 的 `CHANNEL_DESCRIPTION` 同步为同一句。`daily-description.ts` 的 `FALLBACK_DESCRIPTION` 不动（有测试精确断言）。
+- 首页 `<Layout title="今日 AI 与开源热点 · AI 日报">`；`Layout.astro` 默认 description 与 `SITE_DESCRIPTION` 为 `聚合 GitHub 热榜、AI 新闻、厂商官方、论文、Newsletter 与中文源，按热度排序并直达原文；可订阅 RSS。`（第 12 轮加入「厂商官方」）；`rss.xml.ts` 的 `CHANNEL_DESCRIPTION` 同步为同一句。`daily-description.ts` 的 `FALLBACK_DESCRIPTION` 不动（有测试精确断言）。
 - 全文禁用词：实时、全网、最全、AI 摘要（当前 `summarySource === "ai"` 为 0 条）、每天 0 点发布。不造任何订阅数 / 读者数。
 
 ### 「怎么用」全宽度可见（`UsageTips.astro`、`index.astro`）
@@ -606,13 +606,13 @@ Linear 原版只有深色；本站保留浅色模式（`data-theme="light"`）�
 - 不放进 `Header`（移动顶栏已 56+105px sticky，再放按钮会挤爆并破坏 `centerActiveNavItem`）。
 
 ### 热榜说明行补全计分范围（`TopBoard.tsx`）
-- 日榜 `DAILY_HEAT_NOTE` 末尾（「…不参与计分。」之后）追加：`Newsletter 与中文源暂未提供排名分，不进入按热度榜；把分组切到这两组时会改为按发布时间排列。` 前半段逐字不变。
-- 周榜 `WEEKLY_HEAT_NOTE` 末尾追加：`Newsletter 与中文源暂未提供排名分，不计入累计分。`
+- 日榜 `DAILY_HEAT_NOTE` 末尾（「…不参与计分。」之后）为：`Newsletter、中文源与厂商官方暂未提供排名分，不进入按热度榜；把分组切到这三组时会改为按发布时间排列。` 前半段逐字不变（第 12 轮把「与」改为顿号并加入厂商官方）。
+- 周榜 `WEEKLY_HEAT_NOTE` 末尾：`Newsletter、中文源与厂商官方暂未提供排名分，不计入累计分。`
 - 说明行保持常显，不写死条数；排序、分组 chips、空态、「按最新」徽标不变。
 
 ### 关于本站（`src/pages/about.astro`）
 - 纯静态 Astro 页（不挂内容岛，全部内容在 SSR HTML 中，禁用 JS 也能读全；只继承 Layout / Header 固有的刷新、主题、过期提示 3 个壳层岛），`title="关于本站 · AI 日报"`，`canonicalPath="/about/"`，复用 `Layout` + `Header`（不新增顶栏导航项；不得高亮错误导航项），正文可用单列居中或复用 `Sidebar`（由 designer 定）；沿用 `panel` / `kicker` / `.num` 面板语言，不做大字号 hero。
-- 内容（中文原意，可润色但事实须与现状一致，数字一律构建期动态插值）：① 定位一句「一页看完今天 AI 与开源热点」；② 怎么工作（每 2 小时抓取 {N} 个来源 → 同一链接合并去重 → 来源内按名次计分（第 1 名 100、第 2 名 90…）再合并排序 → 写入每日摘要并按日期归档）；③ 数据来源与口径（5 个分组及各来源列表，来源名链到 `sources[].site`，口径同页脚「数据说明」）；④ 更新与归档（每 2 小时抓取、当天日报为当日最新快照、历史日期以归档为准、已有 {K} 期）；⑤ 隐私（无需注册 / 无账号 / 无第三方追踪脚本 / 偏好仅保存在本机浏览器）；⑥ 已知不足（Newsletter 与中文源暂无排名分；AI 概要需在仓库配置 LLM Secrets 才会出现在 CI 生成的日报里，未配置时按分组与要点确定性整理；周榜取决于已有归档天数）；⑦ 开源与反馈（GitHub 仓库 `https://github.com/dubuqiangu/ai-daily`、Issues、`RSS 订阅`）。
+- 内容（中文原意，可润色但事实须与现状一致，数字一律构建期动态插值）：① 定位一句「一页看完今天 AI 与开源热点」；② 怎么工作（每 2 小时抓取 {N} 个来源 → 同一链接合并去重 → 来源内按名次计分（第 1 名 100、第 2 名 90…）再合并排序 → 写入每日摘要并按日期归档）；③ 数据来源与口径（各分组及各来源列表，只列有来源的分组、分组数动态插值，来源名链到 `sources[].site`，口径同页脚「数据说明」）；④ 更新与归档（每 2 小时抓取、当天日报为当日最新快照、历史日期以归档为准、已有 {K} 期）；⑤ 隐私（无需注册 / 无账号 / 无第三方追踪脚本 / 偏好仅保存在本机浏览器）；⑥ 已知不足（Newsletter、中文源与厂商官方暂无排名分；AI 概要需在仓库配置 LLM Secrets 才会出现在 CI 生成的日报里，未配置时按分组与要点确定性整理；周榜取决于已有归档天数）；⑦ 开源与反馈（GitHub 仓库 `https://github.com/dubuqiangu/ai-daily`、Issues、`RSS 订阅`）。
 - 页脚（`Layout.astro`）底部信息行加入 `关于本站`（`withBase("/about/")`）与 `GitHub 开源仓库`（站外，`target="_blank" rel="noopener noreferrer"`）两个文字链接，RSS 订阅按钮保留。
 
 ### SEO 卫生

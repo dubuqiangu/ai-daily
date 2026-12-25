@@ -1,6 +1,6 @@
 # ai-daily
 
-每日 AI 资讯聚合站：定时抓取 GitHub 热榜、AI 新闻、论文、Newsletter 与中文源，归一化为统一 JSON 契约，生成人可读的每日 Markdown 日报，并以 Astro 静态站发布到 GitHub Pages。
+每日 AI 资讯聚合站：定时抓取 GitHub 热榜、AI 新闻、厂商官方、论文、Newsletter 与中文源，归一化为统一 JSON 契约，生成人可读的每日 Markdown 日报，并以 Astro 静态站发布到 GitHub Pages。
 
 - 数据契约（两端共同遵守）：[docs/contract.md](docs/contract.md)
 - 信息源与每日摘要配置：[sources.yaml](sources.yaml)
@@ -19,8 +19,8 @@
 - **纯静态**：无数据库、无服务端；构建时读取 `data/latest.json` 与 `docs/daily/`，支持子路径部署（GitHub Pages 项目站）；访问时无法服务端重新抓取，数据更新由 GitHub Actions 或本地脚本完成
 - **静态站刷新检查**：构建期产出 `/meta.json`（仅抓取时间与计数），页面头部「刷新」按钮与过期提示可检查是否有新版本；有新版本时带缓存破坏参数重新加载当前页
 - **自动化**：GitHub Actions 每 2 小时抓取、校验、提交数据（支持 `workflow_dispatch` 手动触发）；push 到 `main` 或 `fetch` 成功完成后（`workflow_run`）自动构建部署 Pages；本地可用 `npm run refresh` 一次完成抓取 + 日报
-- **全站搜索（`/search/`）**：构建期生成静态索引 `/search-index.json`（精简字段），页面挂载后按需拉取；React 岛屿 + 分组筛选（全部 / GitHub / 新闻 / 论文 / Newsletter / 中文），ASCII 按整词边界、中文按子串、多词 AND，标题命中排在摘要与来源之前；`?q=` / `?group=` 写入地址栏可分享与刷新还原；结果行复用 `ItemRow`（已读状态与全站一致）；无 JS 时 `<noscript>` 给出导航链接与前 10 条热门内容兜底；搜索页为内部结果页，输出 `noindex` 且不在 `sitemap.xml` 中
-- **SEO 与订阅**：`/rss.xml`（最近 30 期日报）、`/sitemap.xml`（总览、5 个分组、`/daily/`、各期日报与 `/about/`，共 10 个地址）、`/robots.txt`、`/about/` 关于页、404 页（`noindex`）；`canonical`、Open Graph / Twitter Card（`public/og-image.png` 1200×630）、JSON-LD（WebSite + SearchAction、日报页 Article）；仅在配置 `SITE_URL` 时输出绝对 URL，未配置时跳过这些标签，不输出 localhost 或占位域名
+- **全站搜索（`/search/`）**：构建期生成静态索引 `/search-index.json`（精简字段），页面挂载后按需拉取；React 岛屿 + 分组筛选（全部 / GitHub / 新闻 / 官方 / 论文 / Newsletter / 中文），ASCII 按整词边界、中文按子串、多词 AND，标题命中排在摘要与来源之前；`?q=` / `?group=` 写入地址栏可分享与刷新还原；结果行复用 `ItemRow`（已读状态与全站一致）；无 JS 时 `<noscript>` 给出导航链接与前 10 条热门内容兜底；搜索页为内部结果页，输出 `noindex` 且不在 `sitemap.xml` 中
+- **SEO 与订阅**：`/rss.xml`（最近 30 期日报）、`/sitemap.xml`（总览、6 个分组、`/daily/`、各期日报与 `/about/`，共 11 个地址）、`/robots.txt`、`/about/` 关于页、404 页（`noindex`）；`canonical`、Open Graph / Twitter Card（`public/og-image.png` 1200×630）、JSON-LD（WebSite + SearchAction、日报页 Article）；仅在配置 `SITE_URL` 时输出绝对 URL，未配置时跳过这些标签，不输出 localhost 或占位域名
 - **运维可观测**：`node scripts/diagnose.mjs --summary` 输出 GitHub Flavored Markdown 数据健康摘要（`GITHUB_STEP_SUMMARY` 存在时追加写入 job summary，否则打印 stdout）；`fetch.yml` 失败自动创建/评论 `[ops] 定时抓取失败` issue、恢复后评论并关闭；`pages.yml` 部署后带缓存破坏参数冒烟检查首页 `canonical` 与 `/meta.json` 的 `generatedAt`（只告警，不改部署结论）
 
 ## 技术栈
@@ -68,7 +68,7 @@ ai-daily/
 │  │  ├─ rss.xml.ts           # 构建期静态端点 /rss.xml（最近 30 期日报）
 │  │  ├─ sitemap.xml.ts       # 构建期静态端点 /sitemap.xml
 │  │  ├─ robots.txt.ts        # 构建期静态端点 /robots.txt
-│  │  ├─ group/[group].astro  # 5 个分组页
+│  │  ├─ group/[group].astro  # 6 个分组页
 │  │  └─ daily/
 │  │     ├─ index.astro       # /daily/ 最新一期日报（canonical 指向最新一期）
 │  │     └─ [date].astro      # /daily/YYYY-MM-DD/ 历史日报
@@ -220,7 +220,7 @@ sources.yaml
   - 排序：相关性（标题命中 3 分 > 摘要命中 2 分 > 来源名命中 1 分，逐词累加）降序，同分按 `heatScore` 降序 → `publishedAt` 降序 → `id` 升序；
   - 空查询按上述默认排序返回当前分组全部条目；分组筛选为 `all` / `github` / `ai-news` / `papers` / `newsletter` / `cn`（与 TopBoard 同名同序）。
 - **交互**：查询与分组经 150ms 防抖写回地址栏 `?q=` / `?group=`（刷新或分享链接可还原）；结果按 100 条一页渲染，底部「显示更多（还有 N 条）」追加；空查询时显示引导（建议词 + 前 10 条热门预览）；无结果空态按是否筛选分组提供「清空搜索 / 查看全部分组」；结果行复用 `ItemRow`，来源官网外链与已读状态与全站一致；搜索范围覆盖全部条目，不受信息源隐藏设置影响。
-- **无 JS 兜底**：`<noscript>` 隐藏搜索岛，服务端直出总览 / 5 个分组 / 每日摘要导航与前 10 条热门内容链接。
+- **无 JS 兜底**：`<noscript>` 隐藏搜索岛，服务端直出总览 / 6 个分组 / 每日摘要导航与前 10 条热门内容链接。
 
 ## SEO、订阅与站点发现
 
@@ -229,11 +229,11 @@ sources.yaml
   - Open Graph / Twitter Card：`og:title` / `og:description` / `og:type`（日报页 `article`，其余 `website`）/ `og:site_name` / `og:locale=zh_CN`；有 canonical 时输出 `og:url`；有站点配置时输出 `og:image`（`/og-image.png`，1200×630）与 `summary_large_image`，无图时为 `summary`；
   - JSON-LD：全站 `WebSite`（含 `SearchAction`，目标 `/search/?q={search_term_string}`），日报页额外输出 `Article`（`datePublished`、`publisher`、`isPartOf` 指回 `WebSite`）；序列化时转义 `<`、`>`、`&` 与行分隔符，避免标题中的 `</script>` 逃逸；
   - **仅配置 `SITE_URL` 时输出**：本地默认构建 `Astro.site` 为空，canonical / `og:url` / `og:image` / JSON-LD 整体跳过，绝不输出 localhost 或占位域名。
-- **RSS（`/rss.xml`）**：`src/pages/rss.xml.ts` 取最近 30 期 `docs/daily/*.md`，每期一条 `<item>`（链接与 `guid isPermaLink="true"` 都指向 `/daily/YYYY-MM-DD/`，`pubDate` 按东八区当天 00:00 换算为 RFC 822）；描述优先「今日概要」，否则「统计行：标题（来源：X）；…」，截到约 300 字；标题 / 链接 / 描述经 XML 转义；`CHANNEL_DESCRIPTION` 统一为 `聚合 GitHub 热榜、AI 新闻、论文、Newsletter 与中文源，按热度排序并直达原文；可订阅 RSS。`；有 `SITE_URL` 时输出绝对地址，否则退回站内相对路径。
-- **sitemap（`/sitemap.xml`）**：总览、5 个分组、`/daily/`、各期日报与 `/about/`（共 10 个地址）；已移除 `/search/`（内部搜索结果页输出 `noindex`）；`lastmod` 取东八区日期（`xmlDate`），无有效时间则省略；无 `SITE_URL` 时退回相对路径（仍是合法 XML，构建不失败）。
+- **RSS（`/rss.xml`）**：`src/pages/rss.xml.ts` 取最近 30 期 `docs/daily/*.md`，每期一条 `<item>`（链接与 `guid isPermaLink="true"` 都指向 `/daily/YYYY-MM-DD/`，`pubDate` 按东八区当天 00:00 换算为 RFC 822）；描述优先「今日概要」，否则「统计行：标题（来源：X）；…」，截到约 300 字；标题 / 链接 / 描述经 XML 转义；`CHANNEL_DESCRIPTION` 统一为 `聚合 GitHub 热榜、AI 新闻、厂商官方、论文、Newsletter 与中文源，按热度排序并直达原文；可订阅 RSS。`；有 `SITE_URL` 时输出绝对地址，否则退回站内相对路径。
+- **sitemap（`/sitemap.xml`）**：总览、6 个分组、`/daily/`、各期日报与 `/about/`（共 11 个地址）；已移除 `/search/`（内部搜索结果页输出 `noindex`）；`lastmod` 取东八区日期（`xmlDate`），无有效时间则省略；无 `SITE_URL` 时退回相对路径（仍是合法 XML，构建不失败）。
 - **robots（`/robots.txt`）**：`User-agent: *` + `Allow: /`；有 `SITE_URL` 时追加 `Sitemap: <绝对地址>/sitemap.xml`。
-- **404 页（`404.astro`）**：标题「没有找到这个页面」，提供「返回总览 / 查看每日摘要 / 全站搜索」与 5 个分组入口；`noindex`，不输出 canonical 与 JSON-LD。
-- **关于本站（`/about/`）**：`src/pages/about.astro` 纯静态信任页（不挂内容岛，全部内容在 SSR HTML 中，禁用 JS 也能读全；只继承 Layout / Header 固有的 3 个壳层岛：刷新、主题、过期提示），标题「关于本站 · AI 日报」、canonical 路径 `/about/`；内容涵盖定位「一页看完今天 AI 与开源热点」、怎么工作（每 2 小时抓取 N 个来源 → 同一链接合并去重 → 来源内按名次计分再合并排序 → 写入每日摘要并按日期归档）、数据来源与口径（5 个分组及各来源官网外链）、更新与归档（当天日报为当日最新快照、历史日期以归档为准、已有 K 期）、隐私（无需注册 / 无账号 / 无第三方追踪脚本 / 偏好仅存本机）、已知不足（Newsletter 与中文源暂无排名分、AI 概要需在仓库配置 LLM Secrets 才会出现在 CI 日报里、周榜取决于已有归档天数）、GitHub 仓库与 RSS；数字在构建期动态插值，不新增顶栏导航项。
+- **404 页（`404.astro`）**：标题「没有找到这个页面」，提供「返回总览 / 查看每日摘要 / 全站搜索」与 6 个分组入口；`noindex`，不输出 canonical 与 JSON-LD。
+- **关于本站（`/about/`）**：`src/pages/about.astro` 纯静态信任页（不挂内容岛，全部内容在 SSR HTML 中，禁用 JS 也能读全；只继承 Layout / Header 固有的 3 个壳层岛：刷新、主题、过期提示），标题「关于本站 · AI 日报」、canonical 路径 `/about/`；内容涵盖定位「一页看完今天 AI 与开源热点」、怎么工作（每 2 小时抓取 N 个来源 → 同一链接合并去重 → 来源内按名次计分再合并排序 → 写入每日摘要并按日期归档）、数据来源与口径（6 个分组及各来源官网外链）、更新与归档（当天日报为当日最新快照、历史日期以归档为准、已有 K 期）、隐私（无需注册 / 无账号 / 无第三方追踪脚本 / 偏好仅存本机）、已知不足（Newsletter 与中文源暂无排名分、AI 概要需在仓库配置 LLM Secrets 才会出现在 CI 日报里、周榜取决于已有归档天数）、GitHub 仓库与 RSS；数字在构建期动态插值，不新增顶栏导航项。
 - **页脚链接**（`Layout.astro`）：全站页脚信息条末尾保留「RSS 订阅」链接（站内 `/rss.xml`），并新增「关于本站」（站内 `/about/`）与「GitHub 开源仓库」（`https://github.com/dubuqiangu/ai-daily`，`target="_blank" rel="noopener noreferrer"`）两个文字链接；**唯一站外链接是 GitHub 仓库**。`Layout` 的 `<head>` 同时输出 `<link rel="alternate" type="application/rss+xml">`。
 
 ## 信息源管理
@@ -242,7 +242,7 @@ sources.yaml
 
 - **增删或下线抓取**：只改 `sources.yaml`。`enabled: false` 的源抓取时跳过、也不会出现在站点数据里；删除条目则完全移除。
 - **来源官网外链**：`sources.yaml` 与 `data/latest.json` 的 `sources[]` 都含必填 `site`（来源官网/榜单页，不是 feed 端点；`scripts/lib/config.ts` 校验必须是合法 http/https URL）。前端所有展示来源名的位置都从 `sources[].site` 渲染外链（`target="_blank" rel="noopener noreferrer"`），并用 `isSafeExternalUrl` 守卫，缺失或非法时回退纯文本：信息源筛选面板、条目行（标题是主链接，来源名是独立官网链接，互不嵌套 `<a>`）、全站热门榜、日报条目行、今日日报卡片、失败来源卡、来源条目数图表（Y 轴来源名与 Tooltip）、总览页右栏「数据概况」的最热条目来源名；日报 Markdown 回退渲染的站外链接由 `astro.config.mjs` 的 `rehypeDailyExternalLinks` 插件统一补 `target/rel`。
-- **仅隐藏（不重新抓取）**：站点侧栏的「信息源筛选」面板（`SourcePanel`，标题固定为 `SOURCE_PANEL_TITLE = "信息源筛选"`；桌面侧栏默认收起、点击标题展开并记住选择，移动端收进原生 `<details>` 折叠区）可对单个源开关显隐，偏好保存在当前浏览器的 `localStorage`（`aidaily:*` 键），只影响本机，不跨设备、不影响抓取与他人；收起态显示「N 个源 · 全部显示 / 已隐藏 M」并提供「恢复全部」。展开后 5 个分组（GitHub 热榜 / AI 新闻 / 论文 / Newsletter / 中文源）各自可独立展开/收起（`aria-expanded` / `aria-controls`，标题显示组内源数量，默认展开，切换源开关保持展开态）；作用域提示写明只立即过滤热门榜单与列表，分组卡片与每日摘要为静态快照；展开状态记在本机 `aidaily:source-panel-open`。
+- **仅隐藏（不重新抓取）**：站点侧栏的「信息源筛选」面板（`SourcePanel`，标题固定为 `SOURCE_PANEL_TITLE = "信息源筛选"`；桌面侧栏默认收起、点击标题展开并记住选择，移动端收进原生 `<details>` 折叠区）可对单个源开关显隐，偏好保存在当前浏览器的 `localStorage`（`aidaily:*` 键），只影响本机，不跨设备、不影响抓取与他人；收起态显示「N 个源 · 全部显示 / 已隐藏 M」并提供「恢复全部」。展开后 6 个分组（GitHub 热榜 / AI 新闻 / 厂商官方 / 论文 / Newsletter / 中文源）各自可独立展开/收起（`aria-expanded` / `aria-controls`，标题显示组内源数量，默认展开，切换源开关保持展开态）；作用域提示写明只立即过滤热门榜单与列表，分组卡片与每日摘要为静态快照；展开状态记在本机 `aidaily:source-panel-open`。
 - **信息源筛选作用范围**：只联动 **React 实时列表**——总览页的「全站热门 Top 10」（`TopBoard`，日榜与周榜共用同一份隐藏源与分组筛选）与分组页的列表（`FeedList`）；**分组卡片（`GroupCards`）、首页「今日日报」卡（`DailyDigestCard`）与日报页是构建期静态快照，不受信息源筛选影响**；日报页不渲染信息源筛选（`Sidebar` 的 `showSources={false}`）。侧栏/面板中的 `scopeHint` 会随页面说明这一范围，避免"隐藏了但卡片没变"的误解。
 - 新增源前建议先本地 `npm run fetch` 确认端点与解析结果；`sources.yaml` 加载时会做结构校验（含 `site` 必填且为合法 http(s) URL），配置写错会直接非零退出并列出问题。
 
@@ -251,7 +251,7 @@ sources.yaml
 ```yaml
 - id: my-source            # 唯一 ID（出现在 item.sourceId 与 item.id 前缀）
   label: 我的源            # 展示名（页面与日报中显示）
-  group: ai-news           # github | ai-news | papers | newsletter | cn
+  group: ai-news           # github | ai-news | official | papers | newsletter | cn
   type: rss                # rss | rsshub | json | html
   url: https://example.com/feed.xml   # 抓取端点
   site: https://example.com           # 必填：给用户点击的官网/榜单页（合法 http/https）
@@ -284,15 +284,16 @@ sources.yaml
 
 ### 当前过滤预设与源（以 `sources.yaml` 为准）
 
-`sources.yaml` 顶部定义五个过滤预设：
+`sources.yaml` 顶部定义六个过滤预设：
 
 | 预设 | 规则 | 用于 |
 |---|---|---|
-| `ai-news-keywords` | `maxAgeDays: 14` + AI 关键词白名单（AI/LLM/GPT/OpenAI/Anthropic/Claude/模型/大模型/智能体/芯片/agent/transformer 等） | `hacker-news`、`techmeme`（综合科技源只留 AI 相关） |
+| `ai-news-keywords` | `maxAgeDays: 14` + AI 关键词白名单（AI/LLM/GPT/OpenAI/Anthropic/Claude/模型/大模型/智能体/芯片/agent/transformer 等） | `hacker-news`、`techmeme`（综合科技源只留 AI 相关）；`meta-newsroom`（综合新闻，必须按 AI 关键词过滤） |
 | `newsletter-recent` | `maxAgeDays: 21` | `tldr-ai`、`rundown-ai`、`bens-bites`、`the-neuron`、`techpresso`、`the-ai-report`、`mindstream`、`alphasignal`、`latent-space`（以及未启用的 `the-batch`） |
 | `newsletter-weekly` | `maxAgeDays: 35`（周更源两期之间不被清空） | `import-ai` |
 | `papers-recent` | `maxAgeDays: 14` | `hf-papers`、`alphaxiv`、`papers-cool`、`arxiv`（以及未启用的 `semantic-scholar`） |
 | `cn-recent` | `maxAgeDays: 7`（不加关键词白名单，避免漏中文 AI 新闻） | `jiqizhixin`、`qbitai`、`aibase`、`ai-bot`；`aiguanchao` 复用其 7 天窗口并叠加中文 AI 白名单 |
+| `official-recent` | `maxAgeDays: 30` | 官方博客 `elevenlabs-blog`、`ai2-blog`、`suno-blog`、`github-ai-ml` 与全部 14 个官方 YouTube 频道（以及未启用的 `x-openai`、`weibo-moonshot`、`bili-moonshot`）；高频官方源在源级用 `filter.maxAgeDays` 收窄（14/21 天），低频源放宽（45 天） |
 
 其他源级 `filter` 覆盖：
 
@@ -300,27 +301,32 @@ sources.yaml
 - `hellogithub`：`heatMode: cumulative`（累计点击）；`maxAgeDays: 30` + AI 关键词白名单（AI/大模型/模型/机器学习/深度学习/神经网络/强化学习/智能体/agent/LLM/GPT/OpenAI/Claude/ChatGPT/Gemini/DeepSeek/Qwen/通义/Kimi/开源模型/算力/芯片/具身/机器人/生成式/多模态），只保留 AI 相关项目（2026-12-20 实测：抓取 20 条 → 30 天窗口 + 关键词白名单后保留 5 条）。
 - `hacker-news`：2026-12-20 实测给 Algolia URL 加 `hitsPerPage=50` 后抓取 30 条（原 20 条），但经 `ai-news-keywords` 过滤后仍为 6 条，无实际效果，已恢复原 URL `https://hn.algolia.com/api/v1/search?tags=front_page`。
 - `aihot`、`marktechpost`：`maxAgeDays: 14`。
+- 官方博客（`official` 分组）：`openai-news`（feed 1492 条 ~918KB，必须收窄）、`huggingface-blog` 用 `maxAgeDays: 14`；`anthropic-claude`、`google-deepmind`、`google-ai-blog`、`google-research`、`nvidia-blog`、`mistral-blog`、`aws-ml` 用 `21`；`microsoft-research`、`cursor-changelog`、`apple-ml` 等低频源放宽到 `45`；`meta-newsroom` 是综合新闻，用 `filterPreset: ai-news-keywords`；其余官方博客与全部官方 YouTube 频道用 `official-recent`（30 天）。
 - 榜单类源（`github-trending`、`trendshift`、`hotrepo`）没有发布时间，不做 `maxAgeDays` 过滤。
 
 ### 当前源状态（以 `sources.yaml` 为准）
 
-当前（2026-12-20）**启用 27 个**，当轮数据 27/27 全部 `ok`、共 473 条（仅作示例，随每次抓取变化）：
+当前（2026-12-25）配置**启用 58 个**（原 27 个 + 新增官方 31 个），另有 **6 个未启用**，共 64 个；下方当轮数据仍为 2026-12-20 快照（27/27 全部 `ok`、共 473 条，仅作示例，随每次抓取变化）：
 
 | 分组 | 来源（id / 类型 / 备注） |
 |---|---|
 | github（4） | GitHub Trending（`github-trending`, html）、Trendshift（`trendshift`, html）、HelloGitHub（`hellogithub`, json，`heatMode: cumulative` + 30 天 + AI 关键词白名单，当轮 5 条）、HotRepo（`hotrepo`, html，Nuxt SSR 内嵌榜单，热度=当日新增 star） |
 | ai-news（5） | Hacker News（`hacker-news`, json，当轮 4 条）、Techmeme（`techmeme`, rss，从描述提取原文外链）、AIHOT（`aihot`, json，当轮 50 条）、AI观潮（`aiguanchao`, rss，中文 AI 白名单过滤，当轮 16 条）、MarkTechPost（`marktechpost`, rss） |
+| official（31） | 17 个官网博客：OpenAI News（`openai-news`，14 天收窄）、Claude Blog（`anthropic-claude`，官方 feed，`anthropic.com/news/rss.xml` 为 404）、Google DeepMind（`google-deepmind`）、Google AI Blog（`google-ai-blog`）、Google Research（`google-research`）、Microsoft Research（`microsoft-research`，45 天）、NVIDIA Blog（`nvidia-blog`）、Meta Newsroom（`meta-newsroom`，`ai-news-keywords` 关键词过滤）、Mistral Blog（`mistral-blog`，响应头 `text/plain` 但内容是合法 RSS）、Hugging Face Blog（`huggingface-blog`，14 天收窄）、ElevenLabs Blog（`elevenlabs-blog`）、Cursor Changelog（`cursor-changelog`，45 天）、Apple ML Research（`apple-ml`，45 天）、AWS ML Blog（`aws-ml`）、Ai2 Blog（`ai2-blog`）、Suno Blog（`suno-blog`）、GitHub Blog · AI & ML（`github-ai-ml`）；14 个官方 YouTube 频道：OpenAI / Anthropic / Google DeepMind / Microsoft Research / NVIDIA / Hugging Face / Mistral / Cohere / Runway / ElevenLabs / Databricks / Figure / Suno / Qwen（`yt-openai` … `yt-qwen`）。YouTube 走频道 Atom RSS（`/feeds/videos.xml?channel_id=…`），条目链接为 `watch?v=` / `shorts/` 视频页，**无热度**、按发布时间排序；全部 31 个源在 2026-12-25 实测 HTTP 200 可解析且有过滤后条目（`fetch` 后状态以 `data/latest.json` 为准） |
 | papers（4） | HF Daily Papers（`hf-papers`, json）、alphaXiv（`alphaxiv`, json）、Cool Papers（`papers-cool`, rss，链接重写到 arXiv，单源上限 30 条，当轮 47 条）、arXiv cs.AI（`arxiv`, rss/Atom API，`export.arxiv.org/api/query` 30 条，无热度） |
 | newsletter（10） | TLDR AI（`tldr-ai`, rss）、The Rundown AI（`rundown-ai`, rss）、Ben's Bites（`bens-bites`, rss）、The Neuron（`the-neuron`, rss，Atom，约 70 万订阅）、Techpresso（`techpresso`, rss，beehiiv，约 80 万订阅）、The AI Report（`the-ai-report`, rss，beehiiv，原 AI Tool Report，约 40 万订阅）、Mindstream（`mindstream`, rss，约 22 万读者）、AlphaSignal（`alphasignal`, rss，约 20 万+ 订阅）、Latent Space（`latent-space`, rss，Substack，含 AINews 日报）、Import AI（`import-ai`, rss，Substack，周更） |
 | cn（4） | 机器之心（`jiqizhixin`, rss，第三方知乎专栏镜像）、量子位（`qbitai`, rss）、AIBase（`aibase`, html）、AI工具集（`ai-bot`, html） |
 
-当前 **未启用 3 个**（`enabled: false`）：
+当前 **未启用 6 个**（`enabled: false`）：
 
 | id | 分组 / 类型 | 未启用原因与开启条件 |
 |---|---|---|
 | `newsminimalist` | ai-news / rss | `/rss` 与 `/rss.xml` 均 404；首页与 `/feed` 被 Vercel Security Checkpoint 429 拦截，暂无可验证的公开端点；找到可用端点并实测后再开启 |
 | `semantic-scholar` | papers / json | 无 `S2_API_KEY` 时 `/paper/search` 与 `/paper/search/bulk` 均 429 Too Many Requests；adapter（`genericJsonAdapter`）与 `fieldMap` 已就绪（`citationCount → heat`、`heatLabel: "被引 {heat}"`），并已声明 `heatMode: cumulative`（被引不参与名次分）；配置免费 `S2_API_KEY` 后把 `enabled` 改为 `true` 即可（请求会自动带 `x-api-key`） |
 | `the-batch` | newsletter / rsshub | 官方已无 RSS；走 RSSHub 路由 `/deeplearning/the-batch`，公共 `rsshub.app` 返回 403（Cloudflare 人机验证）；自建 RSSHub 并设置 `RSSHUB_BASE_URL` 后开启 |
+| `x-openai` | official / rsshub | 2026-12-25 实测：公共 `rsshub.app` 的 `/twitter/user/OpenAI` 返回 404/403；RSSHub 路由需自建实例 + `TWITTER_AUTH_TOKEN`；Nitter（`nitter.net` 410）、xcancel（451 停服）均不可用；自建 RSSHub 并配置 `RSSHUB_BASE_URL` 与 `TWITTER_AUTH_TOKEN` 后开启 |
+| `weibo-moonshot` | official / rsshub | 2026-12-25 实测：公共 `rsshub.app` 返回 403（Cloudflare）；需自建 RSSHub（微博路由有反爬，cookie 可选）后开启 |
+| `bili-moonshot` | official / rsshub | 2026-12-25 实测：公共 `rsshub.app` 返回 403；需自建 RSSHub + Puppeteer（可能需 cookie）后开启 |
 
 > 启用/未启用状态与原因以仓库内 `sources.yaml` 的注释与开关为准。
 
@@ -352,9 +358,39 @@ sources.yaml
 
 **已淘汰不再收录**（调研结论）：OSS Insight（2026-12-04 关停）、paperswithcode.com 原站（301 至 HF）、Gitstar Ranking 原版（停服）、GrowingGit/GitHub-Chinese-Top-Charts（删库 404）、Futurepedia / TopAI.tools（流量崩塌）、smartin.ai（域名出售）、AIcyclopedia（转型）、gitstar.top（不可达）、hot.eeeun.com（榜单被 spam 污染）、OpenGithub open.itc.cn（互赞涨星不中立）、arxiv-sanity 原版（停维护）。
 
+### 官方源与社交账号调研（2026-12-25）
+
+针对「AI 公司官网 + 官方社交账号」的补充调研（2026-12-25 逐源实测 feed，落地结果如下）：
+
+**已接入并启用（31）**：
+
+- **官网博客 17 个**：OpenAI News、Claude Blog、Google DeepMind、Google AI Blog、Google Research、Microsoft Research、NVIDIA Blog、Meta Newsroom（`ai-news-keywords` 关键词过滤）、Mistral Blog、Hugging Face Blog、ElevenLabs Blog、Cursor Changelog、Apple ML Research、AWS ML Blog、Ai2 Blog、Suno Blog、GitHub Blog · AI & ML。
+- **官方 YouTube 频道 14 个**：OpenAI、Anthropic、Google DeepMind、Microsoft Research、NVIDIA、Hugging Face、Mistral、Cohere、Runway、ElevenLabs、Databricks、Figure、Suno、Qwen；走频道 Atom RSS（`/feeds/videos.xml?channel_id=…`），无热度、按发布时间排序。
+
+**已配置但关闭（3）**：`x-openai`、`weibo-moonshot`、`bili-moonshot`（公共 `rsshub.app` 403/404 或需自建实例 + 鉴权，原因与开启条件见上表）。
+
+**只有 HTML、无可用官方 feed（未接入）**：
+
+| 站点 | 未接入原因（2026-12-25 实测） |
+|---|---|
+| xAI | 站点 403，无公开 feed |
+| Cohere、Perplexity、Scale、Figure、Runway、Databricks、Stability | 官网博客为 HTML-only，无 RSS/Atom feed（Cohere、Figure、Runway、Databricks 改用官方 YouTube 频道接入） |
+| Meta AI | 全路径 400 |
+| Microsoft AI | feed 为空 |
+
+**中国公司（无官方博客 feed，未接入）**：DeepSeek、智谱、MiniMax、字节 Seed、百度 ERNIE、腾讯混元、Kimi、上海 AI Lab、ModelScope、BAAI 均未找到可用官方博客 feed；Qwen 的 GitHub 博客自 2025-09 停更，改用官方 YouTube 频道（`yt-qwen`）接入。
+
+**社交平台结论**：
+
+- YouTube：频道 Atom RSS（`/feeds/videos.xml?channel_id=`）可直接解析，已批量接入 14 个频道。
+- X / Twitter：Nitter（`nitter.net` 410）、xcancel（451 停服）均不可用；公共 `rsshub.app` 404/403，RSSHub 路由需自建实例 + `TWITTER_AUTH_TOKEN`。
+- 微博 / 微信公众号 / 知乎 / B站：需自建 RSSHub，且部分路由需 cookie 或 Puppeteer。
+- LinkedIn / Instagram / Facebook：不可抓（登录墙 / 反爬），不接入。
+- Bluesky：覆盖极窄（仅 ElevenLabs、Replicate 等低频账号），暂不接入。
+
 ### 自建 RSSHub（可选）
 
-公共 `rsshub.app` 实例对 GitHub Actions 出口 IP 常返回 403。需要 `type: rsshub` 的源（如 The Batch）时，自建实例并把地址填入 `RSSHUB_BASE_URL`：
+公共 `rsshub.app` 实例对 GitHub Actions 出口 IP 常返回 403。需要 `type: rsshub` 的源（如 The Batch）时，自建实例并把地址填入 `RSSHUB_BASE_URL`；官方社交源（`x-openai`、`weibo-moonshot`、`bili-moonshot`）同样依赖自建 RSSHub，其中 X 另需 `TWITTER_AUTH_TOKEN`：
 
 ```powershell
 docker run -d --name rsshub -p 1200:1200 diygod/rsshub
@@ -409,7 +445,7 @@ npm run daily
 ### Markdown 日报（`docs/daily/YYYY-MM-DD.md`）
 
 - 由 `npm run daily` 生成，日期取**生成时 Asia/Shanghai 当天日期**；每次运行覆盖写当天文件（当天归档 `data/YYYY-MM-DD.json` 与 `docs/daily/<date>.md` 均被当日最新快照覆盖），历史日期文件保留，以归档为准。当前仓库最新一期为 `2026-12-20`（473 条 / 27 源），由 CI（`fetch.yml`）生成；仓库未配置 `ENABLE_AI_SUMMARY` / `LLM_*` Secrets，因此该期不含 `## 今日概要` 与逐条 AI 摘要，`data/latest.json` 中 `summarySource === "ai"` 为 0 条。`2026-12-19`（354 条）作为前一日历史快照保留。
-- 结构：标题 `# AI 日报 · YYYY-MM-DD`、统计行（共 N 条 / 来自 M 个源 / 抓取于 …（UTC+8））、可选的 `## 今日概要`（仅启用 AI 摘要并生成成功时出现）、`## 🔥 今日要点`、五个分组（GitHub 热榜 / AI 新闻 / 论文 / Newsletter / 中文源），每组列 `topPerGroup` 条并以 `> 本组共 N 条，完整列表见站点 /group/<id>/` 结尾。
+- 结构：标题 `# AI 日报 · YYYY-MM-DD`、统计行（共 N 条 / 来自 M 个源 / 抓取于 …（UTC+8））、可选的 `## 今日概要`（仅启用 AI 摘要并生成成功时出现）、`## 🔥 今日要点`、六个分组（GitHub 热榜 / AI 新闻 / 厂商官方 / 论文 / Newsletter / 中文源），每组列 `topPerGroup` 条并以 `> 本组共 N 条，完整列表见站点 /group/<id>/` 结尾。
 - **今日要点**：每组按其排序取前 2 条，跨组拼接；若某组前两条同源，则第 2 条改为该组下一个不同源的条目（没有则保留原第 2 条）。累计型源条目没有 `heatScore`，在组内按发布时间参与排序。
 - **摘要截断与转义**：
   - 条目摘要（`—` 后文本）在写入 Markdown 前先用 `cleanSummaryText` 清洗，再用 `truncateAtBoundary` 截断到约 **150 字**（`SUMMARY_MAX_CHARACTERS = 150`）：超长时优先在标点/空白处断句（断点不早于上限的 60%），去掉结尾标点后追加 `…`；`items[].summary` 保持原样（前端列表自行 clamp，AI 摘要另有 ≤60 字上限）。
@@ -422,7 +458,7 @@ npm run daily
 - `src/lib/daily-document.ts` 在构建期把 Markdown 解析为结构化文档（`src/lib/daily-docs.ts` 按需读取原始 Markdown）：
   - **顶部「本期总览」卡**（`DailyOverviewCard.astro` + `src/lib/daily-overview.ts`）：文档自带 `## 今日概要` 时优先展示（`source: "overview"`）；缺失时（当前 CI 生成的 `2026-12-20` 期即如此）由 `generateDailyOverview` 用统计行、分组条数与今日要点确定性拼出 2-3 句（`source: "generated"`，标注「根据本期分组与要点数据整理」，每句以「。」结尾、不用省略号）；`doc.unknown` 或无可用数据时整卡不渲染。卡片集中呈现叙述性摘要、本期条目 / 信息来源 / 覆盖分组、各组条数与占比（点击进入分组）及抓取时间；卡内「检查站点是否已发布新构建」刷新按钮复用 `useFeedRefresh(generatedAt, { watchVisibility: false })`（静默可见性检查只由顶栏负责），不暗示重新生成总结。页面顶部的 `## 今日概要` 节只在有 AI 概要时出现；
   - **今日要点**（排名徽章、标题、摘要、来源、相对时间、热度徽章，以及 +N 源合并提示；来源名可点官网；匹配到 feed 条目但没有发布时间的显示「未注明时间」小标）；
-  - **5 个分组条目**：组标题 + 条数 + 「进入 {分组}」跳转链接；组内条目不足全量时再显示「本组共 N 条，查看完整列表」链接；条目来源名可点官网；
+  - **6 个分组条目**：组标题 + 条数 + 「进入 {分组}」跳转链接；组内条目不足全量时再显示「本组共 N 条，查看完整列表」链接；条目来源名可点官网；
   - **上一期 / 下一期**：上一期指向更早一期，下一期指向更新一期；顶部与日报末尾底部导航均有（含「回到顶部」）。
   - **右栏（lg 及以上）**：**本期目录**（页内锚点：本期总览 `#daily-overview`、今日要点 `#daily-highlights`、各分组 `#daily-section-N`，不再重复本期数字；本期数字只由「本期总览」卡呈现）+ 历史日报（最近 30 期，当前页不在其中时补入）；移动端历史日报收进折叠面板；
   - 条目会按规范化 URL 从构建期 `latest.json` 的 `feed.items` 回填来源、分组、`publishedAt`、`matchedSources`、`heatLabel`、`heatScore`，未匹配到的条目仍按 Markdown 内容展示；
@@ -431,13 +467,13 @@ npm run daily
 
 ## 前端界面与交互
 
-- **总览页**：首屏定位为 H1 `今日 AI 与开源热点`、眉题 `AI 日报 · 每 2 小时更新`、副标题 `跨 N 个来源聚合的 M 条内容 · 按分组看全部，点开直达原文`（数字动态插值，`<title>今日 AI 与开源热点 · AI 日报</title>`）；`Layout` 默认 description / `SITE_DESCRIPTION` / RSS `CHANNEL_DESCRIPTION` 统一为 `聚合 GitHub 热榜、AI 新闻、论文、Newsletter 与中文源，按热度排序并直达原文；可订阅 RSS。`。内容流：顶部「今日日报」卡 → **「全站热门 Top 10」**（`TopBoard`）→「按分组浏览」5 张入口卡。Top 榜标题区新增「日榜 | 周榜」分段切换（`BoardPeriodSwitch`，两枚 `aria-pressed` 按钮组成的分段控件，默认日榜；左右方向键可切换并移动焦点，移动端 40px / 桌面 32px，悬停提示各榜排序口径）：
+- **总览页**：首屏定位为 H1 `今日 AI 与开源热点`、眉题 `AI 日报 · 每 2 小时更新`、副标题 `跨 N 个来源聚合的 M 条内容 · 按分组看全部，点开直达原文`（数字动态插值，`<title>今日 AI 与开源热点 · AI 日报</title>`）；`Layout` 默认 description / `SITE_DESCRIPTION` / RSS `CHANNEL_DESCRIPTION` 统一为 `聚合 GitHub 热榜、AI 新闻、厂商官方、论文、Newsletter 与中文源，按热度排序并直达原文；可订阅 RSS。`。内容流：顶部「今日日报」卡 → **「全站热门 Top 10」**（`TopBoard`）→「按分组浏览」6 张入口卡。Top 榜标题区新增「日榜 | 周榜」分段切换（`BoardPeriodSwitch`，两枚 `aria-pressed` 按钮组成的分段控件，默认日榜；左右方向键可切换并移动焦点，移动端 40px / 桌面 32px，悬停提示各榜排序口径）：
   - **日榜**：行为与文案不变——标题带「按热度」徽标，候选范围没有 `heatScore` 时额外显示「按最新」徽标并退化为按发布时间排序；标题下方**常显一行说明**（每条内容先在自己来源内按热度排名计分——第 1 名 100 分、第 2 名 90 分…——再按分数从高到低排；右侧徽章是各来源自己的原始热度，不同来源的数字不能直接比较；累计型数字不参与计分；末尾补全计分范围「Newsletter 与中文源暂未提供排名分，不进入按热度榜；把分组切到这两组时会改为按发布时间排列。」）；条目底部热度条宽度直接取 `heatScore`（0-100，无分值不画）。
   - **周榜数据**：来自 `data/YYYY-MM-DD.json` 近 7 天归档，构建期由 `src/pages/index.astro` 调用 `loadWeeklyBoard()`（`src/lib/weekly-archives.ts`，仅服务端）读取文件名匹配 `^\d{4}-\d{2}-\d{2}\.json$` 的归档，经纯函数 `buildWeeklyBoard()`（`src/lib/weekly-board.ts`）汇总后作为 `weekly` prop 传入；不新增抓取协议或 data 文件，目录缺失 / 坏 JSON / 非法日期文件跳过而不中断构建。以最新归档日期为锚点取闭区间 `[anchorDate - 6 天, anchorDate]` 的实际归档（缺失日期跳过，`days` 升序）；同 URL 跨天合并为一条，`daysOn` 为出现过的归档天数（按日期去重），每天沿用同一套源内名次分累加为 `totalScore`（仅数值 `heatScore` 累加，`null` 不计也不当 0；`scoredDays` 为有数值分的天数，`bestScore` 为单日最高分）；代表字段（标题、来源、原始热度文案、摘要、发布时间等）取窗口内最后一次出现；排序 tie-break 为「有计分天优先 → `totalScore` 降序 → `daysOn` 降序 → `bestScore` 降序（`null` 最后）→ `publishedAt` 降序（无时间最后）→ `id` 升序」，从未计分条目仍保留在候选池、排在计分条目之后按发布时间倒序；再按代表 `sourceId` 每源取周榜排序前 12 条构成候选池并全局排序，页面渲染前 10。
   - **周榜展示**：条目元信息行显示「上榜 N 天」小标（悬停说明归档中出现天数），右侧主徽章为「累计 N 分」（悬停说明累计分、计分天数与每日计分规则）或「未计分」；原始热度徽章改为次要样式排在主徽章下方（悬停说明与周榜累计分无关、不同来源不可直接比较）；列表表头右侧为「累计分」；条目底部热度条宽度为 `totalScore / 周榜候选池最高累计分`（分母固定为整张候选池，不随分组 / 隐藏源变化，切筛选时条长不跳；未计分不画条）。
   - **周榜说明与空态**：说明行在「近 7 天」胶囊后切换为周榜口径（同一条内容每天在来源内按排名计分、多天出现累加、按累计分排序、上榜天数、原始热度与累计分不可直接比较、累计型不计分、细条为累计分相对最高累计分的比例；末尾追加「Newsletter 与中文源暂未提供排名分，不计入累计分。」）；归档天数不足 7 天时胶囊如实标为「近 7 天 · 已有 N 天」，满 7 天只写「近 7 天」，标题徽标为「周榜 · 近 N 天」（无归档为「周榜」）；当前范围有内容但全部未计分时显示「按最新」徽标（悬停说明已按发布时间排列）。两种空态：无任何可用归档时显示「还没有可用的归档，周榜暂时为空」与说明及「查看日榜」按钮；当前分组 / 隐藏源范围内无内容时显示遮眼图标空态（隐藏源时提供「恢复全部」）。
-  - **联动**：日榜与周榜共用同一份分组 chips（全部 / GitHub / 新闻 / 论文 / Newsletter / 中文）、信息源隐藏筛选与未读标记，切换周期时保留分组与隐藏源筛选。分组卡片（`GroupCards`）常显「查看全部 N 条 →」，无热度组显示「按最新」。
-- **左栏「信息源筛选」（`SourcePanel`，标题固定 `SOURCE_PANEL_TITLE = "信息源筛选"`）**：桌面侧栏默认收起，标题按钮（`aria-expanded` / `aria-controls`，支持 Enter/Space）显示「信息源筛选」+ 摘要「N 个源 · 全部显示 / 已隐藏 M」+ 旋转箭头；有隐藏项时收起态头部也提供「恢复全部」。展开后显示 `scopeHint` 作用范围说明与按组分布的源列表（状态点、沿用徽章、警告图标、条目数、Switch）；**5 个分组各自可独立展开/收起**（标题按钮带 `aria-expanded` / `aria-controls` 与组内源数量，默认展开，切换源开关保持展开态）。来源名在 `site` 合法时是官网外链（新窗口，带 ↗ 图标），否则纯文本。展开状态记忆在本机 `aidaily:source-panel-open`（`useSyncExternalStore`，SSR 安全地默认收起）；监听 `aidaily:open-source-panel` 事件后打开并滚动定位到面板（仅当前可见实例响应）。
+  - **联动**：日榜与周榜共用同一份分组 chips（全部 / GitHub / 新闻 / 官方 / 论文 / Newsletter / 中文）、信息源隐藏筛选与未读标记，切换周期时保留分组与隐藏源筛选。分组卡片（`GroupCards`）常显「查看全部 N 条 →」，无热度组显示「按最新」。
+- **左栏「信息源筛选」（`SourcePanel`，标题固定 `SOURCE_PANEL_TITLE = "信息源筛选"`）**：桌面侧栏默认收起，标题按钮（`aria-expanded` / `aria-controls`，支持 Enter/Space）显示「信息源筛选」+ 摘要「N 个源 · 全部显示 / 已隐藏 M」+ 旋转箭头；有隐藏项时收起态头部也提供「恢复全部」。展开后显示 `scopeHint` 作用范围说明与按组分布的源列表（状态点、沿用徽章、警告图标、条目数、Switch）；**6 个分组各自可独立展开/收起**（标题按钮带 `aria-expanded` / `aria-controls` 与组内源数量，默认展开，切换源开关保持展开态）。来源名在 `site` 合法时是官网外链（新窗口，带 ↗ 图标），否则纯文本。展开状态记忆在本机 `aidaily:source-panel-open`（`useSyncExternalStore`，SSR 安全地默认收起）；监听 `aidaily:open-source-panel` 事件后打开并滚动定位到面板（仅当前可见实例响应）。
 - **右栏（xl 及以上，`OverviewRail`）**：数据概况（`SnapshotStats`：本期条目、正常来源、最热条目（标题与来源官网外链）、抓取于时间）→ 失败源（`FailedSources`，仅当有失败源时出现；标题「这些来源这次没抓到新内容」，源名可点官网，stale 显示「沿用上次」，底部提供按钮「打开信息源筛选 →」打开并定位面板）→ 数据说明（`SourceCredibility`：4 条摘要 + `<details>`「展开完整说明 / 收起完整说明」：计分、排序、原始热度与累计型、过滤与截断、归档）→ 怎么用（`UsageTips`：5 条提示，含右上角「刷新」）→ 各来源条目数图表（`HeatChart`，`各来源条目数 · 前 8`，Y 轴来源名与 Tooltip 可点官网，失败/沿用条灰化）。小于 xl 时顶部显示紧凑快照条，「数据说明」「怎么用」与「信息源筛选」收进折叠区：`UsageTips` 支持 `variant="panel" | "list"`（默认 `panel`），`<xl` 首页折叠区新增 `<details>`「怎么用」，内为 `<UsageTips variant="list" />`，任意宽度只出现一份且 5 条文案不变。
 - **条目行（`ItemRow`）**：来源色点与名称（`sourceSite` 合法时为官网外链，带 ↗ 图标与新窗口 `title`，否则纯文本）、`+N 源`（悬停显示同时收录的来源）、相对时间（悬停显示完整 UTC+8 时间）或「未注明时间」小标、热度徽章（悬停说明：无 `heatScore` 时为"该来源没有排名分数（如累计型指标），只展示原始热度"，有分时为"该来源自己的原始热度指标，不同来源不可直接比较"）、标题末尾外链 ↗ 图标、AI 摘要标签（`summarySource === "ai"` 时显示 `AI` 小标）、已读条目淡化。
 - **分组页**：完整列表支持「热度优先 / 最新优先」排序（无任何 `heatScore` 时热度项禁用并说明原因「本组来源暂未提供热度数据，无法按热度排序」，列表上方也提示已按发布时间排列）、全部/未读筛选、标题/摘要搜索（搜索框 `aria-label="搜索标题或摘要"`）、信息源筛选联动；搜索 / 「只看未读」/ 隐藏来源生效时，列表上方以 `role="status" aria-live="polite"` 实时显示「显示 N / 共 M 条 · 搜索「x」/ 只看未读 / 已隐藏 K 个来源」，搜索或未读生效时提供「清空筛选」；无结果空态按原因给「清空搜索 / 查看全部条目 / 恢复全部来源」按钮（隐藏源时另有「恢复全部」文字按钮）；条目数 >120 时 SSR 先直出前 24 条，水合后切虚拟滚动（Newsletter 173 条仍走虚拟列表）。
@@ -531,7 +567,7 @@ npm run diagnose:strict   # 有 WARN 时退出码 1
   - `date.test.ts`（4 项）：Asia/Shanghai 跨日界与时间格式化；
   - `heat.test.ts`（7 项）：源内名次分、并列按时间、无 `heat` 为 `null` 不占名次、分源排名、跨源排序，以及 **`heatMode: cumulative` 源 `heatScore=null` 仍保留 `heat/heatLabel`**、**累计源条目在跨源排序中按发布时间参与**；
   - `markdown.test.ts`（15 项）：Markdown 转义、含括号 URL 包裹、非 http(s) 链接只输出纯文本、`toSafeHttpUrl`、`truncateChars`、**`truncateAtBoundary` 标点边界截断（约 150 字）**、**截断后转义仍不超长且不产出脚本**、摘要清洗；以及 **`clampOverviewAtSentenceBoundary` 今日概要裁剪**（未超长原样返回、首尾空白与换行/多空格清洗、空串/纯空白、超长裁到最后一个句末标点且无 `…`、无句末标点时逗号收束补「。」、无任何标点保留整段、句末标点后的右引号保留且不中途截断）；
-  - `sources.test.ts`（10 项）：alphaXiv URL 解析、Techmeme 外链提取（自站/子域/伪装后缀）、AI 关键词词边界、源内过滤（`maxAgeDays`、`skipUndated` 与关键词组合），以及 **`site` 必填与 http(s) 校验**（缺 `site` / 非法 `site` 报错、合法 `site` 通过、真实 `sources.yaml` 通过且 30 个源均有合法 `site`）；
+  - `sources.test.ts`（10 项）：alphaXiv URL 解析、Techmeme 外链提取（自站/子域/伪装后缀）、AI 关键词词边界、源内过滤（`maxAgeDays`、`skipUndated` 与关键词组合），以及 **`site` 必填与 http(s) 校验**（缺 `site` / 非法 `site` 报错、合法 `site` 通过、真实 `sources.yaml` 通过且 64 个源均有合法 `site`）；
   - `url.test.ts`（12 项）：URL 规范化与 arXiv 去版本、item id、非法 URL 丢弃、跨源去重（heat 优先/高者胜/时间新者胜/三方合并）、**累计源与正常源同 URL 时正常源为主来源且拿名次分**、**累计源对累计源按 heat 高者胜且最终 `heatScore=null`**、归属贡献计数；
   - `search.test.ts`（12 项，第 7 轮新增）：`tokenizeQuery` 小写/去重/空串；ASCII 整词边界（`ai` 不命中 `OpenAI`、`openai` 命中 `OpenAI-compatible` 但不命中 `openaicom`）；CJK 子串；多词 AND；大小写与多余空白；`relevanceScore` 3/2/1 权重与累加；`searchEntries` 排序（标题 > 摘要 > 来源，同分按 `compareByRank`）；分组筛选；空查询默认排序返回全部且不修改入参；`compareByRank` 降序链；`buildSearchIndex`（摘要截断 200、省略空字段、来源 label 回填、`heatMode: cumulative` 保留、`matchedSources` 保留）；`SEARCH_GROUP_CHIPS` 与 `isSearchGroupFilter`；
   - `seo.test.ts`（11 项，第 7 轮新增）：`buildCanonical` 子路径拼接与去重、无 origin / 非法 origin / `localhost` 返回 null；`normalizeOrigin`；`normalizeBasePath`；`stripBasePath` 幂等；`buildOpenGraph` 无/有 url、image 的 `twitter:card` 与 `og:image` 尺寸；`serializeJsonLd` 转义 `<` / `>` / `&` / `\u2028` / `\u2029` 且 `JSON.parse` 可还原、标题含 `</script><script>alert(1)</script>` 不出现原始 `</script>`；`buildWebsiteJsonLd` 有/无 `searchUrl`；`buildArticleJsonLd` 的 `isPartOf` / `publisher`；`clampText` 按码点截断不切坏 emoji；
@@ -555,7 +591,7 @@ npm run diagnose:strict   # 有 WARN 时退出码 1
 - **数据新鲜度取决于定时任务**：仓库 Actions 的 schedule 可能有延迟；需要立即更新时手动触发 `fetch` workflow。静态站抓取时间写死在构建产物里，浏览器侧超过 6 小时会看到「数据可能过期」提示（`FreshnessNotice`，提供「立即刷新」），右上角「刷新」按钮可随时检查是否有新版本（有则带 `?r=时间戳` 重载当前页），但真正重新抓取仍只能靠 Actions / 本地脚本。数据每 2 小时抓取并重算当天日报（当天归档 `data/YYYY-MM-DD.json` 与 `docs/daily/<date>.md` 被当日最新快照覆盖），历史日期以归档为准；站点文案只承诺「每 2 小时更新」，不承诺「每天 0 点发布」。
 - **RSS 每期 `pubDate` 取当日 00:00**：`rssPubDate` 按东八区当天 00:00 换算为 RFC 822（有单测锁定语义，本轮不改），不是实际抓取或发布时间；且当天日报会被当日最新快照覆盖，日期对应内容以归档为准。
 - **AI 概要与逐条摘要取决于仓库 Secrets**：仓库未配置 `ENABLE_AI_SUMMARY` / `LLM_*` 时，CI 生成的日报不含 `## 今日概要` 与逐条 AI 摘要（`data/latest.json` 中 `summarySource === "ai"` 为 0 条），站点回退为按分组与要点确定性整理的摘要；本机 `.env` 配好后手动 `npm run daily` 才会生成 AI 内容并回写 `data/`（`.env` 不入库，CI 不读取）。
-- **未启用的源**：`sources.yaml` 中 `enabled: false` 的 3 个源（`newsminimalist`、`semantic-scholar`、`the-batch`）未接入抓取，开启前需确认端点/密钥可用（见上文清单与 `sources.yaml` 注释）。
+- **未启用的源**：`sources.yaml` 中 `enabled: false` 的 6 个源（`newsminimalist`、`semantic-scholar`、`the-batch`、`x-openai`、`weibo-moonshot`、`bili-moonshot`）未接入抓取，开启前需确认端点/密钥/自建 RSSHub 可用（见上文清单与 `sources.yaml` 注释）。
 - **搜索索引随构建期数据静态生成**：`/search-index.json` 只包含构建时 `data/latest.json` 的精简字段（标题 / 摘要 / 来源名等，摘要截到 200 字），不是全文检索，也不做关键词高亮；索引在 `/search/` 挂载后拉取，搜索页在禁用 JavaScript 时只能看 `<noscript>` 兜底的前 10 条热门与导航链接。
 - **SEO 依赖 `SITE_URL`**：本地默认构建不配置 `SITE_URL` 时，`canonical` / `og:url` / `og:image` / JSON-LD 整体跳过（避免输出 localhost），`/rss.xml` 与 `/sitemap.xml` 退回站内相对路径；线上绝对地址与 `robots.txt` 的 `Sitemap:` 行由 `pages.yml` 注入的 `SITE_URL` 决定。
 - **robots.txt / sitemap.xml 需手动提交搜索引擎**：站点只输出这两个文件，未接入 Google Search Console / Bing Webmaster Tools 的自动提交；需要在对应后台手动提交 `sitemap.xml` 才会被收录。

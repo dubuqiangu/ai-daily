@@ -31,9 +31,11 @@ export function SearchEmptyState({
         <p className="text-foreground">「{groupLabel ?? "这个"}」分组暂时没有内容</p>
       )}
       <p className="mt-1.5 max-w-md text-xs leading-relaxed text-muted-foreground">
-        {groupLabel
+        {queryText
           ? "可以换个更短的关键词、减少同时输入的关键词，或切换到全部分组再找找"
-          : "可以换个更短的关键词，或检查一下拼写；多个词会要求同时命中"}
+          : groupLabel
+            ? "这个分组刚接入或本轮没有抓到内容，下一轮抓取后会出现；也可以先看看全部分组"
+            : "可以换个更短的关键词，或检查一下拼写；多个词会要求同时命中"}
       </p>
       <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
         {queryText && (

@@ -1,5 +1,5 @@
 // 数据契约类型（见 docs/contract.md v2）
-export type Group = "github" | "ai-news" | "papers" | "newsletter" | "cn";
+export type Group = "github" | "ai-news" | "official" | "papers" | "newsletter" | "cn";
 
 export type SourceType = "rss" | "rsshub" | "json" | "html";
 

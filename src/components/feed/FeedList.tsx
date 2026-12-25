@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
-import { ArrowDownWideNarrow, EyeOff, ListFilter, RotateCcw, Search, Timer, X } from "lucide-react";
+import { ArrowDownWideNarrow, EyeOff, Inbox, ListFilter, RotateCcw, Search, Timer, X } from "lucide-react";
 import { ItemRow } from "@/components/feed/ItemRow";
 import { Button } from "@/components/ui/button";
 import { byPublishedDesc, byRankDesc, hasHeatData as hasHeatScores, sourceColor } from "@/lib/data";
 import { markItemRead, showAllSources, useHiddenSources, useReadItems } from "@/lib/prefs";
 import type { FeedItem, SourceInfo } from "@/lib/types";
+import { withBase } from "@/lib/url";
 import { cn } from "@/lib/utils";
 
 type SortMode = "heat" | "latest";
@@ -60,6 +61,27 @@ export function FeedList({ items, sources, nowIso, virtualized = true }: FeedLis
     () => sources.filter((source) => hidden.has(source.id)).length,
     [sources, hidden],
   );
+
+  // 整组 0 条（例如刚接入、还没抓到内容的分组）：不摆排序 / 筛选工具条，直接给空态与下一步
+  if (items.length === 0) {
+    return (
+      <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-hairline bg-surface-1/50 px-6 py-10 text-center text-sm text-muted-foreground">
+        <span className="mb-2.5 flex size-9 items-center justify-center rounded-full border border-hairline-soft bg-surface-2">
+          <Inbox className="size-4" aria-hidden />
+        </span>
+        <p>这个分组还没有条目</p>
+        <p className="mt-1 max-w-sm text-xs leading-relaxed">
+          下一轮抓取完成后，这里会显示该分组的最新内容；也可以先回到总览看看其他分组。
+        </p>
+        <a
+          href={withBase("/")}
+          className="mt-4 inline-flex h-10 items-center gap-1 rounded-lg border border-hairline bg-surface-1 px-3 text-xs text-foreground outline-none transition-colors hover:border-hairline-strong hover:bg-surface-2 focus-visible:ring-2 focus-visible:ring-ring/50 sm:h-8"
+        >
+          回到总览
+        </a>
+      </div>
+    );
+  }
 
   /* 有筛选（搜索 / 只看未读 / 隐藏了来源）时给出「显示 N / 共 M 条」的实时反馈 */
   const keyword = query.trim();

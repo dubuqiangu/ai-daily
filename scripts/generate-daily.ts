@@ -28,10 +28,11 @@ const latestPath = join(dataDir, "latest.json");
 const sourcesPath = join(projectRoot, "sources.yaml");
 const aiCachePath = join(dataDir, "ai-cache.json");
 
-const GROUP_ORDER: Group[] = ["github", "ai-news", "papers", "newsletter", "cn"];
+const GROUP_ORDER: Group[] = ["github", "ai-news", "official", "papers", "newsletter", "cn"];
 const GROUP_TITLES: Record<Group, string> = {
   github: "GitHub 热榜",
   "ai-news": "AI 新闻",
+  official: "厂商官方",
   papers: "论文",
   newsletter: "Newsletter",
   cn: "中文源",

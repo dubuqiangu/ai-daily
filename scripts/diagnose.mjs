@@ -278,7 +278,7 @@ function main() {
   console.log("\n== group stats ==");
   const groupStats = {};
   const summaryGroupStats = {};
-  const GROUP_ORDER = ["github", "ai-news", "papers", "newsletter", "cn"];
+  const GROUP_ORDER = ["github", "ai-news", "official", "papers", "newsletter", "cn"];
   for (const item of items) {
     const groupKey = item.group ?? "(missing)";
     groupStats[groupKey] ??= { total: 0, withHeat: 0 };

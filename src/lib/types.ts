@@ -1,5 +1,5 @@
 /** 数据契约见 docs/contract.md（v2）—— 前端只消费 latest.json 的形状 */
-export type GroupId = "github" | "ai-news" | "papers" | "newsletter" | "cn";
+export type GroupId = "github" | "ai-news" | "official" | "papers" | "newsletter" | "cn";
 
 export interface FeedItem {
   id: string;

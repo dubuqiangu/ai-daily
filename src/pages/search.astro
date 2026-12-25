@@ -8,7 +8,7 @@ import { decodeHtmlEntities } from "@/lib/format";
 import { buildSearchIndex, searchEntries } from "@/lib/search";
 import { isSafeExternalUrl, withBase } from "@/lib/url";
 
-const description = `搜索 AI 日报当前聚合的 ${feed.items.length} 条内容：按标题、摘要或来源查找 GitHub 热榜、AI 新闻、论文、Newsletter 与中文源。`;
+const description = `搜索 AI 日报当前聚合的 ${feed.items.length} 条内容：按标题、摘要或来源查找 GitHub 热榜、AI 新闻、厂商官方、论文、Newsletter 与中文源。`;
 
 /** 无 JS 兜底：服务端渲染按默认热度排序的前 10 条，直接在 HTML 里给出可点链接 */
 const fallbackEntries = searchEntries(buildSearchIndex(feed).entries, "", "all").slice(0, 10);

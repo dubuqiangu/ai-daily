@@ -16,6 +16,7 @@ const GROUP_CHIPS: { id: "all" | GroupId; label: string }[] = [
   { id: "all", label: "全部" },
   { id: "github", label: "GitHub" },
   { id: "ai-news", label: "新闻" },
+  { id: "official", label: "官方" },
   { id: "papers", label: "论文" },
   { id: "newsletter", label: "Newsletter" },
   { id: "cn", label: "中文" },
@@ -31,10 +32,10 @@ interface TopBoardProps {
 }
 
 const DAILY_HEAT_NOTE =
-  "每条内容先在自己来源内按热度排名计分（第 1 名 100 分、第 2 名 90 分…），再按分数从高到低排；右侧徽章是各来源自己的原始热度（stars / points / 点击等），不同来源的数字不能直接比较；累计型数字（如总点击、被引次数）不参与计分。Newsletter 与中文源暂未提供排名分，不进入按热度榜；把分组切到这两组时会改为按发布时间排列。";
+  "每条内容先在自己来源内按热度排名计分（第 1 名 100 分、第 2 名 90 分…），再按分数从高到低排；右侧徽章是各来源自己的原始热度（stars / points / 点击等），不同来源的数字不能直接比较；累计型数字（如总点击、被引次数）不参与计分。Newsletter、中文源与厂商官方暂未提供排名分，不进入按热度榜；把分组切到这三组时会改为按发布时间排列。";
 
 const WEEKLY_HEAT_NOTE =
-  "同一条内容每天在自己来源内按排名计分（第 1 名 100 分、第 2 名 90 分…），多天出现就累加，再按累计分从高到低排；「上榜 N 天」是出现过的归档天数；大徽章是累计分，小徽章仍是来源原始热度，不能直接比较；累计型数字不计分；底部细条是累计分相对最高累计分的比例。Newsletter 与中文源暂未提供排名分，不计入累计分。";
+  "同一条内容每天在自己来源内按排名计分（第 1 名 100 分、第 2 名 90 分…），多天出现就累加，再按累计分从高到低排；「上榜 N 天」是出现过的归档天数；大徽章是累计分，小徽章仍是来源原始热度，不能直接比较；累计型数字不计分；底部细条是累计分相对最高累计分的比例。Newsletter、中文源与厂商官方暂未提供排名分，不计入累计分。";
 
 /**
  * 全站热门总榜：日榜 / 周榜分段切换 + 分组筛选 + 信息源筛选联动。
@@ -89,6 +90,9 @@ export function TopBoard({ items, weekly, sources, nowIso }: TopBoardProps) {
 
   const weeklyArchiveEmpty = period === "weekly" && weekly.entries.length === 0;
   const listEmpty = period === "daily" ? ranked.length === 0 : weeklyRanked.length === 0;
+  /** 当前分组在 feed 里一条都没有（例如刚接入、还没抓到内容的分组），空态补一句说明 */
+  const activeGroupHasNoItems =
+    activeGroup !== "all" && !items.some((item) => item.group === activeGroup);
   const weeklyDaysLabel = `近 ${weekly.windowDays} 天 · 已有 ${weekly.days.length} 天`;
   const weeklyTitleBadge =
     weekly.days.length > 0 ? `周榜 · 近 ${weekly.days.length} 天` : "周榜";
@@ -208,6 +212,9 @@ export function TopBoard({ items, weekly, sources, nowIso }: TopBoardProps) {
                 ? `这个分组在近 ${weekly.windowDays} 天归档里没有内容`
                 : "这个分组暂时没有内容"}
           </p>
+          {hidden.size === 0 && activeGroupHasNoItems && (
+            <p className="mt-1 text-xs leading-relaxed">刚接入的分组会在下一轮抓取后出现条目。</p>
+          )}
           {hidden.size > 0 && (
             <Button
               variant="secondary"

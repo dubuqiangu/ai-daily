@@ -18,6 +18,7 @@ export const SEARCH_GROUP_CHIPS: SearchGroupChip[] = [
   { id: "all", label: "全部" },
   { id: "github", label: "GitHub" },
   { id: "ai-news", label: "新闻" },
+  { id: "official", label: "官方" },
   { id: "papers", label: "论文" },
   { id: "newsletter", label: "Newsletter" },
   { id: "cn", label: "中文" },

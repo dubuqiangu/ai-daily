@@ -65,6 +65,9 @@ filterPresets:
   # 中文源本身垂直 AI，只按时间过滤 7 天（不加关键词白名单，避免漏中文 AI 新闻）
   cn-recent:
     maxAgeDays: 7
+  # 官方博客与官方 YouTube 频道：更新频率差异大（高频源在源级用 filter 收窄，低频源放宽到 45 天）
+  official-recent:
+    maxAgeDays: 30
 
 sources:
   # ── GitHub 热榜 ──────────────────────────────
@@ -243,6 +246,334 @@ sources:
     enabled: false
     # 2026-12-19 实测：/rss 与 /rss.xml 均 404；首页与 /feed 被 Vercel Security Checkpoint 429 拦截，
     # 无可验证的公开 RSS/JSON 端点；找到可用端点并实测后再开启
+
+  # ── 厂商官方 ──────────────────────────────
+  # AI 公司官网博客与官方 YouTube 频道（2026-12-25 实测 HTTP 200 可解析；均无热度，按发布时间排序）
+  # 注释口径：raw 条数 → 过滤后保留条数（首条最新日期），按 2026-12-25 本机实测
+  - id: openai-news
+    label: OpenAI News
+    group: official
+    type: rss
+    url: https://openai.com/news/rss.xml   # 2026-12-25 实测：raw 1492 → 33 条（最新 12-23）；feed ~918KB，必须源级收窄到 14 天
+    site: https://openai.com/news/
+    enabled: true
+    filter:
+      maxAgeDays: 14
+
+  - id: anthropic-claude
+    label: Claude Blog
+    group: official
+    type: rss
+    url: https://claude.com/resources/articles/rss.xml   # 2026-12-25 实测：raw 50 → 27 条（最新 12-21）；官方 feed（anthropic.com/news/rss.xml 为 404）
+    site: https://claude.com/resources/articles
+    enabled: true
+    filter:
+      maxAgeDays: 21
+
+  - id: google-deepmind
+    label: Google DeepMind
+    group: official
+    type: rss
+    url: https://deepmind.google/blog/rss.xml   # 2026-12-25 实测：raw 100 → 11 条（最新 12-22）
+    site: https://deepmind.google/discover/blog/
+    enabled: true
+    filter:
+      maxAgeDays: 21
+
+  - id: google-ai-blog
+    label: Google AI Blog
+    group: official
+    type: rss
+    url: https://blog.google/technology/ai/rss/   # 2026-12-25 实测：raw 20 → 19 条（最新 12-21）
+    site: https://blog.google/technology/ai/
+    enabled: true
+    filter:
+      maxAgeDays: 21
+
+  - id: google-research
+    label: Google Research
+    group: official
+    type: rss
+    url: https://research.google/blog/rss/   # 2026-12-25 实测：raw 100 → 10 条（最新 12-23）
+    site: https://research.google/blog/
+    enabled: true
+    filter:
+      maxAgeDays: 21
+
+  - id: microsoft-research
+    label: Microsoft Research
+    group: official
+    type: rss
+    url: https://www.microsoft.com/en-us/research/feed/   # 2026-12-25 实测：raw 10 → 7 条（最新 12-14）；低频，放宽到 45 天
+    site: https://www.microsoft.com/en-us/research/blog/
+    enabled: true
+    filter:
+      maxAgeDays: 45
+
+  - id: nvidia-blog
+    label: NVIDIA Blog
+    group: official
+    type: rss
+    url: https://blogs.nvidia.com/feed/   # 2026-12-25 实测：raw 18 → 5 条（最新 12-17）
+    site: https://blogs.nvidia.com/
+    enabled: true
+    filter:
+      maxAgeDays: 21
+
+  - id: meta-newsroom
+    label: Meta Newsroom
+    group: official
+    type: rss
+    url: https://about.fb.com/news/feed/   # 2026-12-25 实测：raw 10 → 关键词过滤后 2 条（最新 12-18）；综合新闻，必须按 AI 关键词过滤
+    site: https://about.fb.com/news/
+    enabled: true
+    filterPreset: ai-news-keywords
+
+  - id: mistral-blog
+    label: Mistral Blog
+    group: official
+    type: rss
+    url: https://mistral.ai/rss.xml   # 2026-12-25 实测：raw 101 → 2 条（最新 12-22）；响应头 text/plain 但内容是合法 RSS
+    site: https://mistral.ai/news
+    enabled: true
+    filter:
+      maxAgeDays: 21
+
+  - id: huggingface-blog
+    label: Hugging Face Blog
+    group: official
+    type: rss
+    url: https://huggingface.co/blog/feed.xml   # 2026-12-25 实测：raw 100 → 13 条（最新 12-21）；高频，收窄到 14 天
+    site: https://huggingface.co/blog
+    enabled: true
+    filter:
+      maxAgeDays: 14
+
+  - id: elevenlabs-blog
+    label: ElevenLabs Blog
+    group: official
+    type: rss
+    url: https://elevenlabs.io/blog/rss.xml   # 2026-12-25 实测：raw 50 → 50 条（最新 12-23）
+    site: https://elevenlabs.io/blog
+    enabled: true
+    filterPreset: official-recent
+
+  - id: cursor-changelog
+    label: Cursor Changelog
+    group: official
+    type: rss
+    url: https://cursor.com/changelog/rss.xml   # 2026-12-25 实测：raw 50 → 1 条（最新 12-07）；只有 changelog，放宽到 45 天
+    site: https://cursor.com/changelog
+    enabled: true
+    filter:
+      maxAgeDays: 45
+
+  - id: apple-ml
+    label: Apple ML Research
+    group: official
+    type: rss
+    url: https://machinelearning.apple.com/rss.xml   # 2026-12-25 实测：raw 10 → 10 条（最新 12-22）；低频，放宽到 45 天
+    site: https://machinelearning.apple.com/
+    enabled: true
+    filter:
+      maxAgeDays: 45
+
+  - id: aws-ml
+    label: AWS ML Blog
+    group: official
+    type: rss
+    url: https://aws.amazon.com/blogs/machine-learning/feed/   # 2026-12-25 实测：raw 20 → 20 条（最新 12-24）
+    site: https://aws.amazon.com/blogs/machine-learning/
+    enabled: true
+    filter:
+      maxAgeDays: 21
+
+  - id: ai2-blog
+    label: Ai2 Blog
+    group: official
+    type: rss
+    url: https://allenai.org/rss.xml   # 2026-12-25 实测：raw 25 → 9 条（最新 12-17）
+    site: https://allenai.org/blog
+    enabled: true
+    filterPreset: official-recent
+
+  - id: suno-blog
+    label: Suno Blog
+    group: official
+    type: rss
+    url: https://suno.com/blog/rss.xml   # 2026-12-25 实测：raw 50 → 7 条（最新 12-22）
+    site: https://suno.com/blog
+    enabled: true
+    filterPreset: official-recent
+
+  - id: github-ai-ml
+    label: GitHub Blog · AI & ML
+    group: official
+    type: rss
+    url: https://github.blog/ai-and-ml/feed/   # 2026-12-25 实测：raw 10 → 10 条（最新 12-22）
+    site: https://github.blog/ai-and-ml/
+    enabled: true
+    filterPreset: official-recent
+
+  # 官方 YouTube 频道：走频道 Atom RSS（/feeds/videos.xml?channel_id=），条目 link 为 watch?v= / shorts/ 视频页，无热度
+  - id: yt-openai
+    label: OpenAI（YouTube）
+    group: official
+    type: rss
+    url: https://www.youtube.com/feeds/videos.xml?channel_id=UCXZCJLdBC09xxGZ6gcdrc6A   # 2026-12-25 实测：raw 15 → 15 条（最新 12-24）
+    site: https://www.youtube.com/channel/UCXZCJLdBC09xxGZ6gcdrc6A
+    enabled: true
+    filterPreset: official-recent
+
+  - id: yt-anthropic
+    label: Anthropic（YouTube）
+    group: official
+    type: rss
+    url: https://www.youtube.com/feeds/videos.xml?channel_id=UCrDwWp7EBBv4NwvScIpBDOA   # 2026-12-25 实测：raw 15 → 6 条（最新 12-17）
+    site: https://www.youtube.com/channel/UCrDwWp7EBBv4NwvScIpBDOA
+    enabled: true
+    filterPreset: official-recent
+
+  - id: yt-deepmind
+    label: Google DeepMind（YouTube）
+    group: official
+    type: rss
+    url: https://www.youtube.com/feeds/videos.xml?channel_id=UCP7jMXSY2xbc3KCAE0MHQ-A   # 2026-12-25 实测：raw 15 → 12 条（最新 12-17）
+    site: https://www.youtube.com/channel/UCP7jMXSY2xbc3KCAE0MHQ-A
+    enabled: true
+    filterPreset: official-recent
+
+  - id: yt-microsoft-research
+    label: Microsoft Research（YouTube）
+    group: official
+    type: rss
+    url: https://www.youtube.com/feeds/videos.xml?channel_id=UCCb9_Kn8F_Opb3UCGm-lILQ   # 2026-12-25 实测：raw 15 → 9 条（最新 12-15）
+    site: https://www.youtube.com/channel/UCCb9_Kn8F_Opb3UCGm-lILQ
+    enabled: true
+    filterPreset: official-recent
+
+  - id: yt-nvidia
+    label: NVIDIA（YouTube）
+    group: official
+    type: rss
+    url: https://www.youtube.com/feeds/videos.xml?channel_id=UCHuiy8bXnmK5nisYHUd1J5g   # 2026-12-25 实测：raw 15 → 15 条（最新 12-18，含 shorts）
+    site: https://www.youtube.com/channel/UCHuiy8bXnmK5nisYHUd1J5g
+    enabled: true
+    filterPreset: official-recent
+
+  - id: yt-huggingface
+    label: Hugging Face（YouTube）
+    group: official
+    type: rss
+    url: https://www.youtube.com/feeds/videos.xml?channel_id=UCHlNU7kIZhRgSbhHvFoy72w   # 2026-12-25 实测：raw 15 → 7 条（最新 12-17，含 shorts）
+    site: https://www.youtube.com/channel/UCHlNU7kIZhRgSbhHvFoy72w
+    enabled: true
+    filterPreset: official-recent
+
+  - id: yt-mistral
+    label: Mistral（YouTube）
+    group: official
+    type: rss
+    # 2026-12-25 实测：raw 15 → 7 条（最新 12-24）；@MistralAI 指向的另一个频道只有 1 条空内容，别换频道
+    url: https://www.youtube.com/feeds/videos.xml?channel_id=UC5-pBdfdA3KUo-vq72l-umA
+    site: https://www.youtube.com/channel/UC5-pBdfdA3KUo-vq72l-umA
+    enabled: true
+    filterPreset: official-recent
+
+  - id: yt-cohere
+    label: Cohere（YouTube）
+    group: official
+    type: rss
+    url: https://www.youtube.com/feeds/videos.xml?channel_id=UCAKTUy0tz47ZY02DFpxMqoQ   # 2026-12-25 实测：raw 15 → 13 条（最新 12-23）
+    site: https://www.youtube.com/channel/UCAKTUy0tz47ZY02DFpxMqoQ
+    enabled: true
+    filterPreset: official-recent
+
+  - id: yt-runway
+    label: Runway（YouTube）
+    group: official
+    type: rss
+    url: https://www.youtube.com/feeds/videos.xml?channel_id=UCUBqu_z5uP0AZhYtuyFZB3g   # 2026-12-25 实测：raw 15 → 7 条（最新 12-23）
+    site: https://www.youtube.com/channel/UCUBqu_z5uP0AZhYtuyFZB3g
+    enabled: true
+    filterPreset: official-recent
+
+  - id: yt-elevenlabs
+    label: ElevenLabs（YouTube）
+    group: official
+    type: rss
+    url: https://www.youtube.com/feeds/videos.xml?channel_id=UC-ew9TfeD887qUSiWWAAj1w   # 2026-12-25 实测：raw 15 → 15 条（最新 12-18）
+    site: https://www.youtube.com/channel/UC-ew9TfeD887qUSiWWAAj1w
+    enabled: true
+    filterPreset: official-recent
+
+  - id: yt-databricks
+    label: Databricks（YouTube）
+    group: official
+    type: rss
+    url: https://www.youtube.com/feeds/videos.xml?channel_id=UC3q8O3Bh2Le8Rj1-Q-_UUbA   # 2026-12-25 实测：raw 15 → 15 条（最新 12-23，含 shorts）
+    site: https://www.youtube.com/channel/UC3q8O3Bh2Le8Rj1-Q-_UUbA
+    enabled: true
+    filterPreset: official-recent
+
+  - id: yt-figure
+    label: Figure（YouTube）
+    group: official
+    type: rss
+    url: https://www.youtube.com/feeds/videos.xml?channel_id=UCYlq-KmwPjc1DtsGmthFqSQ   # 2026-12-25 实测：raw 15 → 2 条（最新 12-22）
+    site: https://www.youtube.com/channel/UCYlq-KmwPjc1DtsGmthFqSQ
+    enabled: true
+    filterPreset: official-recent
+
+  - id: yt-suno
+    label: Suno（YouTube）
+    group: official
+    type: rss
+    url: https://www.youtube.com/feeds/videos.xml?channel_id=UCB80OYIR33HGCc-_cT0AsUA   # 2026-12-25 实测：raw 15 → 15 条（最新 12-23，含 shorts）
+    site: https://www.youtube.com/channel/UCB80OYIR33HGCc-_cT0AsUA
+    enabled: true
+    filterPreset: official-recent
+
+  - id: yt-qwen
+    label: Qwen（YouTube）
+    group: official
+    type: rss
+    url: https://www.youtube.com/feeds/videos.xml?channel_id=UCWeqUXS57KQhmup0wlymlIQ   # 2026-12-25 实测：raw 15 → 2 条（最新 12-25，含 shorts）
+    site: https://www.youtube.com/channel/UCWeqUXS57KQhmup0wlymlIQ
+    enabled: true
+    filterPreset: official-recent
+
+  # 官方社交账号（暂不可用，需自建 RSSHub 后再开启）
+  - id: x-openai
+    label: OpenAI（X）
+    group: official
+    type: rsshub
+    # 2026-12-25 实测：公共 rsshub.app 404/403；RSSHub 路由需自建实例 + TWITTER_AUTH_TOKEN；
+    # Nitter（nitter.net 410）、xcancel（451 停服）均不可用；自建 RSSHub 并配置 RSSHUB_BASE_URL 与 TWITTER_AUTH_TOKEN 后开启
+    url: https://rsshub.app/twitter/user/OpenAI
+    site: https://x.com/OpenAI
+    enabled: false
+    filterPreset: official-recent
+
+  - id: weibo-moonshot
+    label: 月之暗面（微博）
+    group: official
+    type: rsshub
+    # 2026-12-25 实测：公共 rsshub.app 403 Cloudflare；需自建 RSSHub（路由反爬，cookie 可选）后开启
+    url: https://rsshub.app/weibo/user/7909392214
+    site: https://weibo.com/u/7909392214
+    enabled: false
+    filterPreset: official-recent
+
+  - id: bili-moonshot
+    label: 月之暗面（B站）
+    group: official
+    type: rsshub
+    # 2026-12-25 实测：公共 rsshub.app 403；需自建 RSSHub + Puppeteer（可能需 cookie）后开启
+    url: https://rsshub.app/bilibili/user/video/3546607314274766
+    site: https://space.bilibili.com/3546607314274766
+    enabled: false
+    filterPreset: official-recent
 
   # ── 论文 ────────────────────────────────────
   - id: hf-papers

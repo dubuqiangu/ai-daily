@@ -137,7 +137,7 @@ test("validateSourcesFile：带合法 site 的最小完整样例通过", () => {
 test("loadSourcesFile：真实 sources.yaml 通过校验且每个源都有合法 http(s) site", () => {
   const projectRoot = join(dirname(fileURLToPath(import.meta.url)), "..");
   const sourcesFile = loadSourcesFile(join(projectRoot, "sources.yaml"));
-  assert.equal(sourcesFile.sources.length, 30);
+  assert.equal(sourcesFile.sources.length, 64);
   for (const source of sourcesFile.sources) {
     const parsedSite = new URL(source.site);
     assert.ok(parsedSite.protocol === "http:" || parsedSite.protocol === "https:", `${source.id} site 非 http(s)`);
