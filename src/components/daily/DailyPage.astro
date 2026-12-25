@@ -76,13 +76,13 @@ const periodNavLinkClass =
             >
               <div aria-hidden class="grid-bg pointer-events-none absolute inset-0 -z-10"></div>
               <nav class="num flex items-center gap-1.5 text-xs text-muted-foreground" aria-label="面包屑">
-                <a href={withBase("/")} class="rounded-sm outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50">
+                <a href={withBase("/")} target="_blank" rel="noopener noreferrer" title="总览（新窗口）" class="rounded-sm outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50">
                   总览
                 </a>
                 <span aria-hidden class="text-hairline-tertiary">
                   /
                 </span>
-                <a href={withBase("/daily/")} class="rounded-sm outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50">
+                <a href={withBase("/daily/")} target="_blank" rel="noopener noreferrer" title="每日摘要（新窗口）" class="rounded-sm outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50">
                   每日摘要
                 </a>
                 <span aria-hidden class="text-hairline-tertiary">
@@ -106,12 +106,12 @@ const periodNavLinkClass =
 
                 <nav class="flex shrink-0 items-center gap-1.5" aria-label="往期切换">
                   {previousDate && (
-                    <a href={withBase(`/daily/${previousDate}/`)} class={periodNavLinkClass}>
+                    <a href={withBase(`/daily/${previousDate}/`)} target="_blank" rel="noopener noreferrer" title="上一期（新窗口）" class={periodNavLinkClass}>
                       <span aria-hidden>←</span> 上一期
                     </a>
                   )}
                   {nextDate && (
-                    <a href={withBase(`/daily/${nextDate}/`)} class={periodNavLinkClass}>
+                    <a href={withBase(`/daily/${nextDate}/`)} target="_blank" rel="noopener noreferrer" title="下一期（新窗口）" class={periodNavLinkClass}>
                       下一期 <span aria-hidden>→</span>
                     </a>
                   )}
@@ -215,6 +215,9 @@ const periodNavLinkClass =
                       {section.groupHref && (
                         <a
                           href={withBase(section.groupHref)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          title={`进入 ${section.groupLabel ?? section.heading}（新窗口）`}
                           class="group/link ml-auto inline-flex min-h-10 items-center gap-1 rounded-lg px-2 text-xs font-medium text-heat outline-none transition-colors hover:bg-surface-2 hover:text-accent-hover focus-visible:ring-2 focus-visible:ring-ring/50 sm:min-h-8"
                         >
                           进入 {section.groupLabel ?? section.heading}
@@ -240,6 +243,9 @@ const periodNavLinkClass =
                     {section.groupHref && totalCount > section.entries.length && (
                       <a
                         href={withBase(section.groupHref)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        title={`查看 ${section.groupLabel ?? section.heading} 完整列表（新窗口）`}
                         class="group/link mt-2 inline-flex min-h-10 items-center gap-1 rounded-lg text-xs text-muted-foreground outline-none transition-colors hover:text-heat focus-visible:ring-2 focus-visible:ring-ring/50 sm:min-h-8"
                       >
                         本组共 {totalCount} 条，查看完整列表
@@ -271,12 +277,12 @@ const periodNavLinkClass =
             >
               <div class="flex flex-wrap items-center gap-1.5">
                 {previousDate && (
-                  <a href={withBase(`/daily/${previousDate}/`)} class={periodNavLinkClass}>
+                  <a href={withBase(`/daily/${previousDate}/`)} target="_blank" rel="noopener noreferrer" title="上一期（新窗口）" class={periodNavLinkClass}>
                     <span aria-hidden>←</span> 上一期
                   </a>
                 )}
                 {nextDate && (
-                  <a href={withBase(`/daily/${nextDate}/`)} class={periodNavLinkClass}>
+                  <a href={withBase(`/daily/${nextDate}/`)} target="_blank" rel="noopener noreferrer" title="下一期（新窗口）" class={periodNavLinkClass}>
                     下一期 <span aria-hidden>→</span>
                   </a>
                 )}

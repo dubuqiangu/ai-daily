@@ -270,7 +270,7 @@ const bulletDotClass = "mt-1.5 size-1 shrink-0 rounded-full bg-primary";
             </li>
             <li class="flex items-start gap-2">
               <span aria-hidden class={bulletDotClass}></span>
-              <span>外链直接在新窗口打开原文，不经过本站跳转与计数。</span>
+              <span>外链直接在新窗口打开原文，不经过本站跳转与计数；站内页面链接也在新标签页打开，页内锚点仍在当前页跳转。</span>
             </li>
           </ul>
         </section>
@@ -340,7 +340,7 @@ const bulletDotClass = "mt-1.5 size-1 shrink-0 rounded-full bg-primary";
               ↗
             </span>
           </a>
-          <a href={withBase("/rss.xml")} title="订阅每日摘要 RSS（站内文件）" class={actionLinkClass}>
+          <a href={withBase("/rss.xml")} target="_blank" rel="noopener noreferrer" title="订阅每日摘要 RSS（站内文件，新窗口）" class={actionLinkClass}>
             <svg
               viewBox="0 0 24 24"
               fill="none"

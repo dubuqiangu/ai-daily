@@ -486,7 +486,7 @@ Linear 原版只有深色；本站保留浅色模式（`data-theme="light"`）�
 - **触控目标**：`(pointer: coarse)` / 移动端主控件（分段选择器、筛选 chip、刷新/主题按钮、空态按钮、折叠摘要）高 ≥40px；桌面可收至 28–32px。
 - **长页导航**：日报这类数千像素长页在底部镜像上一期/下一期，并提供「回到顶部」；不要求用户手动滚回顶部。
 - **动效**：只用 150ms（hover/focus）与 250–300ms（展开/指示条）两档；`prefers-reduced-motion: reduce` 下关闭过渡与平滑滚动；错误/状态信息不自动消失。
-- **链接与外部跳转**：外链统一 `↗` 提示 + `target="_blank" rel="noopener noreferrer"`，可访问名包含「新窗口」；行内可点击链接保持可见 hover/focus 反馈。
+- **链接与跳转**：外链统一 `↗` 提示 + `target="_blank" rel="noopener noreferrer"`，可访问名包含「新窗口」；站内页面链接（`withBase(...)` 指向的总览、分组、每日摘要、各期日报、搜索、关于、RSS 等）同样 `target="_blank" rel="noopener noreferrer"` 并在 `title`/`aria-label` 注明「（新窗口）」，不改变可见文字、图标与布局；页内锚点（`#main-content`、`#daily-highlights`、`#daily-section-N`）保持同页跳转；行内可点击链接保持可见 hover/focus 反馈。
 
 ## 搜索、分享与 404 规范（第 7 轮补充）
 
@@ -618,6 +618,16 @@ Linear 原版只有深色；本站保留浅色模式（`data-theme="light"`）�
 ### SEO 卫生
 - `/search/` 页面传 `noindex`（`Layout noindex` → 输出 `meta robots noindex`，不输出 canonical 与 JSON-LD）。
 - `sitemap.xml` 去掉 `/search/`，加入 `/about/`（`lastmod` 取 `generatedAt` 东八区日期）；总数仍为 10 个地址。
+
+## 站内链接新标签页规范（第 13 轮补充）
+
+来源：用户反馈在「厂商官方」点条目标题偶尔在当前页打开，要求所有站内链接都在新标签页打开。站点自身 HTML 与无头点击复核均已确认外链带 `target="_blank" rel="noopener noreferrer"`；用户浏览器里的 Tampermonkey 脚本「网页加速器」（instant.page 分支）开启「加速链接在当前页打开」时会在悬停 ≥65ms 后把任意链接的 `target` 改写为 `_self`，是偶发同页打开的来源，与本规范不冲突（本规范只约束站点输出）。
+
+- **范围**：所有站内页面 `<a>`（`href` 来自 `withBase(...)`：总览、分组、每日摘要、各期日报、搜索、关于本站、RSS）一律加 `target="_blank" rel="noopener noreferrer"`；共 30 处源码位置（`Header`、`Sidebar`、`Layout` 页脚、`GroupCards`、`DailyDigestCard`、`FeedList` 空态、`DailyPage` 面包屑/上下期/分组入口/完整列表、`DailyOverviewCard` 占比行、`DailyHistory` 日期、`IssueShareBar` RSS、`search.astro` noscript 回退、`404.astro`、`about.astro` RSS）。
+- **a11y 提示**：沿用外链约定，可访问名包含「新窗口」——已有 `aria-label` 的写进 `aria-label`，否则用 `title`（如「分组名（新窗口）」「查看 YYYY-MM-DD 日报（新窗口）」「订阅每日摘要 RSS（站内文件，新窗口）」）；`aria-current="page"`、`focus-visible` 环与触控高度不变。
+- **不改为新标签页**：页内锚点（skip link `#main-content`、日报「回到顶部」、目录 `#daily-highlights` / `#daily-section-N`）保持同页跳转；外链保持原样（已带 `↗` 与 `_blank`）。
+- **不改可见外观**：不新增可见文字、箭头或图标，不新增 JS、依赖、`onOpen` 逻辑与 localStorage 键；排序/筛选/主题/刷新/复制/分享/来源面板等按钮控件不是链接，不改。
+- **关于本站文案**：隐私条目如实说明「外链直接在新窗口打开原文，不经过本站跳转与计数；站内页面链接也在新标签页打开，页内锚点仍在当前页跳转」。
 
 ## Known Gaps
 

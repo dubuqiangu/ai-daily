@@ -75,6 +75,9 @@ export function FeedList({ items, sources, nowIso, virtualized = true }: FeedLis
         </p>
         <a
           href={withBase("/")}
+          target="_blank"
+          rel="noopener noreferrer"
+          title="回到总览（新窗口）"
           className="mt-4 inline-flex h-10 items-center gap-1 rounded-lg border border-hairline bg-surface-1 px-3 text-xs text-foreground outline-none transition-colors hover:border-hairline-strong hover:bg-surface-2 focus-visible:ring-2 focus-visible:ring-ring/50 sm:h-8"
         >
           回到总览

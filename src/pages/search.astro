@@ -56,17 +56,17 @@ const fallbackLinkClass =
           </p>
           <ul class="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs">
             <li>
-              <a class={fallbackLinkClass} href={withBase("/")}>总览</a>
+              <a class={fallbackLinkClass} href={withBase("/")} target="_blank" rel="noopener noreferrer" title="总览（新窗口）">总览</a>
             </li>
             {GROUPS.map((group) => (
               <li>
-                <a class={fallbackLinkClass} href={withBase(`/group/${group.id}/`)}>
+                <a class={fallbackLinkClass} href={withBase(`/group/${group.id}/`)} target="_blank" rel="noopener noreferrer" title={`${group.label}（新窗口）`}>
                   {group.label}
                 </a>
               </li>
             ))}
             <li>
-              <a class={fallbackLinkClass} href={withBase("/daily/")}>
+              <a class={fallbackLinkClass} href={withBase("/daily/")} target="_blank" rel="noopener noreferrer" title="每日摘要（新窗口）">
                 每日摘要
               </a>
             </li>

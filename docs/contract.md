@@ -195,6 +195,12 @@
 - 已知不可直接抓取的平台与公司（详见 `README.md`「官方源与社交账号调研（2026-12-25）」）：X/Nitter/xcancel 不可用；微博/公众号/知乎/B站需自建 RSSHub（部分需 cookie/Puppeteer）；LinkedIn/Instagram/Facebook 无公开 RSS；xAI 全站 403、Meta AI 400、Microsoft AI feed 空、Cohere/Perplexity/Scale/Figure/Runway/Databricks/Stability 无 feed；中国公司（DeepSeek/智谱/MiniMax/字节 Seed/百度 ERNIE/腾讯混元/Kimi/上海 AI Lab/ModelScope/BAAI）无官方博客 feed，Qwen GitHub 博客已停更。
 - 首页 `GroupCards` 仅在分组数为奇数时让最后一张横跨整行；空分组（当前数据尚未包含 `official` 条目时）须有体面空态；`/about/` 的来源列表只渲染有来源的分组，分组数动态插值；`index.astro` 的分组数用 `GROUPS.length` 动态插值。
 
+## 站内链接新标签页（第 13 轮新增）
+
+- 所有站内页面 `<a>`（`href` 来自 `withBase(...)`）带 `target="_blank" rel="noopener noreferrer"`，可访问名（`title` 或 `aria-label`）含「新窗口」；页内锚点（`#main-content`、`#daily-highlights`、`#daily-section-N`）与站外链接保持不变；不新增可见文字/图标、JS、依赖或 localStorage 键。
+- 起因：用户在「厂商官方」偶发遇到条目标题在当前页打开。站点构建产物复核（685 个站内页面链接全部带 `_blank`、76 个页内锚点未误加、2318 个外链 `target/rel` 完整）与无头点击均证明站点输出正确；根因定位为用户浏览器 Tampermonkey 脚本「网页加速器」（instant.page 分支，uid `51fe3af3`）开启「加速链接在当前页打开」（`enable_target_self: true`）时，在 `mouseover` 65ms 后对任意链接执行 `linkElement.target = '_self'`，导致悬停后点击偶发同页打开。解决方式：用户在 Tampermonkey 中取消勾选该选项或对该站禁用脚本（站点侧无法阻止用户脚本改写 DOM 属性）。
+- `tests/` 如有构建产物断言，应保持：站内页面链接 `target="_blank"` + `rel` 含 `noopener`、页内锚点无 `target`。
+
 ## 分工边界
 
 - `scripts/`、`.github/workflows/`、`sources.yaml`、`data/`、`docs/daily/`、`tests/`、`README.md` → 数据 lane（fixer）

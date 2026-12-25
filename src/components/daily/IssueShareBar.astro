@@ -21,7 +21,9 @@ const { path, title, class: className } = Astro.props;
   <IssueShareActions client:idle path={path} title={title} />
   <a
     href={withBase("/rss.xml")}
-    title="订阅每日摘要 RSS（站内文件）"
+    target="_blank"
+    rel="noopener noreferrer"
+    title="订阅每日摘要 RSS（站内文件，新窗口）"
     class="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-lg border border-hairline bg-surface-1 px-3 text-xs text-muted-foreground outline-none transition-colors hover:border-hairline-strong hover:bg-surface-2 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 sm:h-8"
   >
     <svg

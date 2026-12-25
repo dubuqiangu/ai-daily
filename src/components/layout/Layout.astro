@@ -167,8 +167,10 @@ if (homeUrl && !noindex) {
           </div>
           <a
             href={rssUrl}
+            target="_blank"
+            rel="noopener noreferrer"
             class="inline-flex min-h-10 w-fit items-center gap-1.5 rounded-full border border-hairline bg-surface-1 px-3 text-xs text-muted-foreground outline-none transition-colors hover:border-hairline-strong hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 sm:min-h-8"
-            title="订阅每日摘要 RSS（站内文件）"
+            title="订阅每日摘要 RSS（站内文件，新窗口）"
           >
             <svg
               viewBox="0 0 24 24"
@@ -203,6 +205,9 @@ if (homeUrl && !noindex) {
           <span aria-hidden class="hidden text-hairline-tertiary sm:inline">·</span>
           <a
             href={withBase("/about/")}
+            target="_blank"
+            rel="noopener noreferrer"
+            title="关于本站（新窗口）"
             class="w-fit rounded-sm underline-offset-2 outline-none transition-colors hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring/50"
           >
             关于本站

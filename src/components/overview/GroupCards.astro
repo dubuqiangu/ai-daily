@@ -20,6 +20,9 @@ import { withBase } from "@/lib/url";
       return (
         <a
           href={withBase(`/group/${group.id}/`)}
+          target="_blank"
+          rel="noopener noreferrer"
+          title={`进入 ${group.label} 分组（新窗口）`}
           class:list={[
             "group panel-hover reveal relative isolate flex flex-col overflow-hidden rounded-xl border border-hairline bg-surface-1 p-4 outline-none hover:border-hairline-strong hover:bg-surface-2 focus-visible:ring-2 focus-visible:ring-ring/50 sm:p-5",
             isWide && "sm:col-span-2",

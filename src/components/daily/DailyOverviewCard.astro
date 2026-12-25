@@ -100,8 +100,10 @@ const showFigures = itemCount > 0 || sourceCount !== null || groupCount > 0;
                 {row.href ? (
                   <a
                     href={withBase(row.href)}
-                    aria-label={`${row.label}：本期 ${row.count} 条，占 ${row.sharePercent}%，进入分组`}
-                    title={`进入 ${row.label} 分组`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={`${row.label}：本期 ${row.count} 条，占 ${row.sharePercent}%，进入分组（新窗口）`}
+                    title={`进入 ${row.label} 分组（新窗口）`}
                     class="group/row flex min-h-10 items-center gap-2.5 rounded-md px-2 py-1.5 text-xs outline-none transition-colors hover:bg-surface-2 focus-visible:ring-2 focus-visible:ring-ring/50 sm:min-h-8"
                   >
                     <span

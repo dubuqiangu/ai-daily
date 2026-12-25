@@ -38,6 +38,9 @@ const navIdleClass = "text-muted-foreground hover:bg-surface-1 hover:text-foregr
             <li>
               <a
                 href={withBase(`/group/${group.id}/`)}
+                target="_blank"
+                rel="noopener noreferrer"
+                title={`${group.label}（新窗口）`}
                 aria-current={active === group.id ? "page" : undefined}
                 class:list={[navItemClass, active === group.id ? navActiveClass : navIdleClass]}
               >
@@ -60,6 +63,9 @@ const navIdleClass = "text-muted-foreground hover:bg-surface-1 hover:text-foregr
       <nav aria-label="全站搜索" class="border-t border-hairline-soft pt-4">
         <a
           href={withBase("/search/")}
+          target="_blank"
+          rel="noopener noreferrer"
+          title="全站搜索（新窗口）"
           aria-current={active === "search" ? "page" : undefined}
           class:list={[navItemClass, active === "search" ? navActiveClass : navIdleClass]}
         >
