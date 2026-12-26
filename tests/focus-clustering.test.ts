@@ -69,7 +69,7 @@ test("normalizeFocusUrl：host 小写、去 www/跟踪参数/末尾斜杠/hash�
   assert.equal(normalizeFocusUrl("not a url"), "not a url");
 });
 
-test("normalizeFocusUrl 是 scripts/lib/url.ts normalizeUrl 的超集（parity + 额外归一）", () => {
+test("normalizeFocusUrl 与 scripts/lib/url.ts normalizeUrl 共用 url-core 内核（parity + 既定差异）", () => {
   const parityCases = [
     "https://example.com/path/?utm_source=x&utm_medium=y",
     "http://arxiv.org/abs/2612.38225v2",
@@ -87,7 +87,7 @@ test("normalizeFocusUrl 是 scripts/lib/url.ts normalizeUrl 的超集（parity +
     );
   }
 
-  // 超集部分：searchParams 排序、去 hash、去 www、YouTube 归一
+  // 既定差异：focus 额外做 searchParams 排序、去 hash、去 www、YouTube 归一（scripts 保留原样）
   assert.equal(
     normalizeFocusUrl("https://example.com/Path?utm_source=x&b=2&a=1#frag"),
     "https://example.com/Path?a=1&b=2",
@@ -201,12 +201,17 @@ test("titleSimilarity：三路取最大、版本/数字冲突守卫（5.6 vs 5.7
 test("sourceOrgId：official 组按厂商归一，其余组与未知 id 回退 sourceId", () => {
   assert.equal(sourceOrgId("openai-news", "official"), "openai");
   assert.equal(sourceOrgId("yt-openai", "official"), "openai");
-  assert.equal(sourceOrgId("x-openai", "official"), "openai");
   assert.equal(sourceOrgId("google-ai-blog", "official"), "google");
   assert.equal(sourceOrgId("yt-deepmind", "official"), "google");
-  assert.equal(sourceOrgId("weibo-moonshot", "official"), "moonshot");
-  assert.equal(sourceOrgId("bili-moonshot", "official"), "moonshot");
-  assert.equal(sourceOrgId("meta-newsroom", "official"), "meta-newsroom");
+  assert.equal(sourceOrgId("meta-newsroom", "official"), "meta");
+  assert.equal(sourceOrgId("cursor-changelog", "official"), "cursor");
+  assert.equal(sourceOrgId("github-ai-ml", "official"), "github");
+  assert.equal(sourceOrgId("yt-cohere", "official"), "cohere");
+  assert.equal(sourceOrgId("yt-qwen", "official"), "qwen");
+  // 已禁用并从厂商表移除的来源不再归一，回退 sourceId 本身
+  assert.equal(sourceOrgId("x-openai", "official"), "x-openai");
+  assert.equal(sourceOrgId("weibo-moonshot", "official"), "weibo-moonshot");
+  assert.equal(sourceOrgId("bili-moonshot", "official"), "bili-moonshot");
   assert.equal(sourceOrgId("unknown-official-source", "official"), "unknown-official-source");
   assert.equal(sourceOrgId("hacker-news", "ai-news"), "hacker-news");
 });
@@ -683,7 +688,7 @@ test("buildFocusBoard：github 组不参与标题合并（标题相同也不行�
 });
 
 test("buildFocusBoard：同厂商官网与 YouTube 算 1 家；跨机构 matchedSources 计入来源；跨机构合并 leader 优先非 YouTube", () => {
-  // matchedSources 指向同厂商的 YouTube / X：机构去重后仍算 1 家，无 related
+  // matchedSources 指向同厂商的 YouTube：机构去重后仍算 1 家，无 related
   const sameVendorBoard = buildFocusBoard(
     [
       makeArchive("2026-12-20", [
@@ -694,7 +699,7 @@ test("buildFocusBoard：同厂商官网与 YouTube 算 1 家；跨机构 matched
           sourceId: "openai-news",
           group: "official",
           heatScore: 50,
-          matchedSources: ["yt-openai", "x-openai"],
+          matchedSources: ["yt-openai"],
           publishedAt: "2026-12-20T10:00:00.000Z",
         }),
       ]),
@@ -1004,4 +1009,71 @@ test("buildFocusBoard / buildFocusBoards：同输入两次调用 deepEqual（确
   // 只导出常量口径不变
   assert.deepEqual(FOCUS_WINDOW_DAYS, { daily: 1, weekly: 7, monthly: 30 });
   assert.deepEqual(FOCUS_BOARD_SIZE, { daily: 8, weekly: 10, monthly: 12 });
+});
+
+test("buildFocusBoard：sourceGroupById 让 matchedSources 按真实分组计入 groups（首发 +10 / official-first）", () => {
+  const archive = makeArchive("2026-12-20", [
+    makeFeedItem({
+      id: "matched-official-leader",
+      title: "alpha beta gamma delta",
+      url: "https://example.com/matched-official-leader",
+      sourceId: "hacker-news",
+      group: "ai-news",
+      heatScore: 90,
+      matchedSources: ["yt-openai"],
+      publishedAt: "2026-12-20T10:00:00.000Z",
+    }),
+  ]);
+  // 未注入分组：回退厂商表归一（sourceCount 仍为 2），但 groups 只有 ai-news → 不计首发
+  const withoutGroup = buildFocusBoard([archive], "daily");
+  const plainEntry = entryById(withoutGroup, "matched-official-leader");
+  assert.equal(plainEntry.sourceCount, 2);
+  assert.equal(plainEntry.focusScore, 74); // 54 热度 + 10 共现 + 10 时效
+  assert.deepEqual(plainEntry.reasons, ["multi-source", "fresh"]);
+
+  // 注入真实分组：主条目非 official，但 matchedSources 含 official → groups 含 official、首发 +10
+  const withGroup = buildFocusBoard([archive], "daily", {
+    sourceGroupById: { "yt-openai": "official" },
+  });
+  const groupedEntry = entryById(withGroup, "matched-official-leader");
+  assert.equal(groupedEntry.sourceCount, 2);
+  assert.equal(groupedEntry.focusScore, 84); // 54 热度 + 10 共现 + 10 首发 + 10 时效
+  assert.deepEqual(groupedEntry.reasons, ["multi-source", "official-first", "fresh"]);
+});
+
+test("buildFocusBoard：matchedSources 经 sourceGroupById 归入 github 时不参与标题合并", () => {
+  const archive = makeArchive("2026-12-20", [
+    makeFeedItem({
+      id: "github-matched-a",
+      title: "alpha beta gamma",
+      url: "https://example.com/github-matched-a",
+      sourceId: "hacker-news",
+      group: "ai-news",
+      heatScore: 50,
+      matchedSources: ["github-ai-ml"],
+      publishedAt: "2026-12-20T10:00:00.000Z",
+    }),
+    makeFeedItem({
+      id: "github-matched-b",
+      title: "alpha beta gamma delta",
+      url: "https://example.com/github-matched-b",
+      sourceId: "techmeme",
+      group: "ai-news",
+      heatScore: 50,
+      publishedAt: "2026-12-20T10:00:00.000Z",
+    }),
+  ]);
+  // 未注入分组：两个 unit 都不含 github → 标题相似可合并
+  const withoutGroup = buildFocusBoard([archive], "daily");
+  assert.equal(withoutGroup.clusterCount, 1);
+
+  // 注入分组：matchedSources 的 github-ai-ml 写入 groups → github 守卫阻止合并
+  const withGroup = buildFocusBoard([archive], "daily", {
+    sourceGroupById: { "github-ai-ml": "github" },
+  });
+  assert.equal(withGroup.clusterCount, 2);
+  assert.deepEqual(
+    withGroup.entries.map((entry) => entry.id).sort(),
+    ["github-matched-a", "github-matched-b"],
+  );
 });

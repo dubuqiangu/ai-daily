@@ -3,6 +3,7 @@
  * 不依赖 Astro / DOM，也不 import @/lib/data（索引端点负责把 feed 传进来），
  * 可直接被客户端组件与 node 单测复用。
  */
+import { GROUP_CHIPS } from "./groups";
 import { clampText } from "./seo";
 import type { FeedData, GroupId } from "./types";
 
@@ -13,16 +14,8 @@ export interface SearchGroupChip {
   label: string;
 }
 
-/** 与 TopBoard 的分组筛选保持同一组名称与顺序 */
-export const SEARCH_GROUP_CHIPS: SearchGroupChip[] = [
-  { id: "all", label: "全部" },
-  { id: "github", label: "GitHub" },
-  { id: "ai-news", label: "新闻" },
-  { id: "official", label: "官方" },
-  { id: "papers", label: "论文" },
-  { id: "newsletter", label: "Newsletter" },
-  { id: "cn", label: "中文" },
-];
+/** 与 TopBoard 的分组筛选共用 groups.ts 的单一清单（全部 + 各分组短名，同名同序） */
+export const SEARCH_GROUP_CHIPS: SearchGroupChip[] = GROUP_CHIPS;
 
 export function isSearchGroupFilter(value: string | null | undefined): value is SearchGroupFilter {
   if (!value) return false;
@@ -81,6 +74,8 @@ export function tokenizeQuery(raw: string): string[] {
 
 /** 单个词是否出现在任一字字段的匹配器；词 → 匹配器缓存在模块级，避免每条都重新编译正则 */
 const tokenMatcherCache = new Map<string, (field: string) => boolean>();
+/** 缓存容量上限：超限时整体清空（每次查询的词表很短，清空后重新编译即可，避免缓存无限增长） */
+const TOKEN_MATCHER_CACHE_LIMIT = 500;
 
 const ASCII_NON_SPACE = /^[\x21-\x7e]+$/;
 const REGEXP_SPECIAL = /[.*+?^${}()|[\]\\]/g;
@@ -106,6 +101,7 @@ function tokenMatcher(token: string): (field: string) => boolean {
   let matcher = tokenMatcherCache.get(token);
   if (!matcher) {
     matcher = compileTokenMatcher(token);
+    if (tokenMatcherCache.size >= TOKEN_MATCHER_CACHE_LIMIT) tokenMatcherCache.clear();
     tokenMatcherCache.set(token, matcher);
   }
   return matcher;

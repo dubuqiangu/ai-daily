@@ -4,20 +4,8 @@ import { isSafeExternalUrl } from "./url";
 
 export const feed = rawFeed as unknown as FeedData;
 
-export const GROUPS: { id: GroupId; label: string; description: string; accent: string }[] = [
-  { id: "github", label: "GitHub 热榜", description: "趋势仓库与社区热门项目", accent: "#9b8ec4" },
-  { id: "ai-news", label: "AI 新闻", description: "行业动态与技术热点", accent: "#7fa6c4" },
-  // 官方动态：低饱和鼠尾草绿（色相 ~76°），与薰衣草/蓝/赭黄/薄荷/玫瑰五个既有分组色拉开距离
-  {
-    id: "official",
-    label: "官方动态",
-    description: "AI 公司官网与官方账号的一手发布",
-    accent: "#a5b47d",
-  },
-  { id: "papers", label: "论文", description: "AI 前沿研究与精读线索", accent: "#c4a86b" },
-  { id: "newsletter", label: "Newsletter", description: "编辑精选的每日速览", accent: "#6fbfa0" },
-  { id: "cn", label: "中文源", description: "中文社区的深度观察", accent: "#c48a96" },
-];
+/** 分组元数据统一在 groups.ts 定义；这里保持原导出名与结构兼容（id / label / description / accent） */
+export { GROUPS } from "./groups";
 
 /** 每个源一个颜色标识：低饱和辅助色，避免与翠绿强调色抢主色；未知源按 id 哈希出稳定低饱和色相 */
 const SOURCE_COLORS: Record<string, string> = {

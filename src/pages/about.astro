@@ -27,7 +27,7 @@ const groupsWithSources = GROUPS.map((group) => ({
     };
   }),
 })).filter((group) => group.sources.length > 0);
-/** 有来源的分组数（当前 5 个，官方动态等新分组抓取到来源后自动计入） */
+/** 有来源的分组数（当前 6 个；某分组暂无来源时不会计入） */
 const groupWithSourcesCount = groupsWithSources.length;
 
 const howItWorks = [

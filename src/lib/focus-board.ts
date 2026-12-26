@@ -141,7 +141,7 @@ export function buildFocusBoard(
         unit = createUnit(urlKey, item);
         unitsByUrl.set(urlKey, unit);
       }
-      addUnitOccurrence(unit, date, item);
+      addUnitOccurrence(unit, date, item, options.sourceGroupById);
     }
   }
 
@@ -163,11 +163,14 @@ export function buildFocusBoard(
   };
 }
 
-/** 同一份归档分别计算 daily / weekly / monthly 三张聚焦榜 */
-export function buildFocusBoards(archives: FocusArchive[]): Record<FocusPeriod, FocusBoard> {
+/** 同一份归档分别计算 daily / weekly / monthly 三张聚焦榜；options 透传给每张榜（如 sourceGroupById） */
+export function buildFocusBoards(
+  archives: FocusArchive[],
+  options: BuildFocusBoardOptions = {},
+): Record<FocusPeriod, FocusBoard> {
   return {
-    daily: buildFocusBoard(archives, "daily"),
-    weekly: buildFocusBoard(archives, "weekly"),
-    monthly: buildFocusBoard(archives, "monthly"),
+    daily: buildFocusBoard(archives, "daily", options),
+    weekly: buildFocusBoard(archives, "weekly", options),
+    monthly: buildFocusBoard(archives, "monthly", options),
   };
 }

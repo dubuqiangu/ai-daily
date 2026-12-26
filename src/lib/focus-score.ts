@@ -233,14 +233,6 @@ export function selectFocusEntries(candidates: FocusEntry[], boardSize: number):
     selectEntry(entry);
   }
 
-  // Pass 3a：放宽组上限，仍守同 sourceId ≤2
-  for (const entry of eligible) {
-    if (selected.length >= boardSize) break;
-    if (selectedIds.has(entry.id)) continue;
-    if ((sourceCounts.get(entry.sourceId) ?? 0) >= MAX_PER_SOURCE) continue;
-    selectEntry(entry);
-  }
-
   // Pass 3b：放宽 sourceId 上限
   for (const entry of eligible) {
     if (selected.length >= boardSize) break;

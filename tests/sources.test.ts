@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 import { extractExternalLink, resolveAlphaxivUrl } from "../scripts/lib/sources.ts";
 import { applyItemFilter, compileFilter, keywordToRegExp } from "../scripts/lib/filter.ts";
 import { loadSourcesFile, validateSourcesFile } from "../scripts/lib/config.ts";
+import { OFFICIAL_VENDOR_BY_SOURCE } from "../src/lib/focus-cluster.ts";
 import type { FeedItem } from "../scripts/lib/types.ts";
 
 function makeItem(overrides: Partial<FeedItem> = {}): FeedItem {
@@ -141,5 +142,27 @@ test("loadSourcesFile：真实 sources.yaml 通过校验且每个源都有合法
   for (const source of sourcesFile.sources) {
     const parsedSite = new URL(source.site);
     assert.ok(parsedSite.protocol === "http:" || parsedSite.protocol === "https:", `${source.id} site 非 http(s)`);
+  }
+});
+
+test("OFFICIAL_VENDOR_BY_SOURCE 与 sources.yaml 的启用 official 源一一对应（不漂移）", () => {
+  const projectRoot = join(dirname(fileURLToPath(import.meta.url)), "..");
+  const sourcesFile = loadSourcesFile(join(projectRoot, "sources.yaml"));
+  const enabledOfficialIds = sourcesFile.sources
+    .filter((source) => source.group === "official" && source.enabled !== false)
+    .map((source) => source.id)
+    .sort();
+  assert.deepEqual(
+    Object.keys(OFFICIAL_VENDOR_BY_SOURCE).sort(),
+    enabledOfficialIds,
+    "厂商归一表应与 sources.yaml 中启用（enabled 非 false）的 official 源完全一致",
+  );
+  // 每个厂商归一值都是非空小写标识
+  for (const [sourceId, vendor] of Object.entries(OFFICIAL_VENDOR_BY_SOURCE)) {
+    assert.ok(vendor !== "" && vendor === vendor.toLowerCase(), `${sourceId} 的厂商值应是小写非空标识`);
+  }
+  // 禁用源不应再出现在表里（如 x-openai / weibo-moonshot / bili-moonshot）
+  for (const sourceId of ["x-openai", "weibo-moonshot", "bili-moonshot"]) {
+    assert.equal(OFFICIAL_VENDOR_BY_SOURCE[sourceId], undefined);
   }
 });

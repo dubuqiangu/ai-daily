@@ -5,30 +5,18 @@ import { ItemRow } from "@/components/feed/ItemRow";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { byRankDesc, hasHeatData, sourceColor } from "@/lib/data";
+import { GROUP_CHIPS } from "@/lib/groups";
 import { markItemRead, showAllSources, useHiddenSources, useReadItems } from "@/lib/prefs";
-import type { FeedItem, GroupId, SourceInfo } from "@/lib/types";
-import type { WeeklyBoard, WeeklyBoardEntry } from "@/lib/weekly-board";
+import { decodeTopBoardPayload } from "@/lib/top-board-payload";
+import type { FeedItem, GroupId } from "@/lib/types";
+import type { WeeklyBoardEntry } from "@/lib/weekly-board";
 import { cn } from "@/lib/utils";
 
 const BOARD_SIZE = 10;
 
-const GROUP_CHIPS: { id: "all" | GroupId; label: string }[] = [
-  { id: "all", label: "全部" },
-  { id: "github", label: "GitHub" },
-  { id: "ai-news", label: "新闻" },
-  { id: "official", label: "官方" },
-  { id: "papers", label: "论文" },
-  { id: "newsletter", label: "Newsletter" },
-  { id: "cn", label: "中文" },
-];
-
 interface TopBoardProps {
-  items: FeedItem[];
-  /** 构建期汇总好的周榜候选池（已按 compareWeeklyEntries 全局排序） */
-  weekly: WeeklyBoard;
-  sources: SourceInfo[];
-  /** 相对时间基准（generatedAt） */
-  nowIso?: string;
+  /** 构建期编码的紧凑载荷（见 @/lib/top-board-payload），避免整份 FeedItem[] / WeeklyBoard 直接序列化进 HTML */
+  payload: string;
 }
 
 const DAILY_HEAT_NOTE =
@@ -44,7 +32,8 @@ const WEEKLY_HEAT_NOTE =
  *   条宽取 totalScore 相对候选池最高累计分的比例；从未计分的条目排在后面、按发布时间倒序，不画条。
  * 两种榜单共用同一份分组与隐藏源筛选，切换时保留。
  */
-export function TopBoard({ items, weekly, sources, nowIso }: TopBoardProps) {
+export function TopBoard({ payload }: TopBoardProps) {
+  const { items, weekly, sources, nowIso } = useMemo(() => decodeTopBoardPayload(payload), [payload]);
   const [period, setPeriod] = useState<BoardPeriod>("daily");
   const [activeGroup, setActiveGroup] = useState<"all" | GroupId>("all");
   const hidden = useHiddenSources();

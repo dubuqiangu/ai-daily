@@ -4,6 +4,7 @@
  */
 import type { FeedItem, GroupId } from "./types";
 import type { FocusPeriod } from "./focus-types";
+import { isGroupId } from "./groups";
 import { hasTitleNumberConflict, titleSimilarity, tokenizeTitle, type TitleTokens } from "./focus-tokens";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -22,14 +23,14 @@ const TIME_PROXIMITY_MS = 3 * DAY_MS;
 const MIN_TOKEN_DOCUMENT_FREQUENCY = 400;
 const TOKEN_DOCUMENT_FREQUENCY_RATIO = 0.25;
 
-/** 合法分组（候选过滤用） */
-const VALID_GROUPS: GroupId[] = ["github", "ai-news", "official", "papers", "newsletter", "cn"];
-
-/** 厂商官方源 → 厂商（机构）归一表；同一厂商的官网 / YouTube / X / 微博 / B 站算 1 家 */
-const OFFICIAL_VENDOR_BY_SOURCE: Record<string, string> = {
+/**
+ * 厂商官方源 → 厂商（机构）归一表；同一厂商的官网 / YouTube 等多个官方账号算 1 家。
+ * 与 sources.yaml 中 group: official 且 enabled: true 的源保持一致（tests/sources.test.ts 校验）；
+ * 禁用源（如 x-openai / weibo-moonshot / bili-moonshot）不再收录。
+ */
+export const OFFICIAL_VENDOR_BY_SOURCE: Readonly<Record<string, string>> = {
   "openai-news": "openai",
   "yt-openai": "openai",
-  "x-openai": "openai",
   "anthropic-claude": "anthropic",
   "yt-anthropic": "anthropic",
   "google-deepmind": "google",
@@ -40,16 +41,25 @@ const OFFICIAL_VENDOR_BY_SOURCE: Record<string, string> = {
   "yt-microsoft-research": "microsoft",
   "nvidia-blog": "nvidia",
   "yt-nvidia": "nvidia",
+  "meta-newsroom": "meta",
   "mistral-blog": "mistral",
   "yt-mistral": "mistral",
   "huggingface-blog": "huggingface",
   "yt-huggingface": "huggingface",
   "elevenlabs-blog": "elevenlabs",
   "yt-elevenlabs": "elevenlabs",
+  "cursor-changelog": "cursor",
+  "apple-ml": "apple",
+  "aws-ml": "aws",
+  "ai2-blog": "ai2",
   "suno-blog": "suno",
   "yt-suno": "suno",
-  "weibo-moonshot": "moonshot",
-  "bili-moonshot": "moonshot",
+  "github-ai-ml": "github",
+  "yt-cohere": "cohere",
+  "yt-runway": "runway",
+  "yt-databricks": "databricks",
+  "yt-figure": "figure",
+  "yt-qwen": "qwen",
 };
 
 /** 机构（厂商）归一：official 组按厂商合并，其余组返回 sourceId 本身；未知 id 回退 sourceId */
@@ -61,6 +71,27 @@ export function sourceOrgId(sourceId: string, group: GroupId): string {
 /** matchedSources 没有 group 信息：命中厂商表即归一，否则按 sourceId 本身算一家 */
 function orgIdForMatchedSource(sourceId: string): string {
   return OFFICIAL_VENDOR_BY_SOURCE[sourceId] ?? sourceId;
+}
+
+/**
+ * matchedSources 里的单个来源计入 unit：
+ * - 有真实分组（sourceGroupById）时按真实分组写入 groups，并按该分组做机构归一
+ *   （official 走厂商表，其余分组返回 sourceId 本身）；
+ * - 未知分组时回退旧口径：命中厂商表即归一，否则按 sourceId 算一家。
+ */
+function addMatchedSource(
+  unit: FocusUnit,
+  matchedSource: string,
+  sourceGroupById: Readonly<Record<string, GroupId>> | undefined,
+  addSourceForOrg: (orgId: string, sourceId: string) => void,
+): void {
+  const group = sourceGroupById?.[matchedSource];
+  if (group !== undefined && isGroupId(group)) {
+    addSourceForOrg(sourceOrgId(matchedSource, group), matchedSource);
+    unit.groups.add(group);
+    return;
+  }
+  addSourceForOrg(orgIdForMatchedSource(matchedSource), matchedSource);
 }
 
 export function numericHeatScore(item: FeedItem): number | null {
@@ -148,7 +179,12 @@ export function createUnit(urlKey: string, firstItem: FeedItem): FocusUnit {
   };
 }
 
-export function addUnitOccurrence(unit: FocusUnit, date: string, item: FeedItem): void {
+export function addUnitOccurrence(
+  unit: FocusUnit,
+  date: string,
+  item: FeedItem,
+  sourceGroupById?: Readonly<Record<string, GroupId>>,
+): void {
   unit.occurrences.push({ date, item });
   unit.days.add(date);
   const score = numericHeatScore(item);
@@ -169,7 +205,7 @@ export function addUnitOccurrence(unit: FocusUnit, date: string, item: FeedItem)
   addSourceForOrg(sourceOrgId(item.sourceId, item.group), item.sourceId);
   for (const matchedSource of item.matchedSources ?? []) {
     if (typeof matchedSource !== "string" || matchedSource === "") continue;
-    addSourceForOrg(orgIdForMatchedSource(matchedSource), matchedSource);
+    addMatchedSource(unit, matchedSource, sourceGroupById, addSourceForOrg);
   }
   unit.groups.add(item.group);
   const published = parsePublishedTimestamp(item.publishedAt);
@@ -188,7 +224,7 @@ export function addUnitOccurrence(unit: FocusUnit, date: string, item: FeedItem)
  */
 export function isFocusCandidate(item: FeedItem, period: FocusPeriod, anchorEnd: number): boolean {
   if (!item || typeof item !== "object") return false;
-  if (!VALID_GROUPS.includes(item.group)) return false;
+  if (!isGroupId(item.group)) return false;
   if (typeof item.sourceId !== "string" || item.sourceId === "") return false;
   if (typeof item.title !== "string") return false;
   if (typeof item.url !== "string" || item.url.trim() === "") return false;

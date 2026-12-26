@@ -1,12 +1,12 @@
 # 信息源配置 —— 增删/显隐源只需改这个文件
 # 字段：id / label / group / type / url / site / enabled（url 为抓取端点，site 为给用户点击跳转的官网或榜单页）
 # type: rss | rsshub | json | html
-# group: github | ai-news | papers | newsletter | cn
+# group: github | ai-news | official | papers | newsletter | cn
 # enabled: false = 抓取时跳过（页面上也不出现）
 # filterPreset: 引用顶部 filterPresets 预设；filter: 源级覆盖（同名键覆盖预设）
 #   filter 支持的键：maxAgeDays / includeKeywords / excludeKeywords / skipUndated
 # fieldMap: 仅 genericJsonAdapter（未写专属 adapter 的 json 源）使用，点号路径取字段
-# heatMode: cumulative = 累计型热度（累计点击/被引等），保留 heat/heatLabel 但 heatScore=null，不参与榜单排序
+# heatMode: cumulative = 累计型热度（累计点击/被引等），保留 heat/heatLabel 但 heatScore=null，不参与名次分（heatScore）与跨源热榜（全站热门日榜/周榜）；信息聚焦榜仍可因共来源/首发/时效入选（热度分记 0）
 # 日期均为 Asia/Shanghai；archive/data 与日报日期按该时区计算
 
 # 通用过滤预设

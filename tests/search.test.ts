@@ -278,3 +278,32 @@ test("SEARCH_GROUP_CHIPS 与 TopBoard 分组同名同序，isSearchGroupFilter �
   assert.equal(isSearchGroupFilter(null), false);
   assert.equal(isSearchGroupFilter(undefined), false);
 });
+
+test("tokenMatcherCache 超过容量上限后清空重来，匹配结果不变", () => {
+  const entry = makeEntry({
+    id: "cache-entry",
+    title: "OpenAI releases a new model",
+    sourceLabel: "Example Source",
+    summary: "研究摘要",
+  });
+
+  // 600 个不同词依次匹配（超过 500 上限，触发缓存清空）
+  for (let index = 0; index < 600; index += 1) {
+    assert.equal(matchSearchItem(entry, [`token${index}`]), false);
+  }
+  // 清空后既有匹配语义不变：整词匹配 / CJK 子串 / 多词 AND
+  assert.equal(matchSearchItem(entry, ["openai"]), true);
+  assert.equal(matchSearchItem(entry, ["openaicom"]), false);
+  assert.equal(matchSearchItem(entry, ["ai"]), false); // "ai" 不命中 OpenAI
+  assert.equal(matchSearchItem(entry, ["摘要"]), true);
+  assert.equal(matchSearchItem(entry, ["openai", "model"]), true);
+  assert.equal(matchSearchItem(entry, ["openai", "missing"]), false);
+
+  // searchEntries 走同一缓存：先灌满再查询仍返回正确结果
+  const manyTokens = Array.from({ length: 600 }, (_, index) => `flood${index}`).join(" ");
+  assert.deepEqual(searchEntries([entry], manyTokens), []);
+  assert.deepEqual(
+    searchEntries([entry], "openai").map((item) => item.id),
+    ["cache-entry"],
+  );
+});

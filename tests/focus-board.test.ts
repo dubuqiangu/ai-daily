@@ -797,7 +797,7 @@ test("buildFocusBoard：A5 related 按 org 聚合（同厂商多 unit 取最优�
           url: "https://example.com/fallback-leader",
           sourceId: "hacker-news",
           heatScore: 100,
-          matchedSources: ["yt-openai", "x-openai", "zeta-news", "alpha-news"],
+          matchedSources: ["yt-openai", "google-ai-blog", "google-research", "zeta-news", "alpha-news"],
           publishedAt: "2026-12-20T10:00:00.000Z",
         }),
       ]),
@@ -805,8 +805,8 @@ test("buildFocusBoard：A5 related 按 org 聚合（同厂商多 unit 取最优�
     "daily",
   );
   const fallbackEntry = entryById(fallbackBoard, "fallback-leader");
-  assert.equal(fallbackEntry.sourceCount, 4); // hacker-news + openai + zeta-news + alpha-news
-  assert.equal(fallbackEntry.relatedTotal, 3);
+  assert.equal(fallbackEntry.sourceCount, 5); // hacker-news + openai + google（官网/研究合 1 家）+ zeta-news + alpha-news
+  assert.equal(fallbackEntry.relatedTotal, 4);
   assert.deepEqual(fallbackEntry.related, [
     {
       sourceId: "alpha-news",
@@ -816,7 +816,14 @@ test("buildFocusBoard：A5 related 按 org 聚合（同厂商多 unit 取最优�
       group: null,
     },
     {
-      sourceId: "x-openai", // openai 两个来源中非 leader 且字典序最小
+      sourceId: "google-ai-blog", // google 两个来源中非 leader 且字典序最小
+      orgId: "google",
+      title: null,
+      url: null,
+      group: null,
+    },
+    {
+      sourceId: "yt-openai",
       orgId: "openai",
       title: null,
       url: null,

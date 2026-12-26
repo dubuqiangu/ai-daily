@@ -84,4 +84,9 @@ export interface BuildFocusBoardOptions {
   anchorDate?: string;
   boardSize?: number;
   similarityThreshold?: number;
+  /**
+   * sourceId → 所属分组（由调用方从数据里注入，focus-cluster 保持纯函数不读数据文件）。
+   * 用于把 matchedSources 里的来源按真实分组计入 groups / 机构归一；缺失时回退厂商表。
+   */
+  sourceGroupById?: Readonly<Record<string, GroupId>>;
 }

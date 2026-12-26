@@ -13,18 +13,23 @@ import FocusBoard from "@/components/focus/FocusBoard";
 import SourceCredibility from "@/components/overview/SourceCredibility.astro";
 import UsageTips from "@/components/overview/UsageTips.astro";
 import { GROUPS, feed, topBoardItems } from "@/lib/data";
-import { formatFull } from "@/lib/format";
+import { formatFull, weekdayLabelFromDate } from "@/lib/format";
 import { loadFocusBoards } from "@/lib/focus-archives";
 import { loadWeeklyBoard } from "@/lib/weekly-archives";
+import { encodeTopBoardPayload } from "@/lib/top-board-payload";
 
 const generatedAtText = formatFull(feed.generatedAt);
 const [generatedDate = "", generatedTime = ""] = generatedAtText.split(" ");
 const okSourceCount = feed.sources.filter((source) => source.ok).length;
-const WEEKDAYS = ["周日", "周一", "周二", "周三", "周四", "周五", "周六"];
-const weekdayLabel =
-  WEEKDAYS[new Date(`${generatedDate}T00:00:00+08:00`).getUTCDay()] ?? "";
+const weekdayLabel = weekdayLabelFromDate(generatedDate);
 const weeklyBoard = loadWeeklyBoard();
 const focusBoards = loadFocusBoards();
+const topBoardPayload = encodeTopBoardPayload({
+  items: topBoardItems(),
+  weekly: weeklyBoard,
+  sources: feed.sources,
+  nowIso: feed.generatedAt,
+});
 ---
 
 <Layout title="今日 AI 与开源热点 · AI 日报">
@@ -107,13 +112,7 @@ const focusBoards = loadFocusBoards();
         <DailyDigestCard />
       </div>
 
-      <TopBoard
-        client:load
-        items={topBoardItems()}
-        weekly={weeklyBoard}
-        sources={feed.sources}
-        nowIso={feed.generatedAt}
-      />
+      <TopBoard client:visible payload={topBoardPayload} />
 
       <section aria-label="按分组浏览">
         <div class="mb-3 flex flex-wrap items-baseline gap-x-2.5 gap-y-1">

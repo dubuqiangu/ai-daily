@@ -5,8 +5,11 @@
  *   - 远端更新 → 带缓存破坏参数刷新当前页，拿到新 HTML（偏好存在 localStorage，不受影响）
  *   - 相同     → 提示「已是最新数据」
  *   - 请求失败 → 明确报错，可重试
+ *
+ * 状态放在模块级 store（useSyncExternalStore）：RefreshButton 与 FreshnessNotice 两个岛共享同一份
+ * status / errorDetail，任一入口点刷新后另一处同步更新；不读写 localStorage，SSR 使用稳定初始快照。
  */
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useSyncExternalStore } from "react";
 import { withBase } from "./url";
 
 export interface FeedMeta {
@@ -80,107 +83,144 @@ interface UseFeedRefreshOptions {
   watchVisibility?: boolean;
 }
 
+/* ---------- 模块级共享状态（useSyncExternalStore 数据源） ---------- */
+
+interface FeedRefreshStoreState {
+  status: FeedRefreshStatus;
+  errorDetail: string | null;
+}
+
+/** server snapshot 必须是稳定引用，否则 React 会认为状态一直变化 */
+const INITIAL_FEED_REFRESH_STATE: FeedRefreshStoreState = { status: "idle", errorDetail: null };
+let storeState: FeedRefreshStoreState = INITIAL_FEED_REFRESH_STATE;
+const listeners = new Set<() => void>();
+let latestTimerId: number | null = null;
+let reloadTimerId: number | null = null;
+let lastCheckAt = 0;
+
+function setStoreState(patch: Partial<FeedRefreshStoreState>): void {
+  const next = { ...storeState, ...patch };
+  if (next.status === storeState.status && next.errorDetail === storeState.errorDetail) return;
+  storeState = next;
+  for (const listener of listeners) listener();
+}
+
+function subscribeFeedRefresh(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}
+
+function getFeedRefreshSnapshot(): FeedRefreshStoreState {
+  return storeState;
+}
+
+function getFeedRefreshServerSnapshot(): FeedRefreshStoreState {
+  return INITIAL_FEED_REFRESH_STATE;
+}
+
+function clearRefreshTimers(): void {
+  if (typeof window === "undefined") return;
+  if (latestTimerId !== null) {
+    window.clearTimeout(latestTimerId);
+    latestTimerId = null;
+  }
+  if (reloadTimerId !== null) {
+    window.clearTimeout(reloadTimerId);
+    reloadTimerId = null;
+  }
+}
+
+function scheduleReload(): void {
+  clearRefreshTimers();
+  setStoreState({ status: "updating", errorDetail: null });
+  reloadTimerId = window.setTimeout(() => {
+    reloadTimerId = null;
+    reloadWithFreshPage();
+  }, RELOAD_DELAY_MS);
+}
+
+/** 立即刷新到新版本（模块级稳定引用） */
+export function reloadNow(): void {
+  scheduleReload();
+}
+
+/** 关闭「发现新版本」提示（模块级稳定引用） */
+export function dismissUpdate(): void {
+  if (storeState.status !== "update-available") return;
+  setStoreState({ status: "idle" });
+}
+
+/** 手动检查更新（模块级稳定引用；调用方用当前页面的 generatedAt 绑定） */
+export function checkNow(generatedAt: string): Promise<void> {
+  return checkInternal("manual", generatedAt);
+}
+
+async function checkInternal(mode: "manual" | "silent", generatedAt: string): Promise<void> {
+  const currentStatus = storeState.status;
+  if (currentStatus === "checking" || currentStatus === "updating") return;
+  if (mode === "manual") {
+    clearRefreshTimers();
+    setStoreState({ status: "checking", errorDetail: null });
+  }
+  lastCheckAt = Date.now();
+  try {
+    const meta = await fetchFeedMeta();
+    lastCheckAt = Date.now();
+    if (isRemoteNewer(meta.generatedAt, generatedAt)) {
+      if (mode === "silent") setStoreState({ status: "update-available" });
+      else scheduleReload();
+      return;
+    }
+    if (mode === "manual") {
+      setStoreState({ status: "latest" });
+      if (latestTimerId !== null) window.clearTimeout(latestTimerId);
+      latestTimerId = window.setTimeout(() => {
+        latestTimerId = null;
+        if (storeState.status === "latest") setStoreState({ status: "idle" });
+      }, LATEST_FEEDBACK_MS);
+    } else if (storeState.status !== "update-available") {
+      setStoreState({ status: "idle" });
+    }
+  } catch (error) {
+    if (mode === "manual") {
+      setStoreState({
+        status: "error",
+        errorDetail: error instanceof FeedMetaError ? error.message : "网络异常",
+      });
+    }
+    // 静默检查失败不打扰阅读
+  }
+}
+
 export function useFeedRefresh(generatedAt: string, options: UseFeedRefreshOptions = {}): FeedRefreshState {
   const { watchVisibility = false } = options;
-  const [status, setStatus] = useState<FeedRefreshStatus>("idle");
-  const [errorDetail, setErrorDetail] = useState<string | null>(null);
-  const statusRef = useRef<FeedRefreshStatus>(status);
-  statusRef.current = status;
-  const latestTimerRef = useRef<number | null>(null);
-  const reloadTimerRef = useRef<number | null>(null);
-  const lastCheckRef = useRef<number>(0);
-
-  const clearTimers = useCallback(() => {
-    if (latestTimerRef.current !== null) {
-      window.clearTimeout(latestTimerRef.current);
-      latestTimerRef.current = null;
-    }
-    if (reloadTimerRef.current !== null) {
-      window.clearTimeout(reloadTimerRef.current);
-      reloadTimerRef.current = null;
-    }
-  }, []);
-
-  const scheduleReload = useCallback(() => {
-    clearTimers();
-    setErrorDetail(null);
-    setStatus("updating");
-    reloadTimerRef.current = window.setTimeout(() => {
-      reloadWithFreshPage();
-    }, RELOAD_DELAY_MS);
-  }, [clearTimers]);
-
-  const reloadNow = useCallback(() => {
-    scheduleReload();
-  }, [scheduleReload]);
-
-  const checkInternal = useCallback(
-    async (mode: "manual" | "silent") => {
-      const currentStatus = statusRef.current;
-      if (currentStatus === "checking" || currentStatus === "updating") return;
-      if (mode === "manual") {
-        clearTimers();
-        setErrorDetail(null);
-        setStatus("checking");
-      }
-      lastCheckRef.current = Date.now();
-      try {
-        const meta = await fetchFeedMeta();
-        lastCheckRef.current = Date.now();
-        if (isRemoteNewer(meta.generatedAt, generatedAt)) {
-          if (mode === "silent") {
-            setStatus("update-available");
-          } else {
-            scheduleReload();
-          }
-          return;
-        }
-        if (mode === "manual") {
-          setStatus("latest");
-          latestTimerRef.current = window.setTimeout(() => {
-            setStatus((previous) => (previous === "latest" ? "idle" : previous));
-          }, LATEST_FEEDBACK_MS);
-        } else {
-          setStatus((previous) => (previous === "update-available" ? previous : "idle"));
-        }
-      } catch (error) {
-        if (mode === "manual") {
-          setErrorDetail(error instanceof FeedMetaError ? error.message : "网络异常");
-          setStatus("error");
-        }
-        // 静默检查失败不打扰阅读
-      }
-    },
-    [generatedAt, clearTimers, scheduleReload],
+  const { status, errorDetail } = useSyncExternalStore(
+    subscribeFeedRefresh,
+    getFeedRefreshSnapshot,
+    getFeedRefreshServerSnapshot,
   );
 
-  const checkNow = useCallback(async () => {
-    await checkInternal("manual");
-  }, [checkInternal]);
-
-  const dismissUpdate = useCallback(() => {
-    setStatus((previous) => (previous === "update-available" ? "idle" : previous));
-  }, []);
+  const boundCheckNow = useCallback(async () => {
+    await checkInternal("manual", generatedAt);
+  }, [generatedAt]);
 
   useEffect(() => {
-    lastCheckRef.current = Date.now();
-    return () => {
-      if (latestTimerRef.current !== null) window.clearTimeout(latestTimerRef.current);
-      if (reloadTimerRef.current !== null) window.clearTimeout(reloadTimerRef.current);
-    };
+    lastCheckAt = Date.now();
   }, []);
 
   useEffect(() => {
     if (!watchVisibility || typeof document === "undefined") return;
     const handleVisibilityChange = () => {
       if (document.visibilityState !== "visible") return;
-      if (Date.now() - lastCheckRef.current < SILENT_CHECK_INTERVAL_MS) return;
-      if (statusRef.current === "checking" || statusRef.current === "updating") return;
-      void checkInternal("silent");
+      if (Date.now() - lastCheckAt < SILENT_CHECK_INTERVAL_MS) return;
+      if (storeState.status === "checking" || storeState.status === "updating") return;
+      void checkInternal("silent", generatedAt);
     };
     document.addEventListener("visibilitychange", handleVisibilityChange);
     return () => document.removeEventListener("visibilitychange", handleVisibilityChange);
-  }, [watchVisibility, checkInternal]);
+  }, [watchVisibility, generatedAt]);
 
-  return { status, errorDetail, checkNow, reloadNow, dismissUpdate };
+  return { status, errorDetail, checkNow: boundCheckNow, reloadNow, dismissUpdate };
 }

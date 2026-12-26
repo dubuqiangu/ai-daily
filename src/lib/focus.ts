@@ -41,6 +41,6 @@ export {
   tokenizeTitle,
   type TitleTokens,
 } from "./focus-tokens";
-export { sourceOrgId } from "./focus-cluster";
+export { OFFICIAL_VENDOR_BY_SOURCE, sourceOrgId } from "./focus-cluster";
 export { MIN_FOCUS_SCORE } from "./focus-score";
 export { buildFocusBoard, buildFocusBoards, selectFocusArchiveDates } from "./focus-board";

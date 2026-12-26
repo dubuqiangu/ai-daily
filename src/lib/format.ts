@@ -91,3 +91,19 @@ export function isDataStale(generatedAt: string, nowMs: number = Date.now()): bo
   if (Number.isNaN(generatedMs)) return false;
   return nowMs - generatedMs > STALE_AFTER_MS;
 }
+
+const WEEKDAY_LABELS = ["周日", "周一", "周二", "周三", "周四", "周五", "周六"];
+const CALENDAR_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+
+/**
+ * 按东八区日历日 YYYY-MM-DD 求星期标签。
+ * 日期按 UTC 零点解析再取 UTC 星期，避免再叠加 +08:00 偏移导致恒错一天；
+ * 格式或日历日期非法（如 2026-02-31）返回空字符串。
+ */
+export function weekdayLabelFromDate(date: string): string {
+  if (!CALENDAR_DATE_PATTERN.test(date)) return "";
+  const timestamp = Date.parse(`${date}T00:00:00Z`);
+  if (Number.isNaN(timestamp)) return "";
+  if (new Date(timestamp).toISOString().slice(0, 10) !== date) return "";
+  return WEEKDAY_LABELS[new Date(timestamp).getUTCDay()] ?? "";
+}

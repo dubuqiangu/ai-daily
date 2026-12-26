@@ -1,64 +1,24 @@
-/** 聚焦榜 URL 规范化（纯函数）。 */
-const TRACKING_PARAM_NAMES = new Set(["ref", "ref_src", "fbclid", "gclid", "mc_cid", "mc_eid"]);
-const YOUTUBE_ID_PATTERN = /^[\w-]{6,}$/;
-
-function extractYouTubeVideoId(parsed: URL, hostWithoutWww: string): string | null {
-  if (hostWithoutWww === "youtu.be") {
-    const id = parsed.pathname.split("/").filter(Boolean)[0];
-    return id && YOUTUBE_ID_PATTERN.test(id) ? id : null;
-  }
-  if (hostWithoutWww !== "youtube.com" && !hostWithoutWww.endsWith(".youtube.com")) return null;
-  if (parsed.pathname === "/watch") {
-    const videoId = parsed.searchParams.get("v");
-    return videoId && YOUTUBE_ID_PATTERN.test(videoId) ? videoId : null;
-  }
-  const pathMatch = parsed.pathname.match(/^\/(?:shorts|embed|live|v)\/([\w-]+)/);
-  return pathMatch && YOUTUBE_ID_PATTERN.test(pathMatch[1]) ? pathMatch[1] : null;
-}
+/** 聚焦榜 URL 规范化（纯函数，复用 url-core.ts 共享内核）。 */
+import { normalizeUrlWithOptions, SHARED_TRACKING_PARAM_NAMES } from "./url-core";
 
 /**
- * 规范化 URL 作为 URL 单元键：是 scripts/lib/url.ts normalizeUrl 的超集：
- * 在 normalizeUrl 口径（host 小写、去 www、去跟踪参数、去末尾斜杠、arXiv abs 去版本号并升级 https）之上，
- * 另做 searchParams 排序、去 hash、YouTube 归一（各种链接归一为 video id）；非法 / 非 http(s) URL 原样返回。
+ * 规范化 URL 作为 URL 单元键：
+ * - 与 scripts/lib/url.ts 共享 url-core.ts 的 host 小写 / 跟踪参数 / 末尾斜杠 / arXiv 规则；
+ * - 额外：去 www、去 hash、query 排序、YouTube 各种链接归一为 https://youtube.com/watch?v=<id>；
+ * - 非 http(s) 或非法 URL 原样返回（trim 后）。
+ * 与 scripts/lib/url.ts 的差异（保留 www / hash / query 顺序、不归一 YouTube）是抓取去重键的既定口径，
+ * 由 tests/url-parity.test.ts 固定。
  */
+const FOCUS_URL_OPTIONS = {
+  stripWww: true,
+  stripHash: true,
+  sortQuery: true,
+  normalizeYouTube: true,
+  omitProtocol: false,
+  trackingParamNames: SHARED_TRACKING_PARAM_NAMES,
+  lowercaseFallback: false,
+} as const;
+
 export function normalizeFocusUrl(rawUrl: string): string {
-  const trimmed = rawUrl.trim();
-  let parsed: URL;
-  try {
-    parsed = new URL(trimmed);
-  } catch {
-    return trimmed;
-  }
-  if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return trimmed;
-
-  parsed.hostname = parsed.hostname.toLowerCase();
-
-  for (const key of [...parsed.searchParams.keys()]) {
-    const lowerKey = key.toLowerCase();
-    if (lowerKey.startsWith("utm_") || TRACKING_PARAM_NAMES.has(lowerKey)) {
-      parsed.searchParams.delete(key);
-    }
-  }
-  parsed.searchParams.sort();
-
-  if (parsed.pathname.length > 1) {
-    const strippedPath = parsed.pathname.replace(/\/+$/, "");
-    parsed.pathname = strippedPath || "/";
-  }
-  parsed.hash = "";
-
-  const hostWithoutWww = parsed.hostname.replace(/^www\./, "");
-  if (hostWithoutWww === "arxiv.org") {
-    parsed.protocol = "https:";
-    parsed.hostname = "arxiv.org";
-    const absMatch = parsed.pathname.match(/^\/abs\/(\d{4}\.\d{4,5})(?:v\d+)?$/i);
-    if (absMatch) parsed.pathname = `/abs/${absMatch[1]}`;
-    return parsed.toString();
-  }
-
-  const youtubeId = extractYouTubeVideoId(parsed, hostWithoutWww);
-  if (youtubeId) return `https://youtube.com/watch?v=${youtubeId}`;
-
-  parsed.hostname = hostWithoutWww;
-  return parsed.toString();
+  return normalizeUrlWithOptions(rawUrl, FOCUS_URL_OPTIONS);
 }

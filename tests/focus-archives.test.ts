@@ -266,3 +266,68 @@ test("loadFocusBoards：目录不存在或为空时返回三个空榜", () => {
     rmSync(emptyDataDir, { recursive: true, force: true });
   }
 });
+
+test("loadFocusBoards：从 latest.json 的 sources 构造 sourceGroupById，matchedSources 按真实分组计入后月榜排序变化", () => {
+  const tempDataDir = mkdtempSync(join(tmpdir(), "ai-daily-focus-source-group-"));
+  try {
+    writeArchiveFile(tempDataDir, "2026-12-20.json", {
+      items: [
+        makeFeedItem({
+          id: "alpha-matched-official",
+          title: "alpha story one",
+          url: "https://example.com/alpha-matched-official",
+          sourceId: "hacker-news",
+          group: "ai-news",
+          heatScore: 80,
+          matchedSources: ["yt-openai"],
+          publishedAt: "2026-12-20T08:00:00.000Z",
+        }),
+        makeFeedItem({
+          id: "beta-plain",
+          title: "beta report two",
+          url: "https://example.com/beta-plain",
+          sourceId: "techmeme",
+          group: "ai-news",
+          heatScore: 100,
+          publishedAt: "2026-12-20T08:00:00.000Z",
+        }),
+      ],
+    });
+    // 没有 latest.json：映射为空，alpha 无 official 首发分（48 + 10 共现 = 58）< beta（60）
+    const withoutMapping = loadFocusBoards(tempDataDir);
+    assert.deepEqual(
+      withoutMapping.monthly.entries.map((entry) => entry.id),
+      ["beta-plain", "alpha-matched-official"],
+    );
+    assert.equal(withoutMapping.monthly.entries[1].focusScore, 58);
+
+    // latest.json 声明 yt-openai 属于 official：alpha 多 10 首发分（68）→ 超过 beta（60）
+    writeArchiveFile(tempDataDir, "latest.json", {
+      generatedAt: "2026-12-20T12:00:00.000Z",
+      sources: [
+        { id: "hacker-news", group: "ai-news" },
+        { id: "techmeme", group: "ai-news" },
+        { id: "yt-openai", group: "official" },
+      ],
+      items: [],
+    });
+    const withMapping = loadFocusBoards(tempDataDir);
+    assert.deepEqual(
+      withMapping.monthly.entries.map((entry) => entry.id),
+      ["alpha-matched-official", "beta-plain"],
+    );
+    const alphaEntry = withMapping.monthly.entries[0];
+    assert.equal(alphaEntry.focusScore, 68); // 48 热度 + 10 共现 + 10 首发
+    assert.deepEqual(alphaEntry.reasons, ["multi-source", "official-first"]);
+
+    // latest.json 损坏：不抛错，映射按空对象回退
+    writeArchiveFile(tempDataDir, "latest.json", "{ broken json");
+    const brokenMapping = loadFocusBoards(tempDataDir);
+    assert.deepEqual(
+      brokenMapping.monthly.entries.map((entry) => entry.id),
+      ["beta-plain", "alpha-matched-official"],
+    );
+  } finally {
+    rmSync(tempDataDir, { recursive: true, force: true });
+  }
+});
