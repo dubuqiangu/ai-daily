@@ -4,7 +4,7 @@
  * 客户端带时间戳 + cache: "no-store" 拉取，与页面里的抓取时间比较：
  *   - 远端更新 → 带缓存破坏参数刷新当前页，拿到新 HTML（偏好存在 localStorage，不受影响）
  *   - 相同     → 提示「暂无新版本」，由各入口决定展示时长
- *               （过期提示条保留到下次检查；顶栏与日报卡短暂提示 3 秒）
+ *               （过期提示条保留约 5 秒后隐藏提示条，并在下一次抓取窗口恢复；顶栏与日报卡短暂提示 3 秒）
  *   - 请求失败 → 明确报错，可重试
  *
  * 状态放在模块级 store（useSyncExternalStore）：RefreshButton 与 FreshnessNotice 两个岛共享同一份
@@ -69,7 +69,10 @@ export interface FeedRefreshState {
   status: FeedRefreshStatus;
   /** 请求失败时的简短原因（仅 status === "error" 时有值） */
   errorDetail: string | null;
-  /** 手动检查更新：检查中 → 有新版本则刷新 / 暂无新版本则保持 latest 直到下次检查 / 失败可重试 */
+  /**
+   * 手动检查更新：检查中 → 有新版本则刷新 / 暂无新版本则保持 latest 直到下次检查 / 失败可重试
+   * latest 状态由 FreshnessNotice 决定展示时长——保留约 5 秒后隐藏提示条，并在下一次抓取窗口恢复。
+   */
   checkNow: () => Promise<void>;
   /** 立即刷新到新版本（用于「发现新版本」提示） */
   reloadNow: () => void;

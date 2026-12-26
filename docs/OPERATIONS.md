@@ -79,10 +79,10 @@ node scripts/diagnose.mjs --summary   # 额外输出 GFM 健康摘要：有 GITH
 
 - **构建期元信息端点**：`src/pages/meta.json.ts` 生成静态 `/meta.json`，只返回 `{ generatedAt, itemCount, sourceCount }`（无凭据、无完整条目数据），响应头带 `Cache-Control: no-store`。
 - **头部「刷新」按钮**（`src/components/layout/RefreshButton.tsx`，React island，位于 Header 右侧、靠近抓取时间与主题切换）：桌面显示「刷新」文字，移动端收成图标（`aria-label="刷新数据"`）。点击后由 `src/lib/refresh.ts` 的状态机带时间戳和 `cache: "no-store"` 拉取 `meta.json`，与页面内 `generatedAt` 比对：
-  - 相同 → 提示「暂无新版本」（顶栏与日报卡 3 秒后回落；过期提示条内保留到下次检查）；请求失败 → 明确显示失败原因（如「站点返回 503」「网络不可用」「返回内容格式异常」）并变为「重试」；
+  - 相同 → 提示「暂无新版本」（顶栏与日报卡 3 秒后回落；过期提示条内先显示约 5 秒，随后整条隐藏并在下一次定时抓取窗口重新出现）；请求失败 → 明确显示失败原因（如「站点返回 503」「网络不可用」「返回内容格式异常」）并变为「重试」；
   - 更晚 → 提示「发现新版本，正在刷新…」，带缓存破坏参数 `?r=时间戳` 重新加载当前页（保留其他查询参数与 hash）；主题、隐藏源、已读等偏好存在 `localStorage`，不受影响；
   - 检查中 / 刷新中按钮禁用并带 `aria-busy`，避免重复点击；SSR 初始态固定为 `idle`，不会出现 hydration 警告。
-- **过期提示联动**：`FreshnessNotice`（抓取超过 6 小时）除提示外提供「立即刷新」按钮（运行中带 `aria-busy`），检查结果（暂无新版本 / 失败原因 / 正在刷新）显示在同一提示条内，失败可重试；提示条内检查结果为「站点暂无新版本（最近一次抓取为 …），定时任务可能延迟，稍后再试」，不自动消失（保留到下次检查或页面重载）；提示条位于 sticky 顶栏之外、随页面滚动滚走，不长期占用视口顶部。
+- **过期提示联动**：`FreshnessNotice`（抓取超过 6 小时）除提示外提供「立即刷新」按钮（运行中带 `aria-busy`），检查结果（暂无新版本 / 失败原因 / 正在刷新）显示在同一提示条内，失败可重试；提示条内检查结果为「站点暂无新版本（最近一次抓取为 …），定时任务可能延迟，稍后再试」时先显示约 5 秒，随后整条提示隐藏（不写 localStorage，刷新页面会重新显示），到下一次定时抓取窗口（cron `7 */2 * * *` 对应 UTC 偶数小时 `:07` 后 5 分钟，由 `src/lib/refresh-schedule.ts` 的 `nextRefreshWindowAt` 估算）自动重新出现；失败与「发现新版本」行为不变。提示条位于 sticky 顶栏之外、随页面滚动滚走，不长期占用视口顶部。
 - **页面重新可见时静默检查**：`RefreshButton` 监听 `visibilitychange`，页面重新可见且距上次检查超过 5 分钟时静默拉取 `meta.json`；有新版本只在页面右下角弹出非侵入提示「发现新版本 / 点击刷新 / 关闭」，不强制自动刷新；静默检查失败不打扰阅读。日报页总览卡内的刷新按钮复用同一 hook 但关闭可见性监听（`watchVisibility: false`），不重复请求。
 - **真正更新数据**：`fetch.yml` 定时（cron `7 */2 * * *`，尽力而为）抓取并支持手动 `workflow_dispatch`；提交 `data/` 与 `docs/daily/` 后由 `pages.yml` 重新构建部署（`fetch` 成功完成也会通过 `workflow_run` 触发一次部署），刷新按钮才能看到新的 `generatedAt`。本地更新可跑 `npm run refresh`（先 `npm run fetch` 再 `npm run daily`），再 `npm run build`。
 - **更新频率与归档口径**：数据按定时任务抓取并重算当天日报（当天归档 `data/YYYY-MM-DD.json` 与 `docs/daily/<date>.md` 被当日最新快照覆盖），历史日期以归档为准；站点文案只写「定时更新（可能延迟）」，不承诺固定间隔，页面始终显示实际抓取时间（禁用词口径见 [DESIGN.md](../DESIGN.md#首屏定位srcpagesindexastrolayoutastrorssxmlts)）。

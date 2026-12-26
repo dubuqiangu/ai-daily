@@ -15,7 +15,7 @@ node scripts/diagnose.mjs --summary   # 额外输出 Markdown 健康摘要（有
 
 ## 测试清单
 
-**以 `tests/` 实际为准**：当前 **18 个测试文件、176 项用例**（2026-12-26 口径；数量变化历史见 [CHANGELOG.md](CHANGELOG.md)）。以仓库实际文件与 `npm run test` 输出为准。
+**以 `tests/` 实际为准**：当前 **19 个测试文件、184 项用例**（2026-12-26 口径；数量变化历史见 [CHANGELOG.md](CHANGELOG.md)）。以仓库实际文件与 `npm run test` 输出为准。
 
 | 测试文件 | 项数 | 覆盖 |
 |---|---|---|
@@ -37,6 +37,7 @@ node scripts/diagnose.mjs --summary   # 额外输出 Markdown 健康摘要（有
 | `focus-clustering.test.ts` | 20 | 信息聚焦聚类：URL 归一与 parity、分词/相似度/数字冲突、机构归一、URL 单元与标题近重复合并、并查集传递闭包、高频 token、`sourceGroupById` 与两次构建确定性 |
 | `focus-board.test.ts` | 16 | 信息聚焦榜单：五类分值、日界与 generatedAt、48h 过滤、配额（≥30 / 每组 ≤3 / 同源 ≤2 / 放宽顺序）、related 聚合与截断、空窗口与非法条目 |
 | `focus-archives.test.ts` | 5 | 信息聚焦归档读取：loadFocusBoards 跳过坏归档、generatedAt 透传、latest.json 来源分组注入、readArchiveFiles 排序/校验与空目录 |
+| `refresh-schedule.test.ts` | 8 | 过期提示条恢复时刻估算：常量、UTC 偶数小时 :07 后 5 分钟的窗口与边界 |
 
 ### 各文件断言要点
 
@@ -58,6 +59,7 @@ node scripts/diagnose.mjs --summary   # 额外输出 Markdown 健康摘要（有
 - `focus-clustering.test.ts`（20 项）：`normalizeFocusUrl`（host 小写、去 www/跟踪参数/末尾斜杠/hash、YouTube 归一为 video id、arXiv 去版本号）与 `scripts/lib/url.ts` `normalizeUrl` 的 parity；`tokenizeTitle`（去 URL、ASCII 词 ≥3 去停用词、纯数字不算 ASCII、CJK bigram、数字单独收集）；`titleSimilarity`（三路取最大、版本/数字冲突守卫 5.6 vs 5.7 / 2025 vs 2026 / 5 个 vs 6 个、短标题、0.6 边界）；`sourceOrgId`（official 按厂商归一，其余回退 `sourceId`）；`selectFocusArchiveDates`（闭区间、升序去重）；同 URL 跨源合并与 `matchedSources` 计入来源/机构、leader 取最高 `heatScore`、`related` 按 org 聚合；Jaccard 0.6 合并 / 0.4 不合并与阈值覆盖；同源同事件与同厂商官网 + YouTube 合并；中英混排、纯 CJK、版本冲突、短标题、URL 单元非 leader 标题命中、github 不合并；跨机构合并 leader 优先非 YouTube；并查集传递闭包；数字冲突 2025 vs 2026、5 个 vs 6 个不合并；> 3 天时间邻近不合并；高频 token（> 200 篇 unit 共享）仍参与合并；`sourceGroupById` 让 `matchedSources` 写入真实分组（首发 +10 / `official-first`）；`matchedSources` 属 github 组时阻止合并；同输入两次构建 `deepEqual`（确定性）。
 - `focus-board.test.ts`（16 项）：五类分值精确构造（github 无时间 60 分仅 `top-of-source`、共现 68、持续分只按 `scoredDays`、首发 30、月榜 30、72h 衰减 34）；daily 过滤 `official` / `newsletter` / `cn` 的未来时间戳与 48h 上界（`github` / `ai-news` / `papers` 保留，未来时间戳的 github 时效 0）；时效边界（24h 10 分、超 24h 7 分、超 48h 4 分、超时 0 分、未来 0 分、无时间 0 分、月榜恒 0）与 `fresh` 条件；`generatedAt` 锚点与缺失/非法回退东八区日界（含 daily 48h 边界与仅锚点归档生效）；首发分按簇内分组判定（leader 非官方也可得、全 official 不得）；`related` 按 org 聚合（同厂商多 unit 取最优）、仅同链接 `null` 占位与 `sourceId` 稳定选取、排序（有标题在前）与截断 8 条但 `relatedTotal` 不截断；weekly 7 天 / monthly 30 天窗口与 anchor 选择、非法 anchor 或窗口内无归档返回空榜；空归档与常量口径；无每组保底、`MIN_FOCUS_SCORE = 30` 边界（30 入选 / 29.4 排除）、达标不足不补、`boardSize: 0`；Pass 2 每组 ≤3；同 `sourceId` 上限 2（Pass 3b 才放宽）；Pass 3a 放宽组上限（仍守同源 ≤2）后再 Pass 3b；最终排序（`focusScore` → `publishedAt` null 最后 → `id`）；非法条目（`sourceId` / `title` / `url` / `group`）被过滤。
 - `focus-archives.test.ts`（5 项）：`loadFocusBoards` 只读合法归档并跳过坏 JSON / 非法文件名 / 非法日期 / 非数组 `items`（新分值口径 load-1 70 / load-2 30）；透传顶层 `generatedAt` 作为日界锚点（晚于锚点的 official 不入选）、缺失或非法（非 ISO）回退东八区日界、带时区偏移的 ISO 同样透传；`readArchiveFiles` 按文件名升序读取、跳过非法文件与非对象条目、`generatedAt` 仅接受可解析 ISO 字符串、目录不存在返回空数组；目录不存在或为空时返回三个空榜；从 `latest.json` 的 `sources` 注入 `sourceGroupById` 后月榜排序按新口径变化（坏 JSON 回退为空映射）。
+- `refresh-schedule.test.ts`（8 项）：常量（cron 分钟 7、间隔 2 小时、结算估算 5 分钟）；`nextRefreshWindowAt` 在偶数小时窗口内返回当小时 `:12`、恰好等于窗口时刻顺延到下一个偶数小时、奇数小时返回下一个偶数小时窗口、跨 UTC 日界（23:50Z → 次日 00:12Z）与午夜整点（00:00Z → 00:12Z）、真实数据时刻（2026-12-26T04:58:52Z → 06:12Z）；返回值始终严格大于入参且是 UTC 偶数小时的第 12 分钟整。
 
 ## 测试约定
 
@@ -74,5 +76,5 @@ node scripts/diagnose.mjs --summary   # 额外输出 Markdown 健康摘要（有
 - [ ] 1440 / 390 两档宽度 × 深 / 浅两套主题：无横向溢出、0 console error、0 失败请求。
 - [ ] 外链均带 `target="_blank" rel="noopener noreferrer"`、无嵌套 `<a>`、无空 `href`；站内页面链接新标签页打开、页内锚点同页跳转（见 [DESIGN.md](../DESIGN.md)）。
 - [ ] 子路径构建：`BASE_PATH=/ai-daily` + `SITE_URL` 下资源路径带前缀，canonical / og:url / JSON-LD 为绝对地址；不配置 `SITE_URL` 时不输出 localhost 或占位域名。
-- [ ] 刷新三路径：暂无新版本 / 发现新版本 `?r=` 重载 / 请求失败重试；信息源筛选（6 组独立折叠、恢复全部、隐藏源只影响全站热门与分组列表）；深 / 浅色切换；搜索 `?q=` / `?group=` 地址栏还原；日报上一期/下一期与回到顶部。
+- [ ] 刷新三路径：暂无新版本 / 发现新版本 `?r=` 重载 / 请求失败重试；过期提示条点「立即刷新」→ 反馈约 5 秒后整条隐藏 → 下一次抓取窗口自动重新出现（仅当前页面会话，刷新页面恢复显示）；信息源筛选（6 组独立折叠、恢复全部、隐藏源只影响全站热门与分组列表）；深 / 浅色切换；搜索 `?q=` / `?group=` 地址栏还原；日报上一期/下一期与回到顶部。
 - [ ] 可访问性：首个可聚焦元素是 skip link；DOM 首个 heading 为页面 H1；图标链接有可访问名称；`aria-busy` / `aria-current` / `role="status" aria-live="polite"` 到位；`prefers-reduced-motion: reduce` 下关闭过渡与平滑滚动。

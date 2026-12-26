@@ -1,19 +1,26 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { formatFull, isDataStale } from "@/lib/format";
 import { useFeedRefresh } from "@/lib/refresh";
+import { nextRefreshWindowAt } from "@/lib/refresh-schedule";
 import { cn } from "@/lib/utils";
 
 interface FreshnessNoticeProps {
   generatedAt: string;
 }
 
+/** 手动检查确认暂无新版本后，反馈先保留约 5 秒再整条隐藏提示条 */
+const LATEST_FEEDBACK_VISIBLE_MS = 5000;
+
 /**
  * 数据过期提示：静态站抓取时间写死在构建产物里，浏览时若距抓取已超过 6 小时就提示一下。
  * 首屏按未过期渲染（与服务端一致），挂载后在客户端判断；同时提供「立即刷新」检查新版本。
- * 提示条内的检查反馈（暂无新版本 / 失败原因 / 正在刷新）保留到下次检查或页面重载，不自动消失。
+ * 手动确认暂无新版本后：反馈保留约 5 秒 → 整条提示隐藏（仅当前页面会话，不写 localStorage）
+ * → 到下一次定时抓取窗口（UTC 偶数小时 :07 后 5 分钟）自动重新出现。
  */
 export function FreshnessNotice({ generatedAt }: FreshnessNoticeProps) {
   const [stale, setStale] = useState(false);
+  const [snoozed, setSnoozed] = useState(false);
+  const snoozeTimerRef = useRef<number | null>(null);
   const { status, errorDetail, checkNow } = useFeedRefresh(generatedAt);
 
   useEffect(() => {
@@ -23,7 +30,33 @@ export function FreshnessNotice({ generatedAt }: FreshnessNoticeProps) {
     return () => window.clearInterval(timer);
   }, [generatedAt]);
 
-  if (!stale) return null;
+  useEffect(() => {
+    if (status !== "latest") return;
+    const hideTimer = window.setTimeout(() => {
+      setSnoozed(true);
+      const nowMs = Date.now();
+      const waitMs = Math.max(0, nextRefreshWindowAt(nowMs) - nowMs);
+      if (snoozeTimerRef.current !== null) window.clearTimeout(snoozeTimerRef.current);
+      snoozeTimerRef.current = window.setTimeout(() => {
+        snoozeTimerRef.current = null;
+        setSnoozed(false);
+      }, waitMs);
+    }, LATEST_FEEDBACK_VISIBLE_MS);
+    // 只清理 5 秒隐藏定时器；「到期恢复」定时器不随 status 变化被清掉
+    // （顶栏 RefreshButton 的静默检查可能把 store 的 latest 改回 idle，不能因此让提示条永远不回来）
+    return () => window.clearTimeout(hideTimer);
+  }, [status]);
+
+  useEffect(() => {
+    return () => {
+      if (snoozeTimerRef.current !== null) {
+        window.clearTimeout(snoozeTimerRef.current);
+        snoozeTimerRef.current = null;
+      }
+    };
+  }, []);
+
+  if (!stale || snoozed) return null;
 
   const checking = status === "checking" || status === "updating";
   const buttonLabel = checking

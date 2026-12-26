@@ -379,7 +379,7 @@ Linear 原版只有深色；本站保留浅色模式（`data-theme="light"`）�
 ### 卡内刷新（`src/components/daily/OverviewRefreshButton.tsx`，`client:load`）
 - 复用 `useFeedRefresh(generatedAt, { watchVisibility: false })`：页面重新可见的静默检查只由顶栏 `RefreshButton` 负责，卡内不重复请求 `/meta.json`。
 - 语义：静态站的「刷新」= 检查是否已发布新构建（`generatedAt` 更新才带 `?r=` 重载），不得暗示 AI 重新生成总结。`aria-label`「检查站点是否已发布新构建」，`title` 注明「站点由 GitHub Actions 定时更新（可能延迟）」，空闲说明文案「站点由 GitHub Actions 定时更新（可能延迟），这里只检查是否已有新构建。」
-- 状态：空闲说明 → `checking`（禁用 + `aria-busy="true"` +「正在检查是否有新构建…」）→ `latest`（「暂无新版本，当前页就是最新一期」，顶栏与日报卡 3 秒后回落说明；过期提示条内保留不自动消失，文案为「站点暂无新版本（最近一次抓取为 …），定时任务可能延迟，稍后再试」）→ 失败（`text-warning`，原因「网络不可用 / 站点返回 N / 返回内容格式异常 / 返回内容缺少更新时间」，保留不消失，按钮变「重试」）。`update-available`（仅顶栏静默检查可触发）显示「发现新构建，点击「刷新」即可载入」。顶栏 `RefreshButton` 的 `latest` 反馈文案为「暂无新版本」，同样 3 秒后回落。
+- 状态：空闲说明 → `checking`（禁用 + `aria-busy="true"` +「正在检查是否有新构建…」）→ `latest`（「暂无新版本，当前页就是最新一期」，顶栏与日报卡 3 秒后回落说明；过期提示条内显示「站点暂无新版本（最近一次抓取为 …），定时任务可能延迟，稍后再试」约 5 秒，然后整条提示隐藏；到下一次定时抓取窗口（UTC 偶数小时 `:07` 后 5 分钟，`src/lib/refresh-schedule.ts` 的 `nextRefreshWindowAt`）自动重新出现；仅当前页面会话有效（不写 localStorage），隐藏期间若页面重载则恢复显示）→ 失败（`text-warning`，原因「网络不可用 / 站点返回 N / 返回内容格式异常 / 返回内容缺少更新时间」，保留不消失，按钮变「重试」）。`update-available`（仅顶栏静默检查可触发）显示「发现新构建，点击「刷新」即可载入」。顶栏 `RefreshButton` 的 `latest` 反馈文案为「暂无新版本」，同样 3 秒后回落。
 - 说明与状态叠在同一格（`grid` 同行互换），行高 `min-h-5` 固定，无布局跳动；状态区 `role="status" aria-live="polite"`。
 - 触控：按钮 `h-10 min-w-10` 移动 / `sm:h-8` 桌面，`focus-visible` ring 沿用 Button。
 

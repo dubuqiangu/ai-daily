@@ -13,7 +13,7 @@
 | [docs/contract.md](docs/contract.md) | 数据契约 v2（`data/latest.json`、归档、日报 Markdown）、静态端点、首页周榜与信息聚焦规则 |
 | [docs/TESTING.md](docs/TESTING.md) | 测试命令、`tests/` 清单与验收说明 |
 | [DESIGN.md](DESIGN.md) | 前端设计规范（Linear 基底 + 翠绿强调色，深/浅两套 token、组件与交互规范） |
-| [docs/CHANGELOG.md](docs/CHANGELOG.md) | 第 1–18 轮迭代记录、历史数据快照、测试数量与改名历史 |
+| [docs/CHANGELOG.md](docs/CHANGELOG.md) | 第 1–19 轮迭代记录、历史数据快照、测试数量与改名历史 |
 | [sources.yaml](sources.yaml) | 信息源、过滤预设与每日摘要配置（唯一权威来源） |
 | [.env.example](.env.example) | 本地环境变量示例 |
 
@@ -116,7 +116,7 @@ npm run daily
 | `npm run build` | 构建静态站点到 `dist/` |
 | `npm run preview` | 本地预览 `dist/` |
 | `npm run typecheck` | TypeScript 类型检查（`tsc --noEmit`） |
-| `npm run test` | 单元测试（`tests/*.test.ts`，当前 18 个文件 176 项） |
+| `npm run test` | 单元测试（`tests/*.test.ts`，当前 19 个文件 184 项） |
 | `npm run diagnose` | 数据健康诊断（问题以 `WARN:` 打印，退出码 0） |
 | `npm run diagnose:strict` | 有告警时退出码 1（CI 门禁用） |
 | `node scripts/diagnose.mjs --summary` | 额外输出 GFM 健康摘要（有 `GITHUB_STEP_SUMMARY` 时追加写入，否则打印 stdout） |
@@ -226,7 +226,7 @@ npm run build && npm run preview
 - **原始热度不可跨源比较**：只用于 `heatScore` 源内排名与 `heatLabel` 展示；累计型指标（`heatMode: cumulative`）只展示原始文案，不参与 `heatScore` 与跨源热榜。
 - **本地偏好不跨设备**：主题、隐藏源、已读状态、信息源筛选展开状态仅存于当前浏览器 `localStorage`；隐藏源与已读只立即过滤「全站热门」榜与分组页列表，聚焦榜、静态卡片与日报不受影响。
 - **静态快照不随信息源筛选变化**：聚焦榜、分组卡片、首页日报卡与日报页在构建期生成；日报页条目时间/来源回填依赖构建期的 `data/latest.json`。
-- **数据新鲜度取决于定时任务**：Actions 的 schedule 可能有延迟；需要立即更新时手动触发 `fetch` workflow。静态站抓取时间写死在构建产物里，浏览器侧超过 6 小时会看到「数据可能过期」提示（`FreshnessNotice`），右上角「刷新」按钮可检查是否有新版本（结果提示「暂无新版本」或「发现新版本」）；数据按定时任务抓取并重算当天日报（当天归档与日报被当日最新快照覆盖），历史日期以归档为准；站点文案只写「定时更新（可能延迟）」，不承诺固定间隔，页面始终显示实际抓取时间（见 DESIGN.md 禁用词口径）。
+- **数据新鲜度取决于定时任务**：Actions 的 schedule 可能有延迟；需要立即更新时手动触发 `fetch` workflow。静态站抓取时间写死在构建产物里，浏览器侧超过 6 小时会看到「数据可能过期」提示（`FreshnessNotice`），右上角「刷新」按钮可检查是否有新版本（结果提示「暂无新版本」或「发现新版本」）；在过期提示条点「立即刷新」确认暂无新版本后，提示条约 5 秒后隐藏，到下一次定时抓取窗口（UTC 偶数小时 :07 后 5 分钟）再自动出现，仅当前页面会话有效（不写 localStorage，刷新页面恢复显示）；数据按定时任务抓取并重算当天日报（当天归档与日报被当日最新快照覆盖），历史日期以归档为准；站点文案只写「定时更新（可能延迟）」，不承诺固定间隔，页面始终显示实际抓取时间（见 DESIGN.md 禁用词口径）。
 - **RSS 每期 `pubDate` 取当日 00:00**：`rssPubDate` 按东八区当天 00:00 换算为 RFC 822，不是实际抓取或发布时间。
 - **AI 概要与逐条概要取决于仓库 Secrets**：未配置 `ENABLE_AI_SUMMARY` / `LLM_*` 时，CI 生成的日报不含 `## 今日概要` 与逐条 AI 概要，站点回退为确定性整理的总览；本机 `.env` 配好后手动 `npm run daily` 才会生成并回写 `data/`（`.env` 不入库，CI 不读取）。
 - **未启用的源**：`sources.yaml` 中 `enabled: false` 的 6 个源（`newsminimalist`、`semantic-scholar`、`the-batch`、`x-openai`、`weibo-moonshot`、`bili-moonshot`）未接入抓取，开启条件见 [docs/CONFIG.md](docs/CONFIG.md#当前源状态以-sourcesyaml-为准)。
@@ -250,7 +250,7 @@ ai-daily/
 ├─ src/
 │  ├─ pages/               # index（聚焦首页）/ 404 / about / meta.json / search / search-index.json / rss.xml / sitemap.xml / robots.txt / group/[group] / daily/{index,[date]}
 │  ├─ components/          # layout / search / overview / focus / feed / daily / charts/HeatChart（纯 CSS）/ theme / ui
-│  ├─ lib/                 # data / groups / daily-document / daily-docs / daily-overview / daily-summary / daily-description / format / prefs / refresh
+│  ├─ lib/                 # data / groups / daily-document / daily-docs / daily-overview / daily-summary / daily-description / format / prefs / refresh / refresh-schedule
 │  │                       # seo / xml / rss / sitemap / site / search / archive-files / weekly-board / weekly-archives
 │  │                       # top-board-payload / url-core / url（URL 归一共享内核）
 │  │                       # focus（桶文件）+ focus-types / focus-url / focus-tokens / focus-cluster / focus-score / focus-board / focus-archives
@@ -258,7 +258,7 @@ ai-daily/
 ├─ public/                 # favicon.svg、og-image.png（1200×630）
 ├─ data/                   # 自动生成：latest.json、YYYY-MM-DD.json 归档、ai-cache.json
 ├─ docs/                   # contract.md、CONFIG.md、OPERATIONS.md、TESTING.md、CHANGELOG.md；daily/ 自动生成每日 Markdown
-├─ tests/                  # 18 个 *.test.ts（node:test），清单见 docs/TESTING.md
+├─ tests/                  # 19 个 *.test.ts（node:test），清单见 docs/TESTING.md
 ├─ sources.yaml            # 信息源、过滤预设与每日摘要配置
 ├─ DESIGN.md               # 前端设计规范
 ├─ .env.example            # 本地环境变量示例

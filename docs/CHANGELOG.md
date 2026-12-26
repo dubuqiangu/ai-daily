@@ -1,4 +1,4 @@
-# 更新日志（第 1–18 轮）
+# 更新日志（第 1–19 轮）
 
 > 本文件保留历史迭代记录、旧数据快照、测试数量变化与改名历史。**现行规范与事实**以 [README](../README.md)、[DESIGN.md](../DESIGN.md)、[contract.md](contract.md)、[CONFIG.md](CONFIG.md)、[OPERATIONS.md](OPERATIONS.md)、[TESTING.md](TESTING.md) 为准；本文件中的数字与描述是当时口径，已过时的内容不再回改。
 
@@ -123,7 +123,7 @@
 ## 历史计数与旧值（已过时，勿引用）
 
 - **sitemap 地址数**：第 11 轮 10 个 → 第 12 轮后 11 个 → 当前 17 个（首页 + 6 分组 + `/daily/` + 8 期日报 + `/about/`），随日报期数增长。
-- **测试数量**：第 5 / 6 轮 41 项（9 文件）→ 第 7 轮 10 文件 78 项 → 第 9 轮 104 项（`markdown.test.ts` +7、`daily-overview.test.ts` +19）→ 第 10 轮 120 项（`weekly-board.test.ts` +16）→ 第 15 轮 143 项（`focus.test.ts` +23）→ 第 16 轮 158 项（15 文件；`focus.test.ts` 拆为 18 / 16 / 4）→ 第 17 轮 176 项（18 文件；新增 `groups` / `top-board-payload` / `url-parity` 等）。
+- **测试数量**：第 5 / 6 轮 41 项（9 文件）→ 第 7 轮 10 文件 78 项 → 第 9 轮 104 项（`markdown.test.ts` +7、`daily-overview.test.ts` +19）→ 第 10 轮 120 项（`weekly-board.test.ts` +16）→ 第 15 轮 143 项（`focus.test.ts` +23）→ 第 16 轮 158 项（15 文件；`focus.test.ts` 拆为 18 / 16 / 4）→ 第 17 轮 176 项（18 文件；新增 `groups` / `top-board-payload` / `url-parity` 等）→ 第 19 轮 184 项（19 文件；新增 `refresh-schedule.test.ts`）。
 - **旧测试计数/旧快照**：README 曾写「最新一期 2026-12-20（473 条 / 27 源）」「`diagnose:strict` 2026-12-20 实测退出 0」；DESIGN 曾写 sitemap「总数仍为 10 个地址」；界面修复记录中的「5 组独立折叠 / 5 个分组页」「Newsletter 173 条」均为当时快照。
 - **旧 aria-label / 导航文案**：Header logo `aria-label="AI 日报 · 返回总览"`（第 6 轮）→ 现「AI 日报 · 返回聚焦首页（新窗口）」；导航首项「总览」→「聚焦」（第 15 轮）；眉题「每日情报」→「AI 日报 · 每 2 小时更新」（第 11 轮）。
 - **旧热榜说明行**：第 10 轮为「Newsletter 与中文源暂未提供排名分…」；第 11 轮补全为「Newsletter、中文源与官方动态…」（第 12 轮加入官方组、第 14 轮改名）。
@@ -146,3 +146,11 @@
 - **定时触发**：`fetch.yml` cron 由 `0 */2 * * *` 改为 `7 */2 * * *`（错开整点，降低碰撞概率）；注释说明 GitHub Actions `schedule` 为尽力而为（高峰时可能延迟或跳过），并说明保留默认 `queue: single` 合并排队触发是有意为之（抓取幂等）。
 - **文档**：README 顶部与部署章节增加在线站点链接 `https://dubuqiangu.github.io/ai-daily/`，自动化与已知限制改为诚实口径；`docs/OPERATIONS.md` 新增「定时触发为什么不准时」小节（实测每天约 4 次 / 间隔 4–8h、`workflow_dispatch` 手动补跑、可选外部调度与 60 天无活动禁用 schedule 的注意事项、官方文档链接），并同步刷新与过期提示说明；`DESIGN.md`、`docs/contract.md`、`docs/TESTING.md` 同步「暂无新版本」与频率口径。
 - **测试数量**：未新增测试，保持 18 文件 / 176 项。
+
+## 第 19 轮（2026-12-26：过期提示条确认后休眠）
+
+- **估算下一次抓取窗口**：新增 `src/lib/refresh-schedule.ts`（纯函数、无 DOM / React 依赖），导出 `FETCH_CRON_MINUTE = 7`、`FETCH_CRON_STEP_HOURS = 2`、`FETCH_SETTLE_MS = 5 分钟` 与 `nextRefreshWindowAt(nowMs)`，按 `fetch.yml` 的 cron `7 */2 * * *` 估算下一次「可能已发布新数据」的时刻（下一个 UTC 偶数小时的 `:07` 后 5 分钟，即该偶数小时的第 12 分钟整）；文件头注明 schedule 尽力而为、仅用于估算提示条恢复时间。
+- **过期提示条确认后休眠**：`FreshnessNotice` 在手动检查确认暂无新版本（`status === "latest"`）后，反馈「站点暂无新版本（最近一次抓取为 …），定时任务可能延迟，稍后再试」先保留约 5 秒（`LATEST_FEEDBACK_VISIBLE_MS`），随后整条提示隐藏（本地 `snoozed` state）；同时按 `nextRefreshWindowAt` 计算等待时间，到下一次定时抓取窗口自动重新出现。仅当前页面会话有效（不写 localStorage，刷新页面恢复默认显示）；5 秒内再次点刷新会取消隐藏；「到期恢复」定时器不随 `status` 变化被清掉（顶栏静默检查把 `latest` 改回 `idle` 也不影响提示条按时回来）。失败与「发现新版本」行为不变。
+- **注释同步**：`src/lib/refresh.ts` 文件头与 `checkNow` 注释补充 `latest` 由 `FreshnessNotice` 决定展示时长（约 5 秒后隐藏提示条并在下一次抓取窗口恢复），逻辑未改。
+- **测试**：新增 `tests/refresh-schedule.test.ts`（8 项）覆盖常量、偶数小时窗口内 / 恰好等于窗口时刻 / 奇数小时 / 跨 UTC 日界 / 午夜整点 / 真实数据时刻，以及返回值严格大于入参且为 UTC 偶数小时第 12 分钟整；测试数量 19 文件 / 184 项。
+- **文档**：`README.md`、`docs/TESTING.md`、`docs/OPERATIONS.md`、`docs/contract.md`、`DESIGN.md` 同步新行为与测试数量；README 文档索引与 CHANGELOG 标题改为第 1–19 轮。
