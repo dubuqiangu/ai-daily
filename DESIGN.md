@@ -208,7 +208,7 @@ ai-daily 的深色画布是近纯黑 `#010102`（带极淡蓝调），其上用�
 - `.daily-prose` 的强调色统一为 Accent。
 
 ### Footer
-- Canvas 底 + 顶部 hairline，12px Ink Subtle；链接 hover Ink；`details` 摘要用 Ink Subtle hover Ink；数据说明面板 `surface-1` + hairline；底部信息行含 `关于本站`、`GitHub 开源仓库` 与 `RSS 订阅`。
+- Canvas 底 + 顶部 hairline，12px Ink Subtle；链接 hover Ink；`details` 摘要用 Ink Subtle hover Ink；数据说明面板 `surface-1` + hairline；底部信息行含 `关于本站`、`来源状态`、`GitHub 开源仓库` 与 `RSS 订阅`；「数据说明」含「订阅与来源」条目（「RSS 订阅」提供每日摘要、各分组页另有本组 RSS、来源状态页列出各信息源最近抓取情况）。
 
 ## Do's and Don'ts
 
@@ -317,8 +317,8 @@ Linear 原版只有深色；本站保留浅色模式（`data-theme="light"`）�
 - **全站搜索 `/search/`**：沿用现有 `surface-1 + hairline` 面板与 `ItemRow` 行样式；输入框 `type="search"` + `aria-label="搜索全部内容"`，移动端高 40px / 桌面 32px；分组 chip 与 TopBoard 同语义同顺序；计数用 `role="status" aria-live="polite"`（「找到 N / 共 M 条 · 搜索「x」· 分组」）。空查询给引导 + 建议词 + 前 10 条预览，不出现空白面板；无结果给虚线空态面板 + 「清空搜索」/「查看全部分组」；索引加载失败给原因 + 「重试」。无 JS 时由 `<noscript>` 隐藏搜索岛并直出站点/分组链接与 10 条热点，不白屏。
 - **搜索入口**：顶部右侧搜索图标（移动 40×40 / 桌面 32×32，`aria-label="搜索全部内容"`，`aria-current="page"` 高亮）、移动横滑导航「搜索」项、侧栏「全站搜索」条目；三处均不挤爆 390px；移动端当前项高亮查询限定在 `[data-mobile-nav]` 内，避免与顶栏搜索图标冲突。
 - **404 页**：`noindex`、无 canonical/JSON-LD；保留 Header 与 skip link，首个 heading 为 H1「没有找到这个页面」；给「返回聚焦 / 查看每日摘要 / 全站搜索」按钮与全部分组快捷链接，按钮触控 ≥40px。
-- **分享与 SEO**：`public/og-image.png` 1200×630（深色 canvas + 翠绿标识 + 站名/副标题/统计，无渐变投影）；页面 head 由纯函数 `src/lib/seo.ts` 输出 canonical / Open Graph / Twitter card / theme-color（深 `#010102`、浅 `#ffffff`）/ JSON-LD（全站 WebSite + SearchAction；日报 Article）；只有配置 `SITE_URL` 时才输出绝对 URL，本地构建不出现 localhost 或占位域名；`/daily/` canonical 指向最新一期，`/search/` canonical 不带查询串。
-- **订阅文件**：`/rss.xml`（每期日报一条，最近 30 期）、`/sitemap.xml`（聚焦首页 + 6 个分组 + `/daily/` + 各期日报 + `/about/`，随日报期数增长）、`/robots.txt` 由构建期端点生成；页脚信息条提供站内「RSS 订阅」链接（40px 触控）。
+- **分享与 SEO**：`public/og-image.png` 1200×630（深色 canvas + 翠绿标识 + 站名/副标题/统计，无渐变投影）；页面 head 由纯函数 `src/lib/seo.ts` 输出 canonical / Open Graph / Twitter card / theme-color（深 `#010102`、浅 `#ffffff`）/ JSON-LD（全站 WebSite + SearchAction；首页与分组页 CollectionPage + ItemList；日报 Article）；非 `noindex` 页输出 `meta robots max-image-preview:large`；只有配置 `SITE_URL` 时才输出绝对 URL，本地构建不出现 localhost 或占位域名；`/daily/` canonical 指向最新一期，`/search/` canonical 不带查询串。
+- **订阅文件**：`/rss.xml`（每期日报一条，最近 30 期）、6 个分组 RSS `/group/<id>/rss.xml`（本组按契约 v2 排序取前 30 条，频道 `title` 为 `AI 日报 · <分组 label>`）、`/sitemap.xml`（聚焦首页 + 6 个分组 + `/daily/` + 各期日报 + `/sources/` + `/about/`，当前 18 个地址，随日报期数增长）、`/robots.txt` 由构建期端点生成；页脚信息条提供站内「RSS 订阅」链接（40px 触控）。
 - **文案口径**：搜索范围说明「覆盖全部 N 条内容，不受信息源筛选隐藏设置影响」；不写超出数据能力的话术（见「产品与营销规范」禁用词）。
 
 ## 产品与营销规范
@@ -351,12 +351,27 @@ Linear 原版只有深色；本站保留浅色模式（`data-theme="light"`）�
 
 ### 关于本站（`src/pages/about.astro`）
 - 纯静态 Astro 页（不挂内容岛，全部内容在 SSR HTML 中，禁用 JS 也能读全；只继承 Layout / Header 固有的刷新、主题、过期提示 3 个壳层岛），`title="关于本站 · AI 日报"`，`canonicalPath="/about/"`，复用 `Layout` + `Header`（不新增顶栏导航项；不得高亮错误导航项）；沿用 `panel` / `kicker` / `.num` 面板语言，不做大字号 hero。
-- 内容（数字一律构建期动态插值）：① 定位一句「一页看完今天 AI 与开源热点」；② 怎么工作（定时抓取（GitHub Actions 尽力而为，可能延迟）{N} 个来源 → 同一链接合并去重 → 来源内按名次计分（第 1 名 100、第 2 名 90…）再合并排序 → 写入每日摘要并按日期归档）；③ 数据来源与口径（各分组及各来源列表，只列有来源的分组、分组数动态插值，来源名链到 `sources[].site`，口径同页脚「数据说明」）；④ 更新与归档（定时抓取（GitHub Actions 尽力而为，可能延迟）、当天日报为当日最新快照、历史日期以归档为准、已有 {K} 期）；⑤ 隐私（无需注册 / 无账号 / 无第三方追踪脚本 / 偏好仅保存在本机浏览器；外链直接在新窗口打开原文，站内页面链接也在新标签页打开，页内锚点仍在当前页跳转）；⑥ 已知不足（Newsletter、中文源与官方动态暂无排名分；AI 概要需在仓库配置 LLM Secrets 才会出现在 CI 生成的日报里，未配置时按分组与要点确定性整理；周榜取决于已有归档天数）；⑦ 开源与反馈（GitHub 仓库、Issues、`RSS 订阅`）。
-- 页脚（`Layout.astro`）底部信息行加入 `关于本站`（`withBase("/about/")`）与 `GitHub 开源仓库`（站外，`target="_blank" rel="noopener noreferrer"`）两个文字链接，RSS 订阅按钮保留。
+- 内容（数字一律构建期动态插值）：① 定位一句「一页看完今天 AI 与开源热点」；② 怎么工作（定时抓取（GitHub Actions 尽力而为，可能延迟）{N} 个来源 → 同一链接合并去重 → 来源内按名次计分（第 1 名 100、第 2 名 90…）再合并排序 → 写入每日摘要并按日期归档）；③ 数据来源与口径（各分组及各来源列表，只列有来源的分组、分组数动态插值，来源名链到 `sources[].site`，口径同页脚「数据说明」，并给出「来源状态页」链接 `/sources/`（新窗口））；④ 更新与归档（定时抓取（GitHub Actions 尽力而为，可能延迟）、当天日报为当日最新快照、历史日期以归档为准、已有 {K} 期）；⑤ 隐私（无需注册 / 无账号 / 无第三方追踪脚本 / 偏好仅保存在本机浏览器；外链直接在新窗口打开原文，站内页面链接也在新标签页打开，页内锚点仍在当前页跳转）；⑥ 已知不足（Newsletter、中文源与官方动态暂无排名分；AI 概要需在仓库配置 LLM Secrets 才会出现在 CI 生成的日报里，未配置时按分组与要点确定性整理；周榜取决于已有归档天数）；⑦ 开源与反馈（GitHub 仓库、Issues、`RSS 订阅`）。
+- 页脚（`Layout.astro`）底部信息行含 `关于本站`（`withBase("/about/")`）、`来源状态`（`withBase("/sources/")`）与 `GitHub 开源仓库`（站外，`target="_blank" rel="noopener noreferrer"`）三个文字链接，RSS 订阅按钮保留。
+
+### 分组页头部入口（`src/pages/group/[group].astro`）
+- 头部标题行保留条目数徽标，并新增来源数徽标（`{sources.length} 个源`）；说明行下方新增一行两个站内链接（与关于页次级操作链接同一套样式，`h-10` 移动 / `sm:h-8` 桌面）：「本组 RSS」→ `withBase("/group/<id>/rss.xml")`（`title` 为 `<分组 label> 本组 RSS（站内文件，新窗口）`）、「来源状态」→ `withBase("/sources/#<id>")`（带 `↗` 装饰符号，`title` 为 `<分组 label> 来源状态（新窗口）`），均 `target="_blank" rel="noopener noreferrer"`。
+- 不改动顶栏/侧栏导航；分组页 `<head>` 额外声明本组 RSS 的 `alternate`（见「SEO 卫生」）。
+
+### 来源状态页（`src/pages/sources.astro`）
+- 纯静态 Astro 页（不挂内容岛，全部内容在 SSR HTML 中；只继承 Layout / Header 固有的刷新、主题、过期提示 3 个壳层岛），`title="来源状态 · AI 日报"`，`canonicalPath="/sources/"`，`description` 由启用来源 / 正常 / 沿用上次 / 失败计数动态生成；复用 `Layout` + `Header active="sources"` + `Sidebar showSources={false}`。**不新增顶栏或侧栏导航项**；`active="sources"` 不命中任何导航项（不误高亮）。入口只在页脚「来源状态」、失败来源卡「查看全部来源状态 →」、`/about/#about-sources` 与分组页头部。
+- 页头：kicker `来源状态 · Sources`、H1「来源状态」、抓取时间（UTC+8）与口径说明（失败源沿用上次内容、不自动禁用、可在 `sources.yaml` 调整、定时抓取（可能延迟））。
+- 概览五项 `dl`：启用来源 / 正常 / 沿用上次 / 失败 / 当前条目（`sm` 5 列、移动 2 列；沿用上次与失败 > 0 时数值用 `text-warning`）；附一行「共 N 个来源（其中 D 个未启用）」说明。
+- 分组跳转 `nav[aria-label="按分组跳转"]`：按 `GROUPS` 顺序的页内锚点 `#<group.id>`（同页跳转，带分组色点与来源数）。
+- 分组节：每个分组一个 `panel`（`id` = 分组 id，`scroll-mt` 避开 sticky 头部），头部显示分组名、`N 个源 · M 条` 与「进入分组页」/「本组 RSS」两枚链接；每来源行含状态徽标（正常 = 中性 `surface-2`；沿用上次 = `warning/10` 浅底；失败 = `warning/15` + 加重描边）、来源名（有 `site` 时外链官网，无则纯文本）、`heatMode: cumulative` 的「累计型指标 · 不计分」小标、条目数（沿用标「沿用 M 条」；`fetchedCount !== itemCount` 标「抓取 N → 保留 M 条」；否则「M 条」）、错误首行（`line-clamp-2`，完整首行放 `title`；不展示堆栈）。
+- 页尾 `nav[aria-label="相关页面"]`：「数据来源与口径」→ `/about/#about-sources`、「关于本站」→ `/about/`、「返回聚焦首页」→ `/`（站内链接新窗口）。
+- 数据只读 `data/latest.json` 既有字段（`generatedAt`、`items.length`、`sources[].id/label/group/site/ok/stale/error/fetchedCount/itemCount/heatMode`），不引入新字段，也不改变契约 v2。
 
 ### SEO 卫生
-- `/search/` 页面传 `noindex`（`Layout noindex` → 输出 `meta robots noindex`，不输出 canonical 与 JSON-LD）。
-- `sitemap.xml` 不含 `/search/`；包含聚焦首页、6 个分组、`/daily/`、各期日报与 `/about/`（`lastmod` 取 `generatedAt` 东八区日期），地址数随日报期数增长，不写死。
+- `/search/` 页面传 `noindex`（`Layout noindex` → 输出 `meta robots noindex`，不输出 canonical 与 JSON-LD）；其余页面（含 `/sources/`）输出 `<meta name="robots" content="max-image-preview:large">`。
+- `sitemap.xml` 不含 `/search/`；包含聚焦首页、6 个分组、`/daily/`、各期日报、`/sources/` 与 `/about/`（当前 18 个地址，随日报期数增长，不写死）；`lastmod`：首页 / 6 个分组 / `/sources/` 取 `generatedAt` 东八区日期，`/daily/` 取最新日报日期，各期日报取日期，`/about/` 不输出 `lastmod`（内容不随抓取变化）。
+- 分组页 `<head>` 同时输出总 RSS 与 `/group/<id>/rss.xml` 的 `<link rel="alternate" type="application/rss+xml">`（`title` 为 `AI 日报 · <分组 label> · RSS`）。
+- 首页与分组页 JSON-LD 增加 `CollectionPage`（`mainEntity` 为 `ItemList`，取该页按 `sortByRank` 排序前 10 条合法 http(s) 条目，`position` 从 1 递增；无合法条目时省略 `mainEntity`；`isPartOf` 指回 `WebSite`），与全站 `WebSite` + `SearchAction`、日报页 `Article` 并存。
 
 ## 本期总览卡规范
 
@@ -417,9 +432,9 @@ Linear 原版只有深色；本站保留浅色模式（`data-theme="light"`）�
 
 ## 站内链接新标签页规范
 
-- **范围**：所有站内页面 `<a>`（`href` 来自 `withBase(...)`：首页/聚焦、分组、每日摘要、各期日报、搜索、关于本站、RSS）一律加 `target="_blank" rel="noopener noreferrer"`。
+- **范围**：所有站内页面 `<a>`（`href` 来自 `withBase(...)`：首页/聚焦、分组、每日摘要、各期日报、搜索、关于本站、来源状态、RSS 与分组 RSS）一律加 `target="_blank" rel="noopener noreferrer"`。
 - **a11y 提示**：沿用外链约定，可访问名包含「新窗口」——已有 `aria-label` 的写进 `aria-label`，否则用 `title`（如「分组名（新窗口）」「查看 YYYY-MM-DD 日报（新窗口）」「订阅每日摘要 RSS（站内文件，新窗口）」）；`aria-current="page"`、`focus-visible` 环与触控高度不变。
-- **不改为新标签页**：页内锚点（skip link `#main-content`、日报「回到顶部」、目录 `#daily-highlights` / `#daily-section-N`）保持同页跳转；外链保持原样（已带 `↗` 与 `_blank`）。
+- **不改为新标签页**：页内锚点（skip link `#main-content`、日报「回到顶部」、目录 `#daily-highlights` / `#daily-section-N`、来源状态页分组跳转 `#<group.id>`）保持同页跳转；外链保持原样（已带 `↗` 与 `_blank`）。
 - **不改可见外观**：不新增可见文字、箭头或图标，不新增 JS、依赖、`onOpen` 逻辑与 localStorage 键；排序/筛选/主题/刷新/复制/分享/来源面板等按钮控件不是链接，不改。
 - **关于本站文案**：隐私条目如实说明「外链直接在新窗口打开原文，不经过本站跳转与计数；站内页面链接也在新标签页打开，页内锚点仍在当前页跳转」。
 - 排障记录（用户浏览器 Tampermonkey 脚本改写 `target` 导致偶发同页打开）见 [docs/OPERATIONS.md](docs/OPERATIONS.md#条目标题偶发在当前页打开tampermonkey-用户脚本)。
@@ -436,7 +451,7 @@ Linear 原版只有深色；本站保留浅色模式（`data-theme="light"`）�
 ### UI 文案与结构
 - kicker：`Focus · 信息聚焦`；标题：`今日聚焦 / 本周聚焦 / 本月聚焦`（`h2` 只含标题文字，范围徽章在其外，保证可访问名干净）；范围徽章在归档不足时如实显示「近 7 天 · 已有 K 天归档」/「近 30 天 · 已有 K 天归档」。
 - 透明行：`候选 N 条 → 合并为 M 个事件 → 选出 K 条`。
-- 常显口径行：`同一事件只留 1 条（同一链接，或标题高度相似的多篇报道合并）；按源内名次分、多来源共现、持续在榜与时效综合排序，并限制每组与同一来源的条数。这不是原始热度榜。` + `<details>`「怎么选出」完整权重说明（合并项说明同厂商官网与视频、同来源跨天近重复会合并；版本号冲突或 GitHub 仓库不合并；配额说明每组 ≤3、同来源 ≤2、聚焦分 ≥30 才入选、不足不补）。
+- 常显口径行：`同一事件只留 1 条（同一链接，或标题高度相似的多篇报道合并）；按源内名次分、多来源共现、持续在榜与时效综合排序，并限制每组与同一来源的条数。这不是原始热度榜。` + `<details>`「怎么选出」完整权重说明（合并项说明同厂商官网与视频、同来源跨天近重复会合并；版本号冲突或 GitHub 仓库不合并；配额说明每组 ≤3、同来源 ≤2、聚焦分 ≥30 才入选、不足不补）；同一行右侧提供「完整口径与边界」链接 → `withBase("/about/#about-focus")`（`title` 含「关于本站，新窗口」）。
 - 理由 chips：`{sourceCount} 家来源报道`、`今日源内第 1`（周/月 `源内第 1`）、`在榜 {scoredDays} 天`、`官方首发`、`24 小时内`。不显示聚焦分数字。
 - 相关报道：`<details>`「另有 N 家来源报道」，只要 `relatedTotal > 0` 就渲染，summary 用 `relatedTotal`；有 `title/url` 的行是外链（`_blank` + `rel` + 「（新窗口）」提示），仅同链接收录的行显示来源点 + 来源名 + 「同链接收录」；`relatedTotal > related.length` 时末尾加「其余 N 家略」。
 - `FocusPeriodSwitch` 按钮带 `aria-pressed`、`aria-controls`，键盘支持左右方向键与 `Home`/`End`。
@@ -446,12 +461,12 @@ Linear 原版只有深色；本站保留浅色模式（`data-theme="light"`）�
 - 有归档但无达标条目（`days.length > 0 && entries.length === 0`）→ 日榜「今日没有达到入选门槛的条目」+ 说明「聚焦榜只收聚焦分 ≥ 30 的条目，不补低分条目」+ 切到周榜按钮；周/月如实说明「近 N 天已有 M 天归档，但没有条目达到入选门槛」+ 切换按钮。周/月档归档不足仍如实显示已有天数。
 
 ### 关于本站与已知边界
-- `/about/` 新增「信息聚焦」说明与已知不足（周/月榜随归档天数累积，月度窗口需约 30 天归档才完整；同系列活动不同场次可能合并；标题尾部系列名不剥离；短标题可能漏并；聚焦榜为构建期快照，不随隐藏源/已读变化）。
-- 标题尾部系列名/来源后缀不剥离（剥离会误并同系列不同期视频）；同活动不同场次标题（如 `…: Mirendil Office Hours` 与 `…: Modal Office Hours`，Jaccard 恰 0.6）可能误并，UI 通过展开「另有 N 家来源报道」让用户看到各来源标题。
+- `/about/` 新增「信息聚焦」说明与已知不足（周/月榜随归档天数累积，月度窗口需约 30 天归档才完整；同系列活动不同场次可能合并；标题尾部系列名不剥离；极短标题（任一侧总 token < 3）不参与聚类；聚焦榜为构建期快照，不随隐藏源/已读变化）。
+- 标题尾部系列名不剥离（剥离会误并同系列不同期视频）；尾部出版方后缀（如 ` - TechCrunch`、` | The Verge`）**仅在聚类分词前**按 28 个白名单出版方剥离（`stripPublisherSuffix`，不改展示标题）；短标题被长标题完整包含时按 containment（较短侧 ≥ 4 token、交集 ≥ 4 token 且比例 ≥ 0.85）合并，聚类阈值仍 0.6；极短标题（总 token < 3）不参与聚类；同活动不同场次标题（如 `…: Mirendil Office Hours` 与 `…: Modal Office Hours`，Jaccard 恰 0.6）可能误并，UI 通过展开「另有 N 家来源报道」让用户看到各来源标题。
 
 ## Known Gaps
 
-- 信息聚焦：标题近重复聚类阈值（0.6）、配额权重（每组 ≤3、同来源 ≤2、门槛 30）与高频词相对阈值（`max(400, 25%)`）为经验值，需用真实归档持续抽查误并/漏并；月榜在归档不足 30 天时只是「已有天数」口径；日榜达标条目可能少于 8 条甚至为空（不补低分条目）。中文粗体可用 Noto Sans SC 700 包，但正文避免 700。
+- 信息聚焦：标题近重复聚类阈值（0.6）、containment 阈值（0.85）、极短标题门槛（3 token）、出版方后缀白名单（28 个）与配额权重（每组 ≤3、同来源 ≤2、门槛 30）、高频词相对阈值（`max(400, 25%)`）为经验值，需用真实归档持续抽查误并/漏并；月榜在归档不足 30 天时只是「已有天数」口径；日榜达标条目可能少于 8 条甚至为空（不补低分条目）。中文粗体可用 Noto Sans SC 700 包，但正文避免 700。
 - Linear 原规范无浅色模式，本规范浅色色值为按同一阶梯逻辑补充，需在实现后做对比度与截图复核。
 - 来源身份色（`sourceColor`）不是 Linear 规范的一部分，保留但需收敛饱和度，避免与翠绿强调色竞争。
 - 不做营销页/落地页的大字号 hero；本规范的字号阶梯已按资讯面板收敛。

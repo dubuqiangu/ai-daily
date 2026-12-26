@@ -13,6 +13,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import type { FocusBoard as FocusBoardData, FocusPeriod } from "@/lib/focus";
 import type { SourceInfo } from "@/lib/types";
+import { withBase } from "@/lib/url";
 
 interface FocusBoardProps {
   boards: Record<FocusPeriod, FocusBoardData>;
@@ -79,33 +80,50 @@ export function FocusBoard({ boards, sources }: FocusBoardProps) {
           <Info className="mt-0.5 size-3 shrink-0 text-heat" aria-hidden />
           <span>{FOCUS_RULE_NOTE}</span>
         </p>
-        <details className="group mt-1">
-          <summary className="ms-5 inline-flex min-h-8 cursor-pointer list-none items-center gap-1 rounded-sm text-[11.5px] text-muted-foreground outline-none transition-colors select-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 sm:min-h-6">
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              className="size-3 shrink-0 transition-transform group-open:rotate-90"
-              aria-hidden
-            >
-              <path d="m9 18 6-6-6-6" />
-            </svg>
-            怎么选出
-          </summary>
-          <ul className="ms-5 mt-1 space-y-1 border-l border-hairline-soft pl-2.5 text-[11.5px] leading-relaxed text-muted-foreground">
-            {FOCUS_SCORE_RULES.map((rule) => (
-              <li key={rule.label}>
-                <span className="font-medium text-ink-secondary">{rule.label}</span>：{rule.detail}
+        <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5">
+          <details className="group">
+            <summary className="ms-5 inline-flex min-h-8 cursor-pointer list-none items-center gap-1 rounded-sm text-[11.5px] text-muted-foreground outline-none transition-colors select-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 sm:min-h-6">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                className="size-3 shrink-0 transition-transform group-open:rotate-90"
+                aria-hidden
+              >
+                <path d="m9 18 6-6-6-6" />
+              </svg>
+              怎么选出
+            </summary>
+            <ul className="ms-5 mt-1 space-y-1 border-l border-hairline-soft pl-2.5 text-[11.5px] leading-relaxed text-muted-foreground">
+              {FOCUS_SCORE_RULES.map((rule) => (
+                <li key={rule.label}>
+                  <span className="font-medium text-ink-secondary">{rule.label}</span>：{rule.detail}
+                </li>
+              ))}
+              <li>
+                周榜 / 月榜按已有归档天数计算：归档不足 7 / 30 天时按实际天数统计，不补足窗口。
               </li>
-            ))}
-            <li>
-              聚焦榜在构建期预先算好，不随信息源隐藏或已读状态变化；条目上不显示聚焦分数字。
-            </li>
-          </ul>
-        </details>
+              <li>
+                聚焦榜在构建期预先算好，不随信息源隐藏或已读状态变化；条目上不显示聚焦分数字。
+              </li>
+            </ul>
+          </details>
+          <a
+            href={withBase("/about/#about-focus")}
+            target="_blank"
+            rel="noopener noreferrer"
+            title="完整口径与边界（关于本站，新窗口）"
+            className="inline-flex min-h-8 items-center gap-0.5 rounded-sm text-[11.5px] text-muted-foreground underline decoration-hairline-strong underline-offset-2 outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 sm:min-h-6"
+          >
+            完整口径与边界
+            <span aria-hidden className="text-[10px] opacity-60">
+              ↗
+            </span>
+          </a>
+        </div>
       </div>
 
       {entries.length > 0 ? (

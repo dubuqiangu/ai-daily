@@ -1,4 +1,4 @@
-# 更新日志（第 1–19 轮）
+# 更新日志（第 1–20 轮）
 
 > 本文件保留历史迭代记录、旧数据快照、测试数量变化与改名历史。**现行规范与事实**以 [README](../README.md)、[DESIGN.md](../DESIGN.md)、[contract.md](contract.md)、[CONFIG.md](CONFIG.md)、[OPERATIONS.md](OPERATIONS.md)、[TESTING.md](TESTING.md) 为准；本文件中的数字与描述是当时口径，已过时的内容不再回改。
 
@@ -118,12 +118,12 @@
 | 2026-12-23 | 444 | 27 | |
 | 2026-12-24 | 459 | 27 | |
 | 2026-12-25 | 809 | 58 | 官方 31 源上线后首个满量快照 |
-| 2026-12-26 | 804 | 58 | `import-ai` HTTP 403 标 `stale`；`summarySource === "ai"` 0 条 |
+| 2026-12-26 | 804 | 58 | 第 19 轮口径：`import-ai` HTTP 403 标 `stale`；`summarySource === "ai"` 0 条。第 20 轮同日重抓为 792 条 / 58 源（45 正常、13 沿用上次 = 12 个 `yt-*` 503 + `import-ai` 403、0 失败），见第 20 轮条目 |
 
 ## 历史计数与旧值（已过时，勿引用）
 
-- **sitemap 地址数**：第 11 轮 10 个 → 第 12 轮后 11 个 → 当前 17 个（首页 + 6 分组 + `/daily/` + 8 期日报 + `/about/`），随日报期数增长。
-- **测试数量**：第 5 / 6 轮 41 项（9 文件）→ 第 7 轮 10 文件 78 项 → 第 9 轮 104 项（`markdown.test.ts` +7、`daily-overview.test.ts` +19）→ 第 10 轮 120 项（`weekly-board.test.ts` +16）→ 第 15 轮 143 项（`focus.test.ts` +23）→ 第 16 轮 158 项（15 文件；`focus.test.ts` 拆为 18 / 16 / 4）→ 第 17 轮 176 项（18 文件；新增 `groups` / `top-board-payload` / `url-parity` 等）→ 第 19 轮 184 项（19 文件；新增 `refresh-schedule.test.ts`）。
+- **sitemap 地址数**：第 11 轮 10 个 → 第 12 轮后 11 个 → 第 19 轮 17 个 → 第 20 轮 18 个（首页 + 6 分组 + `/daily/` + 8 期日报 + `/sources/` + `/about/`），随日报期数增长。
+- **测试数量**：第 5 / 6 轮 41 项（9 文件）→ 第 7 轮 10 文件 78 项 → 第 9 轮 104 项（`markdown.test.ts` +7、`daily-overview.test.ts` +19）→ 第 10 轮 120 项（`weekly-board.test.ts` +16）→ 第 15 轮 143 项（`focus.test.ts` +23）→ 第 16 轮 158 项（15 文件；`focus.test.ts` 拆为 18 / 16 / 4）→ 第 17 轮 176 项（18 文件；新增 `groups` / `top-board-payload` / `url-parity` 等）→ 第 19 轮 184 项（19 文件；新增 `refresh-schedule.test.ts`）→ 第 20 轮 226 项（22 文件；新增 `focus-tokens` 13 / `group-rss` 10 / `http` 13，`focus-clustering` 20 → 22、`seo` 11 → 15）。
 - **旧测试计数/旧快照**：README 曾写「最新一期 2026-12-20（473 条 / 27 源）」「`diagnose:strict` 2026-12-20 实测退出 0」；DESIGN 曾写 sitemap「总数仍为 10 个地址」；界面修复记录中的「5 组独立折叠 / 5 个分组页」「Newsletter 173 条」均为当时快照。
 - **旧 aria-label / 导航文案**：Header logo `aria-label="AI 日报 · 返回总览"`（第 6 轮）→ 现「AI 日报 · 返回聚焦首页（新窗口）」；导航首项「总览」→「聚焦」（第 15 轮）；眉题「每日情报」→「AI 日报 · 每 2 小时更新」（第 11 轮）。
 - **旧热榜说明行**：第 10 轮为「Newsletter 与中文源暂未提供排名分…」；第 11 轮补全为「Newsletter、中文源与官方动态…」（第 12 轮加入官方组、第 14 轮改名）。
@@ -154,3 +154,31 @@
 - **注释同步**：`src/lib/refresh.ts` 文件头与 `checkNow` 注释补充 `latest` 由 `FreshnessNotice` 决定展示时长（约 5 秒后隐藏提示条并在下一次抓取窗口恢复），逻辑未改。
 - **测试**：新增 `tests/refresh-schedule.test.ts`（8 项）覆盖常量、偶数小时窗口内 / 恰好等于窗口时刻 / 奇数小时 / 跨 UTC 日界 / 午夜整点 / 真实数据时刻，以及返回值严格大于入参且为 UTC 偶数小时第 12 分钟整；测试数量 19 文件 / 184 项。
 - **文档**：`README.md`、`docs/TESTING.md`、`docs/OPERATIONS.md`、`docs/contract.md`、`DESIGN.md` 同步新行为与测试数量；README 文档索引与 CHANGELOG 标题改为第 1–19 轮。
+
+## 第 20 轮（2026-12-26：来源状态页、分组 RSS、SEO 与聚类加固）
+
+### 页面与导航
+- **来源状态页 `/sources/`**（新增 `src/pages/sources.astro`，纯静态 SSR、不挂内容岛）：只读 `data/latest.json` 既有字段（`generatedAt`、`items.length`、`sources[].id/label/group/site/ok/stale/error/fetchedCount/itemCount/heatMode`），不新增数据字段与导航项。内容：页头（抓取时间与口径说明）→ 概览五项（启用来源 / 正常 / 沿用上次 / 失败 / 当前条目）→ 6 个分组页内锚点 `#<group.id>` → 每个分组一个面板（分组名、`N 个源 · M 条`、「进入分组页」/「本组 RSS」）→ 每来源行：状态徽标（正常 / 沿用上次 / 失败）、来源名官网外链、`heatMode: cumulative` 标「累计型指标 · 不计分」、条目数（「沿用 M 条」或「抓取 N → 保留 M 条」）、错误首行（截两行，完整首行放 `title`）；页尾链接 `/about/#about-sources`、`/about/`、`/`。
+- **分组页头部入口**（`src/pages/group/[group].astro`）：标题行新增来源数徽标；新增「本组 RSS」→ `/group/<id>/rss.xml` 与「来源状态」→ `/sources/#<id>` 两个站内链接（新窗口，`h-10` 移动 / `sm:h-8` 桌面）。
+- **入口与页脚**：页脚底部信息行新增「来源状态」链接，「数据说明」新增「订阅与来源」条目；`FailedSources` 新增「查看全部来源状态 →」；`/about/#about-sources` 新增来源状态页链接；聚焦榜「怎么选出」同行新增「完整口径与边界」→ `/about/#about-focus`。
+
+### 分发与 SEO
+- **分组 RSS**：新增 `src/lib/group-rss.ts`（`GROUP_RSS_MAX_ITEMS = 30`、`GROUP_RSS_DESCRIPTION_MAX_LENGTH = 300`、`GROUP_RSS_CHANNEL_SUFFIX`、`buildGroupRssItems` / `buildGroupRssChannel` / `buildGroupRssXml`）与 `src/pages/group/[group]/rss.xml.ts`；6 个分组各一份，按契约 v2 排序取前 30 条，`description` 为「来源：<label>。」+ 摘要（截 300 字），`pubDate` 取 `publishedAt`、缺失或非法回退 `generatedAt`，频道 `title` 为 `AI 日报 · <分组 label>`、`description` 后缀「；由 GitHub Actions 定时抓取（可能延迟）」、`lastBuildDate` = `generatedAt`（UTC）；无 `SITE_URL` 退回带 `BASE_PATH` 相对路径；空分组仍输出合法空频道。分组页 `<head>` 同时声明总 RSS 与本组 RSS 的 `alternate`。
+- **CollectionPage JSON-LD**：`src/lib/seo.ts` 新增 `buildCollectionPageJsonLd`，首页与分组页输出 `CollectionPage`（`mainEntity` 为 `ItemList`，按 `sortByRank` 取前 10 条合法 http(s) 条目、`position` 从 1 递增；无合法条目时省略 `mainEntity`；`isPartOf` 指回 `WebSite`）。
+- **robots 与 sitemap**：`Layout.astro` 为非 `noindex` 页输出 `<meta name="robots" content="max-image-preview:large">`（`/search/`、404 保持 `noindex`）；`sitemap.xml` 加入 `/sources/`（`lastmod` = `generatedAt` 东八区日期），`/about/` 改为不输出 `lastmod`，当前 18 个地址。
+
+### 排序质量
+- **短标题门槛与 containment**（`src/lib/focus-tokens.ts`）：导出 `MIN_TOKENS_FOR_CLUSTER = 3` 与 `CONTAINMENT_THRESHOLD = 0.85`；任一侧总 token < 3 时相似度为 0（不参与聚类）；containment 需较短侧 ≥ 4 token、交集 ≥ 4 token 且比例 ≥ 0.85 才生效，与三路 Jaccard 取最大；数字冲突优先返回 0；聚类阈值仍 0.6。
+- **出版方后缀剥离**：新增 `stripPublisherSuffix`，仅剥离最后一个 ` - ` / ` | ` / ` – ` / ` — ` 分隔后、尾部命中 28 个白名单出版方（TechCrunch、The Verge、36氪、机器之心、量子位、IT之家 等）的后缀，剩余正文不足 2 字符则保留原题；`focus-cluster.ts` 的 `collectUnitTitles` 在 `tokenizeTitle` 前调用，只改聚类输入，不改展示标题。
+
+### 抓取可靠性
+- **可识别 UA**（`scripts/lib/http.ts`）：默认 UA 由浏览器 UA 改为 `ai-daily-fetcher/1.0 (+https://github.com/dubuqiangu/ai-daily)`；`resolveUserAgent` 优先级为显式 `options.userAgent` > 环境变量 `FETCH_USER_AGENT`（trim 非空）> 默认；`fetch.yml` 当前未注入该变量。
+- **重试策略**：`DEFAULT_ATTEMPTS = 3`、`RETRY_BASE_DELAY_MS = 800`、`RETRY_JITTER_MS = 1200`、`MAX_RETRY_AFTER_MS = 10_000`；仅 408 / 429 / 5xx 与网络错误 / 超时重试（其余 4xx 不重试）；`parseRetryAfterMs` 支持秒 / 小数秒 / HTTP-date（过去日期为 0），非法/空/负数返回 null；无合法 `Retry-After` 时按 `800ms × attempt + 0–1200ms` 抖动退避；`HttpError` 新增 `retryAfterMs`。
+- **配置注释**：`sources.yaml` 第 68 行 `official-recent` 注释由「低频源放宽到 45 天」改为「低频源放宽到 30 天」（与预设 `maxAgeDays: 30` 一致；三个低频源源级仍为 45 天，配置值未变）。
+- **当前快照（2026-12-26T04:58:52Z）**：792 条 / 58 源，45 个正常、13 个沿用上次（12 个官方 YouTube 频道 `yt-*` HTTP 503 + `import-ai` HTTP 403）、0 个失败；前一日 `2026-12-25` 为 809 条 / 58 源（全部正常）。
+
+### 测试
+- 新增 `tests/focus-tokens.test.ts`（13 项）、`tests/group-rss.test.ts`（10 项）、`tests/http.test.ts`（13 项）；`tests/focus-clustering.test.ts` 20 → 22 项（出版方后缀剥离与极短标题端到端用例）；`tests/seo.test.ts` 11 → 15 项（CollectionPage 用例）；共 **22 文件 / 226 项**。
+
+### 文档
+- `README.md`、`DESIGN.md`、`docs/contract.md`、`docs/CONFIG.md`、`docs/OPERATIONS.md`、`docs/TESTING.md` 与 `docs/CHANGELOG.md` 同步本轮全部改动：来源状态页、分组页头部入口与页脚入口、6 个分组 RSS、CollectionPage JSON-LD 与 `max-image-preview:large`、sitemap 18 地址、聚类加固、UA 与重试策略、`FETCH_USER_AGENT`、22 文件 226 项测试与当前快照（792 条 / 58 源，13 沿用上次、0 失败）；README 文档索引与 CHANGELOG 标题改为第 1–20 轮。

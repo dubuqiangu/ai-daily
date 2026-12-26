@@ -16,7 +16,7 @@
 步骤顺序：
 
 1. `Checkout`（`fetch-depth: 0`，`git pull --rebase` 需要完整历史）→ `Setup Node 20` → `npm ci`。
-2. `Fetch sources`：`npm run fetch`，注入 `RSSHUB_BASE_URL`、`S2_API_KEY`。全源失败时 fetch 非零退出且不写盘，后续步骤不再执行（不会提交坏数据）。
+2. `Fetch sources`：`npm run fetch`，注入 `RSSHUB_BASE_URL`、`S2_API_KEY`。全源失败时 fetch 非零退出且不写盘，后续步骤不再执行（不会提交坏数据）。抓取请求默认使用可识别 UA `ai-daily-fetcher/1.0 (+https://github.com/dubuqiangu/ai-daily)`；`fetch.yml` 当前未注入 `FETCH_USER_AGENT`，个别源拦截默认 UA 时需在 `Fetch sources` 步骤的 `env` 中自行添加（见 [CONFIG.md](CONFIG.md#环境变量env)）。
 3. `Generate daily digest`：`npm run daily`，注入 `ENABLE_AI_SUMMARY`（未配置默认 `'0'`）、`LLM_BASE_URL`、`LLM_API_KEY`（回退 `secrets.FURRYVG_NIM_API_KEY`）、`LLM_MODEL`；`continue-on-error: true`——AI 概要失败（缺 key、超时、解析失败）只把步骤标黄，不阻断已抓数据的提交。
 4. `Diagnose data`：`node scripts/diagnose.mjs --summary`，摘要追加写入 job summary（exit 0，非硬门禁）。
 5. 门禁（用本轮新数据）：`npm run typecheck` → `npm run test` → `npm run build`（`BASE_PATH=/${{ github.event.repository.name }}`、`SITE_URL=https://${{ github.repository_owner }}.github.io`）；任一失败则不提交，保证仓库数据与前端始终可构建。
@@ -27,6 +27,17 @@
    - 提交信息 `chore(data): update feed <UTC 时间>`，推送到当前分支（`HEAD:${GITHUB_REF_NAME}`）。
 7. `Report failure issue`（`if: failure()`，`continue-on-error: true`）：在仓库创建或评论固定标题 `[ops] 定时抓取失败` 的 issue（已有 open 则追加评论，不重复建），正文含运行链接、触发事件、commit、失败时间（UTC）。
 8. `Close failure issue on success`（`if: success()`，`continue-on-error: true`）：若存在 open 的 `[ops] 定时抓取失败` issue，评论本次恢复链接并关闭。两个 issue 步骤都 `continue-on-error`，不影响原始成功/失败状态。
+
+## 抓取重试与可识别 UA
+
+抓取统一走 `scripts/lib/http.ts`（`fetchText` / `fetchTextWithRetry` / `fetchJson`）：
+
+- **可识别 UA**：默认 `ai-daily-fetcher/1.0 (+https://github.com/dubuqiangu/ai-daily)`，不再伪装浏览器 UA；优先级为显式 `options.userAgent` > 环境变量 `FETCH_USER_AGENT`（trim 非空）> 默认。便于源站识别与放行；个别源拦截默认 UA 时用 `FETCH_USER_AGENT` 覆盖，无需改代码。
+- **重试次数**：默认 `DEFAULT_ATTEMPTS = 3`（含首次请求）。
+- **可重试范围**：仅 HTTP `408` / `429` / `5xx` 与网络错误 / 超时重试；其余 4xx（含 403 / 404）**不重试**，直接判该源失败（`stale` / `error`）。
+- **等待策略**：响应带合法 `Retry-After`（秒数 / 小数秒 / HTTP-date）时优先遵守，过去日期视为 0；否则按 `RETRY_BASE_DELAY_MS * attempt + Math.random() * RETRY_JITTER_MS`（800ms × 第几次 + 0–1200ms 抖动）线性退避。所有等待时间上限 `MAX_RETRY_AFTER_MS = 10_000`（10 秒）。
+- **可观测**：`HttpError` 带 `status` / `url` / `retryAfterMs`；重试耗尽后的错误文本仍形如 `HTTP 503 for https://...`，写入 `latest.json` 的 `sources[].error` 并显示在 `/sources/`。
+- 纯函数 `parseRetryAfterMs`、`isRetryableStatus`、`computeRetryDelayMs`、`resolveUserAgent` 由 `tests/http.test.ts` 覆盖。
 
 ## 定时触发为什么不准时
 
@@ -71,7 +82,7 @@ node scripts/diagnose.mjs --summary   # 额外输出 GFM 健康摘要：有 GITH
 - `--summary` 的摘要由导出的纯函数 `buildMarkdownSummary` 生成（测试可直接 import），主流程有 `resolve(process.argv[1]) === fileURLToPath(import.meta.url)` 守卫，import 不会触发运行。
 - 「每日 MD 是否存在」按**数据抓取时间对应的 Asia/Shanghai 日期**（`latest.json` 的 `generatedAt`）判断：若 `data` 更新后还没跑 `npm run daily`，会报一条对应日期 MD 缺失的 WARN。
 - 输出内容：总条目、源数量与状态（ok / stale / fail）、源 `itemCount` 合计（归属贡献数，可大于条目数）、无 URL 与非 http(s) URL 计数、`heat` 为 null 计数、数据日期对应的每日 MD 是否存在、逐源明细（`itemCount` / `contributed` / `primary` / `withHeat` / `withHeatScore` 等）、group stats、各 host 分布 top 15、源域名直链统计（RSS 发布方链向自家域名属正常，只有聚合站 Techmeme/AIHOT/Trendshift 自链才报 WARN）、摘要来源与跨源合并条目统计；加 `--summary` 额外输出「## ai-daily 数据健康摘要」Markdown（源状态表 / 分组表 / 告警；表格单元格转义 `|` 与换行，error 截断 120 字），写入 `GITHUB_STEP_SUMMARY` 或 stdout。
-- **当前实测（2026-12-26 数据）**：`import-ai` 抓取返回 HTTP 403，`data/latest.json` 中该源 `ok:false`、`stale:true`、`error: "HTTP 403 for https://importai.substack.com/feed"`；因此 `npm run diagnose:strict` 预期退出 1（有 WARN），普通 `npm run diagnose` 退出 0。`fetch.yml` 的 `Diagnose data` 步骤用的是非 strict 模式（exit 0），不会因此失败。
+- **当前实测（2026-12-26 数据）**：45 个源正常、13 个源沿用上次、0 个失败。其中 12 个官方 YouTube 频道（`yt-openai`、`yt-deepmind`、`yt-microsoft-research`、`yt-huggingface`、`yt-mistral`、`yt-cohere`、`yt-runway`、`yt-elevenlabs`、`yt-databricks`、`yt-figure`、`yt-suno`、`yt-qwen`）抓取返回 HTTP 503，`import-ai` 抓取返回 HTTP 403；这些源在 `data/latest.json` 中 `ok:false`、`stale:true` 并带 `error`（如 `HTTP 403 for https://importai.substack.com/feed`），条目沿用上一轮。因此 `npm run diagnose:strict` 预期退出 1（有 WARN），普通 `npm run diagnose` 退出 0。`fetch.yml` 的 `Diagnose data` 步骤用的是非 strict 模式（exit 0），不会因此失败。
 
 ## 刷新与数据更新
 
@@ -86,6 +97,16 @@ node scripts/diagnose.mjs --summary   # 额外输出 GFM 健康摘要：有 GITH
 - **页面重新可见时静默检查**：`RefreshButton` 监听 `visibilitychange`，页面重新可见且距上次检查超过 5 分钟时静默拉取 `meta.json`；有新版本只在页面右下角弹出非侵入提示「发现新版本 / 点击刷新 / 关闭」，不强制自动刷新；静默检查失败不打扰阅读。日报页总览卡内的刷新按钮复用同一 hook 但关闭可见性监听（`watchVisibility: false`），不重复请求。
 - **真正更新数据**：`fetch.yml` 定时（cron `7 */2 * * *`，尽力而为）抓取并支持手动 `workflow_dispatch`；提交 `data/` 与 `docs/daily/` 后由 `pages.yml` 重新构建部署（`fetch` 成功完成也会通过 `workflow_run` 触发一次部署），刷新按钮才能看到新的 `generatedAt`。本地更新可跑 `npm run refresh`（先 `npm run fetch` 再 `npm run daily`），再 `npm run build`。
 - **更新频率与归档口径**：数据按定时任务抓取并重算当天日报（当天归档 `data/YYYY-MM-DD.json` 与 `docs/daily/<date>.md` 被当日最新快照覆盖），历史日期以归档为准；站点文案只写「定时更新（可能延迟）」，不承诺固定间隔，页面始终显示实际抓取时间（禁用词口径见 [DESIGN.md](../DESIGN.md#首屏定位srcpagesindexastrolayoutastrorssxmlts)）。
+
+## 发布后检查（来源状态、分组 RSS 与 sitemap）
+
+站点是纯静态产物；发布后（或本地 `npm run build && npm run preview` 后）可按下面几项快速核对：
+
+- **`/sources/` 来源状态页**：打开 `/sources/`，顶部概览应与 `data/latest.json` 的 `sources` 计数一致（启用来源 / 正常 / 沿用上次 / 失败 / 当前条目）；6 个分组锚点 `#github` … `#cn` 可跳到对应分组节；每个来源行有状态徽标（正常 / 沿用上次 / 失败）、官网外链、条目数（沿用标「沿用 M 条」，抓取数与保留数不同标「抓取 N → 保留 M 条」）、累计型源标「累计型指标 · 不计分」、失败源显示错误首行；页尾链接到 `/about/#about-sources`、`/about/`、`/`。入口：页脚「来源状态」、失败来源卡「查看全部来源状态 →」、`/about/#about-sources`、分组页头部「来源状态」。
+- **分组 RSS**：6 个地址 `/group/<id>/rss.xml`（`github` / `ai-news` / `official` / `papers` / `newsletter` / `cn`）应返回 `application/rss+xml; charset=utf-8`；频道 `title` 为 `AI 日报 · <分组 label>`、`description` 为分组描述 +「；由 GitHub Actions 定时抓取（可能延迟）」、`lastBuildDate` 为 `generatedAt`（UTC）、`atom:link rel="self"` 指向本组 `rss.xml`；条目最多 30 条，按 `heatScore` 降序 → `publishedAt` 降序 → `id` 排序，`description` 为「来源：<label>。」+ 摘要（截 300 字），`pubDate` 取 `publishedAt`、缺失或非法回退 `generatedAt`；分组无条目时仍为合法空频道。分组页 `<head>` 同时有总 RSS 与本组 RSS 的 `<link rel="alternate" type="application/rss+xml">`。
+- **sitemap**：`/sitemap.xml` 当前共 18 个地址（首页 1 + 6 个分组 + `/daily/` 1 + 8 期日报 + `/sources/` 1 + `/about/` 1），随日报期数增长；`/sources/` 带 `lastmod`（= `feed.generatedAt` 的东八区日期），`/about/` 不带 `lastmod`；不含 `/search/` 与 `404`。
+- **SEO head**：非 `noindex` 页输出 `<meta name="robots" content="max-image-preview:large">`；`/search/` 与 404 保持 `noindex`；首页与分组页 JSON-LD 含 `CollectionPage`（`mainEntity` 为最多前 10 条合法 http(s) 条目的 `ItemList`，无合法条目时省略 `mainEntity`，`isPartOf` 指回 `WebSite`）。
+- **本地构建时注意**：不配置 `SITE_URL` 时，`/rss.xml`、分组 RSS 与 `/sitemap.xml` 退回带 `BASE_PATH` 的站内相对路径，JSON-LD / canonical 整体跳过；带 `BASE_PATH=/ai-daily` 与 `SITE_URL` 构建时以上地址应带前缀且为绝对地址。
 
 ## 手动触发与本地验证
 
@@ -103,10 +124,14 @@ node scripts/diagnose.mjs --summary   # 额外输出 GFM 健康摘要：有 GITH
 - 根因：用户浏览器 Tampermonkey 脚本「网页加速器」（instant.page 分支，uid `51fe3af3`）开启「加速链接在当前页打开」（`enable_target_self: true`）时，在 `mouseover` 65ms 后对任意链接执行 `linkElement.target = '_self'`，导致悬停后点击偶发同页打开。
 - 解决：在 Tampermonkey 中取消勾选该选项或对该站禁用脚本（站点侧无法阻止用户脚本改写 DOM 属性）。站点规则见 [DESIGN.md](../DESIGN.md)「站内链接新标签页规范」。
 
-### `import-ai` 抓取 HTTP 403（stale）
+### 某源抓取失败（HTTP 403 / 503 等）
 
-- 2026-12-26 数据中 `import-ai`（`https://importai.substack.com/feed`）返回 HTTP 403；`fetch-all.ts` 按部分源失败处理：沿用上一轮该源条目并标 `ok:false, stale:true, error`，不中断其他源。
-- 影响：`diagnose:strict` 退出 1（预期）；页面该源条目仍可见（沿用上次）。上游恢复后下一轮抓取自动回到 `ok:true`；若长期 403，可考虑换镜像端点或暂时 `enabled: false`。
+- 先看 `/sources/` 来源状态页或 `data/latest.json` 的 `sources[]`：失败源为 `ok:false`，`stale:true` 表示沿用上一轮条目（`itemCount` 为沿用条数、`fetchedCount` 为 0），`error` 是错误首行（`/sources/` 只展示首行，完整文本在 `latest.json`）。`/sources/` 顶部概览直接给出正常 / 沿用上次 / 失败计数。
+- **HTTP 503**：属可重试状态，`fetchTextWithRetry` 已自动重试 3 次（含 `Retry-After` 与退避，上限 10 秒/次）；仍失败多为上游临时不可用或限流，通常下一轮自动恢复。2026-12-26 数据中 12 个官方 YouTube 频道（`yt-*`）即属此类，沿用上次内容并标 `stale`。
+- **HTTP 403 / 404**：属不可重试的 4xx，直接判该源失败并沿用上次，不浪费时间重试。若确认是源站拦截默认 UA（`ai-daily-fetcher/1.0`），本地在 `.env` 或环境变量设 `FETCH_USER_AGENT` 覆盖；云端在 `fetch.yml` 的 `Fetch sources` 步骤 `env` 中加入 `FETCH_USER_AGENT` 后重跑。
+- **长期失败**：换镜像端点、调整源配置，或暂时把该源 `enabled: false`（改 `sources.yaml` 后跑 `npm run test` 与 `npm run build` 确认）。
+- **2026-12-26 实例**：`import-ai`（`https://importai.substack.com/feed`）返回 HTTP 403，`fetch-all.ts` 按部分源失败处理：沿用上一轮该源条目并标 `ok:false, stale:true, error`，不中断其他源；上游恢复后下一轮抓取自动回到 `ok:true`。
+- 影响：存在 `stale` / `fail` 源时 `diagnose:strict` 退出 1（预期）；`/sources/` 页面与失败来源卡仍可看到该源状态与沿用条目。
 
 ### 公共 RSSHub 403
 

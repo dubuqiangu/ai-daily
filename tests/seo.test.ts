@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   buildArticleJsonLd,
   buildCanonical,
+  buildCollectionPageJsonLd,
   buildOpenGraph,
   buildWebsiteJsonLd,
   clampText,
@@ -196,6 +197,112 @@ test("buildArticleJsonLd 的 isPartOf 指回 WebSite，publisher 为 Organizatio
     name: "AI 日报",
     url: "https://example-user.github.io/ai-daily/",
   });
+});
+
+test("buildCollectionPageJsonLd 输出 CollectionPage + ItemList（position 从 1 递增，isPartOf 指回 WebSite）", () => {
+  const collection = buildCollectionPageJsonLd({
+    name: "AI 日报 · GitHub 热榜",
+    description: "趋势仓库与社区热门项目",
+    url: "https://example-user.github.io/ai-daily/group/github/",
+    items: [
+      { name: "仓库 A", url: "https://github.com/example/a" },
+      { name: "仓库 B", url: "https://github.com/example/b" },
+    ],
+    websiteUrl: "https://example-user.github.io/ai-daily/",
+    websiteName: "AI 日报",
+  });
+
+  assert.equal(collection["@context"], "https://schema.org");
+  assert.equal(collection["@type"], "CollectionPage");
+  assert.equal(collection.name, "AI 日报 · GitHub 热榜");
+  assert.equal(collection.description, "趋势仓库与社区热门项目");
+  assert.equal(collection.url, "https://example-user.github.io/ai-daily/group/github/");
+  assert.equal(collection.inLanguage, "zh-CN");
+  assert.deepEqual(collection.isPartOf, {
+    "@type": "WebSite",
+    name: "AI 日报",
+    url: "https://example-user.github.io/ai-daily/",
+  });
+  assert.deepEqual(collection.mainEntity, {
+    "@type": "ItemList",
+    numberOfItems: 2,
+    itemListElement: [
+      { "@type": "ListItem", position: 1, name: "仓库 A", url: "https://github.com/example/a" },
+      { "@type": "ListItem", position: 2, name: "仓库 B", url: "https://github.com/example/b" },
+    ],
+  });
+});
+
+test("buildCollectionPageJsonLd 空 items 时不输出 mainEntity", () => {
+  const collection = buildCollectionPageJsonLd({
+    name: "今日 AI 与开源热点",
+    description: "站点说明",
+    url: "https://example-user.github.io/ai-daily/",
+    items: [],
+    websiteUrl: "https://example-user.github.io/ai-daily/",
+  });
+  assert.equal(Object.hasOwn(collection, "mainEntity"), false);
+  assert.equal(collection["@type"], "CollectionPage");
+  assert.deepEqual(collection.isPartOf, {
+    "@type": "WebSite",
+    name: "AI 日报",
+    url: "https://example-user.github.io/ai-daily/",
+  });
+});
+
+test("buildCollectionPageJsonLd 跳过非 http(s) 或非法 URL 的条目，position 保持连续", () => {
+  const collection = buildCollectionPageJsonLd({
+    name: "聚合",
+    description: "说明",
+    url: "https://example-user.github.io/ai-daily/",
+    items: [
+      { name: "非法", url: "not a url" },
+      { name: "脚本", url: "javascript:alert(1)" },
+      { name: "FTP", url: "ftp://example.com/file" },
+      { name: "相对地址", url: "/group/github/" },
+      { name: "合法一", url: "https://example.com/1" },
+      { name: "合法二", url: "http://example.com/2" },
+    ],
+    websiteUrl: "https://example-user.github.io/ai-daily/",
+    websiteName: "AI 日报",
+  });
+  const mainEntity = collection.mainEntity as {
+    numberOfItems: number;
+    itemListElement: Array<{ position: number; name: string; url: string }>;
+  };
+  assert.equal(mainEntity.numberOfItems, 2);
+  assert.deepEqual(
+    mainEntity.itemListElement.map((item) => ({ position: item.position, name: item.name })),
+    [
+      { position: 1, name: "合法一" },
+      { position: 2, name: "合法二" },
+    ],
+  );
+});
+
+test("buildCollectionPageJsonLd 最多收录前 10 条合法条目", () => {
+  const items = Array.from({ length: 15 }, (_, index) => ({
+    name: `条目 ${index + 1}`,
+    url: `https://example.com/${index + 1}`,
+  }));
+  const collection = buildCollectionPageJsonLd({
+    name: "聚合",
+    description: "说明",
+    url: "https://example-user.github.io/ai-daily/",
+    items,
+    websiteUrl: "https://example-user.github.io/ai-daily/",
+    websiteName: "AI 日报",
+  });
+  const mainEntity = collection.mainEntity as {
+    numberOfItems: number;
+    itemListElement: Array<{ position: number; name: string; url: string }>;
+  };
+  assert.equal(mainEntity.numberOfItems, 10);
+  assert.equal(mainEntity.itemListElement.length, 10);
+  assert.equal(mainEntity.itemListElement[0].name, "条目 1");
+  assert.equal(mainEntity.itemListElement[9].name, "条目 10");
+  assert.equal(mainEntity.itemListElement[9].position, 10);
+  assert.equal(mainEntity.itemListElement.some((item) => item.name === "条目 11"), false);
 });
 
 test("clampText 按码点截断不切坏 emoji/代理对，超长时补省略号", () => {

@@ -28,8 +28,11 @@
 | `LLM_MODEL` | 模型名；当前实测 `z-ai/glm-5.3-flash`（reasoning 模型：响应会先消耗一部分 `max_tokens` 输出 `reasoning_content`，仅用于诊断，不当作概要；`scripts/lib/ai-summary.ts` 已为逐条概要预留 `max(800, 条目数×200)`（上限 6000）、今日概要预留 4000） |
 | `RSSHUB_BASE_URL` | 可选，自建 RSSHub 实例地址（`type: rsshub` 的源使用，`fetch` 步骤读取） |
 | `S2_API_KEY` | 可选，Semantic Scholar 免费 API key（开启 `semantic-scholar` 时由 `fetch` 步骤使用，请求自动带 `x-api-key`） |
+| `FETCH_USER_AGENT` | 可选，覆盖抓取请求的 `User-Agent`（`scripts/lib/http.ts` 的 `resolveUserAgent`：显式 `options.userAgent` > 该环境变量（trim 非空）> 默认 `ai-daily-fetcher/1.0 (+https://github.com/dubuqiangu/ai-daily)`）。默认 UA 可被源站识别与放行；仅个别源拦截该 UA 时临时覆盖，无需改代码。`.env` 会加载任意合法键（未在 `.env.example` 预置，需要时手动追加）；云端 `fetch.yml` 当前**未**注入该变量，需在 `Fetch sources` 步骤的 `env` 里自行添加 `FETCH_USER_AGENT`（或在仓库 Settings → Secrets and variables → Actions 配置后引用） |
 
 `BASE_PATH` / `SITE_URL` 仅构建期使用：`BASE_PATH` 为子路径前缀（项目站为 `/<仓库名>`），`SITE_URL` 为站点源（如 `https://<owner>.github.io`）；两者未配置时站点输出相对路径并跳过 canonical / JSON-LD（详见 [contract.md](contract.md#构建期静态端点)）。
+
+抓取请求的 `User-Agent` 由 `scripts/lib/http.ts` 统一解析：显式 `options.userAgent` > 环境变量 `FETCH_USER_AGENT`（trim 非空）> 默认 `ai-daily-fetcher/1.0 (+https://github.com/dubuqiangu/ai-daily)`。默认 UA 可被源站识别与放行；仅个别源拦截该 UA 时用 `FETCH_USER_AGENT` 临时覆盖。本地可在 `.env` 追加（`loadDotEnv` 会读取任意合法键）；云端 `fetch.yml` 当前未注入该变量，需在 `Fetch sources` 步骤的 `env` 中自行添加。
 
 ## GitHub Actions Secrets
 
@@ -122,7 +125,7 @@ daily:
 | `newsletter-weekly` | `maxAgeDays: 35`（周更源两期之间不被清空） | `import-ai` |
 | `papers-recent` | `maxAgeDays: 14` | `hf-papers`、`alphaxiv`、`papers-cool`、`arxiv`（以及未启用的 `semantic-scholar`） |
 | `cn-recent` | `maxAgeDays: 7`（不加关键词白名单，避免漏中文 AI 新闻） | `jiqizhixin`、`qbitai`、`aibase`、`ai-bot`；`aiguanchao` 复用其 7 天窗口并叠加中文 AI 白名单 |
-| `official-recent` | `maxAgeDays: 30` | 官方博客 `elevenlabs-blog`、`ai2-blog`、`suno-blog`、`github-ai-ml` 与全部 14 个官方 YouTube 频道（以及未启用的 `x-openai`、`weibo-moonshot`、`bili-moonshot`）；高频官方源在源级用 `filter.maxAgeDays` 收窄（14/21 天），低频源放宽（45 天） |
+| `official-recent` | `maxAgeDays: 30` | 官方博客 `elevenlabs-blog`、`ai2-blog`、`suno-blog`、`github-ai-ml` 与全部 14 个官方 YouTube 频道（以及未启用的 `x-openai`、`weibo-moonshot`、`bili-moonshot`）；高频官方源在源级用 `filter.maxAgeDays` 收窄（14/21 天），低频源在源级放宽（`microsoft-research` / `cursor-changelog` / `apple-ml` 为 45 天；预设本身 `maxAgeDays: 30`，`sources.yaml` 第 68 行注释已同步为「低频源放宽到 30 天」） |
 
 其他源级 `filter` 覆盖：
 
@@ -130,7 +133,7 @@ daily:
 - `hellogithub`：`heatMode: cumulative`（累计点击）；`maxAgeDays: 30` + AI 关键词白名单（AI/大模型/模型/机器学习/深度学习/神经网络/强化学习/智能体/agent/LLM/GPT/OpenAI/Claude/ChatGPT/Gemini/DeepSeek/Qwen/通义/Kimi/开源模型/算力/芯片/具身/机器人/生成式/多模态），只保留 AI 相关项目（2026-12-20 实测：抓取 20 条 → 30 天窗口 + 关键词白名单后保留 5 条）。
 - `hacker-news`：2026-12-20 实测给 Algolia URL 加 `hitsPerPage=50` 后抓取 30 条（原 20 条），但经 `ai-news-keywords` 过滤后仍为 6 条，无实际效果，已恢复原 URL `https://hn.algolia.com/api/v1/search?tags=front_page`。
 - `aihot`、`marktechpost`：`maxAgeDays: 14`。
-- 官方博客（`official` 分组）：`openai-news`（feed 1492 条 ~918KB，必须收窄）、`huggingface-blog` 用 `maxAgeDays: 14`；`anthropic-claude`、`google-deepmind`、`google-ai-blog`、`google-research`、`nvidia-blog`、`mistral-blog`、`aws-ml` 用 `21`；`microsoft-research`、`cursor-changelog`、`apple-ml` 等低频源放宽到 `45`；`meta-newsroom` 是综合新闻，用 `filterPreset: ai-news-keywords`；其余官方博客与全部官方 YouTube 频道用 `official-recent`（30 天）。
+- 官方博客（`official` 分组）：`openai-news`（feed 1492 条 ~918KB，必须收窄）、`huggingface-blog` 用 `maxAgeDays: 14`；`anthropic-claude`、`google-deepmind`、`google-ai-blog`、`google-research`、`nvidia-blog`、`mistral-blog`、`aws-ml` 用 `21`；`microsoft-research`、`cursor-changelog`、`apple-ml` 三个低频源放宽到 `45`；`meta-newsroom` 是综合新闻，用 `filterPreset: ai-news-keywords`；其余官方博客与全部官方 YouTube 频道用 `official-recent`（30 天）。
 - 榜单类源（`github-trending`、`trendshift`、`hotrepo`）没有发布时间，不做 `maxAgeDays` 过滤。
 
 ### 新增源示例（零代码：RSS / Atom / RSSHub）
@@ -164,15 +167,15 @@ daily:
 
 ## 当前源状态（以 sources.yaml 为准）
 
-当前（2026-12-25 配置，2026-12-26 数据）**启用 58 个**（原 27 个 + 新增官方 31 个），另有 **6 个未启用**，共 64 个。各源实测数据以 `data/latest.json` 为准；下表的「当轮 N 条」是 2026-12-20 快照（27/27 全部 `ok`、共 473 条），仅作量级示例，随每次抓取变化。
+当前（2026-12-25 配置，2026-12-26 数据）**启用 58 个**（原 27 个 + 新增官方 31 个），另有 **6 个未启用**，共 64 个。各源实测数据以 `data/latest.json` 为准；下表的「当轮 N 条」是 2026-12-20 快照（27/27 全部 `ok`、共 473 条），仅作量级示例，随每次抓取变化。2026-12-26 最新快照为 792 条 / 58 源：45 个正常、13 个沿用上次（12 个官方 YouTube 频道 `yt-*` 返回 HTTP 503 + `import-ai` 返回 HTTP 403）、0 个失败。
 
 | 分组 | 来源（id / 类型 / 备注） |
 |---|---|
 | github（4） | GitHub Trending（`github-trending`, html）、Trendshift（`trendshift`, html）、HelloGitHub（`hellogithub`, json，`heatMode: cumulative` + 30 天 + AI 关键词白名单，2026-12-20 当轮 5 条）、HotRepo（`hotrepo`, html，Nuxt SSR 内嵌榜单，热度=当日新增 star） |
 | ai-news（5） | Hacker News（`hacker-news`, json，2026-12-20 当轮 4 条）、Techmeme（`techmeme`, rss，从描述提取原文外链）、AIHOT（`aihot`, json，当轮 50 条）、AI观潮（`aiguanchao`, rss，中文 AI 白名单过滤，当轮 16 条）、MarkTechPost（`marktechpost`, rss） |
-| official（31） | 17 个官网博客：OpenAI News（`openai-news`，14 天收窄）、Claude Blog（`anthropic-claude`，官方 feed，`anthropic.com/news/rss.xml` 为 404）、Google DeepMind（`google-deepmind`）、Google AI Blog（`google-ai-blog`）、Google Research（`google-research`）、Microsoft Research（`microsoft-research`，45 天）、NVIDIA Blog（`nvidia-blog`）、Meta Newsroom（`meta-newsroom`，`ai-news-keywords` 关键词过滤）、Mistral Blog（`mistral-blog`，响应头 `text/plain` 但内容是合法 RSS）、Hugging Face Blog（`huggingface-blog`，14 天收窄）、ElevenLabs Blog（`elevenlabs-blog`）、Cursor Changelog（`cursor-changelog`，45 天）、Apple ML Research（`apple-ml`，45 天）、AWS ML Blog（`aws-ml`）、Ai2 Blog（`ai2-blog`）、Suno Blog（`suno-blog`）、GitHub Blog · AI & ML（`github-ai-ml`）；14 个官方 YouTube 频道：OpenAI / Anthropic / Google DeepMind / Microsoft Research / NVIDIA / Hugging Face / Mistral / Cohere / Runway / ElevenLabs / Databricks / Figure / Suno / Qwen（`yt-openai` … `yt-qwen`）。YouTube 走频道 Atom RSS（`/feeds/videos.xml?channel_id=…`），条目链接为 `watch?v=` / `shorts/` 视频页，**无热度**、按发布时间排序；全部 31 个源在 2026-12-25 实测 HTTP 200 可解析且有过滤后条目 |
+| official（31） | 17 个官网博客：OpenAI News（`openai-news`，14 天收窄）、Claude Blog（`anthropic-claude`，官方 feed，`anthropic.com/news/rss.xml` 为 404）、Google DeepMind（`google-deepmind`）、Google AI Blog（`google-ai-blog`）、Google Research（`google-research`）、Microsoft Research（`microsoft-research`，45 天）、NVIDIA Blog（`nvidia-blog`）、Meta Newsroom（`meta-newsroom`，`ai-news-keywords` 关键词过滤）、Mistral Blog（`mistral-blog`，响应头 `text/plain` 但内容是合法 RSS）、Hugging Face Blog（`huggingface-blog`，14 天收窄）、ElevenLabs Blog（`elevenlabs-blog`）、Cursor Changelog（`cursor-changelog`，45 天）、Apple ML Research（`apple-ml`，45 天）、AWS ML Blog（`aws-ml`）、Ai2 Blog（`ai2-blog`）、Suno Blog（`suno-blog`）、GitHub Blog · AI & ML（`github-ai-ml`）；14 个官方 YouTube 频道：OpenAI / Anthropic / Google DeepMind / Microsoft Research / NVIDIA / Hugging Face / Mistral / Cohere / Runway / ElevenLabs / Databricks / Figure / Suno / Qwen（`yt-openai` … `yt-qwen`）。YouTube 走频道 Atom RSS（`/feeds/videos.xml?channel_id=…`），条目链接为 `watch?v=` / `shorts/` 视频页，**无热度**、按发布时间排序；全部 31 个源在 2026-12-25 实测 HTTP 200 可解析且有过滤后条目；2026-12-26 抓取时 12 个 YouTube 频道返回 HTTP 503，沿用上次内容并标 `stale`（`yt-anthropic`、`yt-nvidia` 正常） |
 | papers（4） | HF Daily Papers（`hf-papers`, json）、alphaXiv（`alphaxiv`, json）、Cool Papers（`papers-cool`, rss，链接重写到 arXiv，单源上限 30 条，2026-12-20 当轮 47 条）、arXiv cs.AI（`arxiv`, rss/Atom API，`export.arxiv.org/api/query` 30 条，无热度） |
-| newsletter（10） | TLDR AI（`tldr-ai`, rss）、The Rundown AI（`rundown-ai`, rss）、Ben's Bites（`bens-bites`, rss）、The Neuron（`the-neuron`, rss，Atom，约 70 万订阅）、Techpresso（`techpresso`, rss，beehiiv，约 80 万订阅）、The AI Report（`the-ai-report`, rss，beehiiv，原 AI Tool Report，约 40 万订阅）、Mindstream（`mindstream`, rss，约 22 万读者）、AlphaSignal（`alphasignal`, rss，约 20 万+ 订阅）、Latent Space（`latent-space`, rss，Substack，含 AINews 日报）、Import AI（`import-ai`, rss，Substack，周更；2026-12-26 抓取返回 HTTP 403，当前标 `stale`） |
+| newsletter（10） | TLDR AI（`tldr-ai`, rss）、The Rundown AI（`rundown-ai`, rss）、Ben's Bites（`bens-bites`, rss）、The Neuron（`the-neuron`, rss，Atom，约 70 万订阅）、Techpresso（`techpresso`, rss，beehiiv，约 80 万订阅）、The AI Report（`the-ai-report`, rss，beehiiv，原 AI Tool Report，约 40 万订阅）、Mindstream（`mindstream`, rss，约 22 万读者）、AlphaSignal（`alphasignal`, rss，约 20 万+ 订阅）、Latent Space（`latent-space`, rss，Substack，含 AINews 日报）、Import AI（`import-ai`, rss，Substack，周更；2026-12-26 抓取返回 HTTP 403，当前标 `stale`、沿用上次 3 条） |
 | cn（4） | 机器之心（`jiqizhixin`, rss，第三方知乎专栏镜像）、量子位（`qbitai`, rss）、AIBase（`aibase`, html）、AI工具集（`ai-bot`, html） |
 
 当前 **未启用 6 个**（`enabled: false`）：

@@ -2,6 +2,8 @@
 
 本文是**数据字段、计算规则与构建期静态端点**的权威说明：`data/latest.json`、每日归档、日报 Markdown、首页周榜、信息聚焦与 `/meta.json` 等端点。信息源配置见 [CONFIG.md](CONFIG.md)，工作流与排障见 [OPERATIONS.md](OPERATIONS.md)，前端视觉与交互规范见 [DESIGN.md](../DESIGN.md)。
 
+> 第 20 轮新增的 `/sources/` 来源状态页、6 个分组 RSS 与 CollectionPage JSON-LD 均只读取既有字段，`data/latest.json` 契约 v2 无字段变化。
+
 ## data/latest.json
 
 由 `npm run fetch` 生成，前端构建时读取，Actions 每次抓取后随站点一起重新构建。
@@ -173,9 +175,11 @@
 
 - `/search-index.json`：`src/pages/search-index.json.ts` 构建期生成，`buildSearchIndex(feed)` 输出 `{ generatedAt, total, entries[] }`；条目为精简 `SearchEntry`（id/title/url/sourceId/sourceLabel/group/publishedAt，可选 summary≤200 字/summarySource/heat/heatLabel/heatScore/heatMode/matchedSources），仅客户端在 `/search/` 懒加载并模块级缓存，不包含任何凭据。
 - `/rss.xml`：RSS 2.0（`application/rss+xml; charset=utf-8`），每日一期一条（最多 30 期，新→旧），`link`/`guid` 为 `/daily/<date>/` 绝对地址，`pubDate` 按东八区当天 00:00 转 RFC 822，描述优先今日概要（先解码 HTML 实体再 XML 转义，≤300 字），`atom:link rel="self"` 指向 `/rss.xml`。
-- `/sitemap.xml`：首页（聚焦）、6 个分组、`/daily/`、各期日报、`/about/`（随日报期数增长）；绝对地址含 `BASE_PATH`；排除 404、`meta.json`、`search-index.json`、`/search/`；`lastmod` 首页/分组/关于取 `generatedAt` 的东八区日期，`/daily/` 取最新日报日期，各期日报取日期。
+- `/group/<id>/rss.xml`（6 个分组各一份）：RSS 2.0（`application/rss+xml; charset=utf-8`），纯函数在 `src/lib/group-rss.ts`（`buildGroupRssItems` / `buildGroupRssChannel` / `buildGroupRssXml`，常量 `GROUP_RSS_MAX_ITEMS = 30`、`GROUP_RSS_DESCRIPTION_MAX_LENGTH = 300`、`GROUP_RSS_CHANNEL_SUFFIX = "；由 GitHub Actions 定时抓取（可能延迟）"`），端点在 `src/pages/group/[group]/rss.xml.ts`。排序与条目口径：只取该分组条目，按契约 v2 排序（`byRankDesc`：`heatScore` 降序 → `publishedAt` 降序 → `id`）取前 30 条；`title` 还原 HTML 实体并压空白（空则回退 `url`），`link`/`guid` 均为原文 `url`；`description` 为「来源：<label>。」+ 摘要（去实体、压空白、截 300 字），无摘要时只写来源（未知来源回退 `sourceId`）；`pubDate` 取 `publishedAt`，缺失或非法回退 `feed.generatedAt`（再非法回退 Unix 纪元）。频道：`title` = `AI 日报 · <分组 label>`、`link` = 分组页绝对地址、`description` = 分组描述 + `GROUP_RSS_CHANNEL_SUFFIX`、`language` = `zh-CN`、`lastBuildDate` = `generatedAt`（UTC）、`selfUrl` = `/group/<id>/rss.xml`；无 `SITE_URL` 时退回带 `BASE_PATH` 的站内相对路径；分组无条目仍输出合法空频道。分组页 `<head>` 额外输出本组 RSS 的 `<link rel="alternate" type="application/rss+xml" title="AI 日报 · <label> · RSS">`（与总 RSS 并存）。
+- `/sources/` 来源状态页（`src/pages/sources.astro`，构建期 SSR、不挂内容岛、无新数据字段）：只读 `data/latest.json` 的 `generatedAt`、`items.length` 与 `sources[]` 既有字段（`id/label/group/site/ok/stale/error/fetchedCount/itemCount/heatMode`），按 `GROUPS` 顺序渲染概览统计（启用来源 / 正常 / 沿用上次 / 失败 / 当前条目）、6 个分组锚点 `#<group.id>` 与每来源行（状态徽标 正常 / 沿用上次 / 失败、官网外链、条目数或「抓取 N → 保留 M 条」/「沿用 M 条」、`heatMode: cumulative` 标「累计型指标 · 不计分」、错误首行截断）；页尾链接 `/about/#about-sources`、`/about/`、`/`。本轮仅把 `/sources/` 加入 `sitemap.xml`，不新增其他端点，也不改变 `latest.json` 契约。
+- `/sitemap.xml`：首页（聚焦）、6 个分组、`/daily/`、各期日报、`/sources/`、`/about/`（当前 18 个地址，随日报期数增长）；绝对地址含 `BASE_PATH`；排除 404、`meta.json`、`search-index.json`、`/search/`；`lastmod`：首页 / 6 个分组 / `/sources/` 取 `feed.generatedAt` 的东八区日期，`/daily/` 取最新日报日期，各期日报取日期，`/about/` 不输出 `lastmod`（内容不随抓取变化）。
 - `/robots.txt`：`User-agent: *` + `Allow: /`，配置 `SITE_URL` 时附 `Sitemap: <绝对地址>/sitemap.xml`。
-- SEO 纯函数（`src/lib/seo.ts` / `xml.ts` / `rss.ts` / `sitemap.ts`）不依赖 Astro/DOM，可被 `tests/` 直接 import；绝对 URL 规则统一为 `new URL(withBase(path), origin)`，无 `SITE_URL` 时跳过 canonical / og:url / og:image / JSON-LD。JSON-LD 序列化需转义 `<`/`>`/`&` 与 U+2028/U+2029。
+- SEO 纯函数（`src/lib/seo.ts` / `xml.ts` / `rss.ts` / `sitemap.ts` / `group-rss.ts`）不依赖 Astro/DOM，可被 `tests/` 直接 import；绝对 URL 规则统一为 `new URL(withBase(path), origin)`，无 `SITE_URL` 时跳过 canonical / og:url / og:image / JSON-LD（RSS 与 sitemap 退回带 base 的相对路径）。JSON-LD 序列化需转义 `<`/`>`/`&` 与 U+2028/U+2029。`src/lib/seo.ts` 的 `buildCollectionPageJsonLd` 为首页与分组页输出 `CollectionPage`（`mainEntity` 为 `ItemList`，最多前 10 条合法 http(s) 条目，空则省略 `mainEntity`；`isPartOf` 指回 `WebSite`）；非 `noindex` 页输出 `<meta name="robots" content="max-image-preview:large">`，`noindex` 页（`/search/`、404）保持 `noindex`。
 - `/daily/` 与 `/daily/<最新日期>/` 内容相同，前者 canonical 指向后者；`/search/` canonical 固定为路径不带 `?q=`；`404.html` 输出 `noindex` 且无 canonical/JSON-LD。
 
 ## 信息聚焦
@@ -193,12 +197,12 @@
 
 - 先按规范化 URL 合并（跨天跨源，含 `matchedSources`）；再对时间相差 ≤3 天（缺时间时要求归档日有交集）、任一 unit 非 `github` 组、且标题相似度 ≥ 0.6 的 unit 做并查集合并（允许同来源与同厂商合并：同厂商官网 + YouTube 同题、同源跨天近重复标题都合 1 条）。
 - `matchedSources` 的来源分组由 `sourceGroupById`（`loadFocusBoards` 从 `data/latest.json` 的 `sources[].group` 构造，缺失或坏 JSON 时为空映射）写入 `unit.groups`，并参与机构归一与 `github` 不合并守卫；仅以 `matchedSources` 出现的官方源同样能触发首发分与 `official-first`。
-- 分词：ASCII 词 ≥3 去停用词、CJK 连续段 bigram（丢单字段）、数字/版本 token（`\d+(?:\.\d+)*`）；相似度取三路 Jaccard 最大值（合并集；ASCII 双方 ≥3 词且交集 ≥2；CJK 双方 ≥3 且交集 ≥3）；双方数字 token 均非空且无交集（5.6 vs 5.7、GPT-5 vs GPT-5.1）直接不合并；URL 单元内任一条目标题命中即可合并。
+- 分词：ASCII 词 ≥3 去停用词、CJK 连续段 bigram（丢单字段）、数字/版本 token（`\d+(?:\.\d+)*`）；聚类分词前先对标题做 `stripPublisherSuffix`（仅剥离最后一个 ` - ` / ` | ` / ` – ` / ` — ` 分隔符后、尾部命中 28 个出版方白名单（TechCrunch、The Verge、VentureBeat、Ars Technica、Wired、Engadget、ZDNET、Reuters、Bloomberg、The Information、Hacker News、The New York Times、The Wall Street Journal、Financial Times、CNBC、The Guardian、BBC、MIT Technology Review、IEEE Spectrum、InfoQ、36氪、机器之心、量子位、新智元、少数派、虎嗅、极客公园、IT之家）的后缀，剩余正文不足 2 字符则保留原题；不改展示标题）。相似度取三路 Jaccard 最大值（合并集；ASCII 双方 ≥3 词且交集 ≥2；CJK 双方 ≥3 且交集 ≥3）与 containment 的最大值：containment 在合并集上较短侧 ≥ 4 token、交集 ≥ 4 token 且 交集/较短侧 ≥ `CONTAINMENT_THRESHOLD = 0.85` 时生效（阈值在 `titleSimilarity` 内部判定，不被调用方 0.6 放宽）；**极短标题门槛**：任一侧总 token（ascii ∪ cjk 去重）< `MIN_TOKENS_FOR_CLUSTER = 3` 时相似度为 0，不参与聚类；双方数字 token 均非空且无交集（5.6 vs 5.7、GPT-5 vs GPT-5.1）优先直接返回 0；URL 单元内任一条目标题命中即可合并；聚类阈值仍为 0.6。
 - **高频词截断**：文档频率阈值 `Math.max(400, floor(units.length × 0.25))`（`MIN_TOKEN_DOCUMENT_FREQUENCY = 400`，`TOKEN_DOCUMENT_FREQUENCY_RATIO = 0.25`）；遍历 posting 直接对 `findRoot` 不同的 unit 对判定并 union，结果确定（两次构建 `deepEqual`）。
 - 同厂商 official 源（官网 / YouTube / X / 微博 / B 站）算 1 家机构（`sourceOrgId`），只用于 `sourceCount` / 共现分；`OFFICIAL_VENDOR_BY_SOURCE` 须与 `sources.yaml` 中启用的 `official` 源一一对应（`tests/sources.test.ts` 校验）。
 - leader：`heatScore` 降序 → 非 YouTube → 有摘要 → `publishedAt` 降序 → `id` 升序。
 - **来源计数与相关报道同源**：`sourceCount = 簇内机构数`（含 leader 机构）；`related: FocusRelated[]` 按机构聚合，每个 `org !== leaderOrg` 一条：有独立 leader 的机构取 `compareRelatedUnits` 最优 unit 的 `{sourceId, orgId, title, url, group}`；仅同链接收录（`matchedSources` / 同 URL 其它 occurrence）的机构填 `{sourceId: 该机构一个非 leader 来源（字典序稳定）, orgId, title: null, url: null, group: null}`；排序有标题/链接的在前、仅同链接的在后；截断 8 条，`relatedTotal = sourceCount − 1`（不截断）。
-- 标题尾部系列名/来源后缀不剥离（剥离会误并同系列不同期视频，已知边界）。7 天归档实测：Opus 5.6 一簇（7 家 / 24 次）、OpenAI Voyager 官网 + YouTube 合 1 条、Gemini Helium 一簇；边界误并示例：`…: Mirendil Office Hours` 与 `…: Modal Office Hours`（Jaccard 恰 0.6）。
+- 标题尾部**系列名**不剥离（剥离会误并同系列不同期视频，已知边界）；尾部**出版方后缀**仅在聚类分词前按白名单剥离（`stripPublisherSuffix`，不改展示标题）；极短标题（总 token < 3）不参与聚类。7 天归档实测：Opus 5.6 一簇（7 家 / 24 次）、OpenAI Voyager 官网 + YouTube 合 1 条、Gemini Helium 一簇；边界误并示例：`…: Mirendil Office Hours` 与 `…: Modal Office Hours`（Jaccard 恰 0.6）。
 
 ### 聚焦分（0–130，确定性、不调 LLM）
 
@@ -218,6 +222,8 @@
 
 - 非法条目（`sourceId` / `title` / `url` / `group` 缺失或非法）被过滤。
 - 同 URL 合并与同厂商合并允许跨组；`github` 组不参与标题相似度合并（仓库名相近不合并）。
+- 任一侧总 token < 3 的极短标题相似度为 0（不参与标题聚类）；数字冲突优先于 containment；出版方后缀剥离仅影响聚类分词，不改变展示标题。
+- 聚类模块常量与纯函数：`src/lib/focus-tokens.ts` 导出 `MIN_TOKENS_FOR_CLUSTER = 3`、`CONTAINMENT_THRESHOLD = 0.85`、`stripPublisherSuffix`、`titleSimilarity`、`tokenizeTitle`、`hasTitleNumberConflict`；`src/lib/focus-cluster.ts` 在构建 unit 标题 token 前调用 `stripPublisherSuffix`，`clusterUnits` 默认阈值 0.6。
 
 ## 运维可观测性
 

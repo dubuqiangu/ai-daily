@@ -1,9 +1,10 @@
 ---
 import "@/styles/global.css";
-import { feed } from "@/lib/data";
-import { formatFull } from "@/lib/format";
+import { GROUPS, feed, sortByRank } from "@/lib/data";
+import { decodeHtmlEntities, formatFull } from "@/lib/format";
 import {
   buildArticleJsonLd,
+  buildCollectionPageJsonLd,
   buildOpenGraph,
   buildWebsiteJsonLd,
   normalizeBasePath,
@@ -59,14 +60,22 @@ function absoluteUrl(path: string): string | null {
   }
 }
 
+const pagePath = stripBasePath(Astro.url.pathname, basePath);
 // /daily/ 聚合页与最新一期同内容，canonical 指向最新一期；/search/ 只认路径不带 q
 const canonicalUrl = noindex
   ? null
-  : absoluteUrl(canonicalPath ?? stripBasePath(Astro.url.pathname, basePath));
+  : absoluteUrl(canonicalPath ?? pagePath);
 const homeUrl = absoluteUrl("/");
 const searchUrl = absoluteUrl("/search/");
 const ogImageUrl = absoluteUrl("/og-image.png");
 const rssUrl = withBase("/rss.xml");
+
+/** 当前页面若是分组页（/group/<id>/，id 需在 GROUPS 内），返回对应分组元数据；否则 null */
+const groupPathMatch = /^\/group\/([^/]+)\/?$/.exec(pagePath);
+const currentGroup = groupPathMatch
+  ? (GROUPS.find((group) => group.id === groupPathMatch[1]) ?? null)
+  : null;
+const groupRssUrl = currentGroup ? withBase(`/group/${currentGroup.id}/rss.xml`) : null;
 
 const socialMeta = buildOpenGraph({
   title,
@@ -103,6 +112,40 @@ if (homeUrl && !noindex) {
       }),
     );
   }
+
+  // 聚合页（首页 / 分组页）CollectionPage：列出该页排序前 10 条（title / 原文地址）
+  const toCollectionItems = (list: typeof feed.items) =>
+    sortByRank(list)
+      .slice(0, 10)
+      .map((item) => ({
+        name: decodeHtmlEntities(item.title).replace(/\s+/g, " ").trim() || item.url,
+        url: item.url,
+      }));
+  if (canonicalUrl && currentGroup) {
+    jsonLdBlocks.push(
+      buildCollectionPageJsonLd({
+        name: `${SITE_NAME} · ${currentGroup.label}`,
+        description: currentGroup.description,
+        url: canonicalUrl,
+        items: toCollectionItems(feed.items.filter((item) => item.group === currentGroup.id)),
+        websiteUrl: homeUrl,
+        websiteName: SITE_NAME,
+        inLanguage: "zh-CN",
+      }),
+    );
+  } else if (canonicalUrl && pagePath === "/") {
+    jsonLdBlocks.push(
+      buildCollectionPageJsonLd({
+        name: "今日 AI 与开源热点",
+        description: SITE_DESCRIPTION,
+        url: homeUrl,
+        items: toCollectionItems(feed.items),
+        websiteUrl: homeUrl,
+        websiteName: SITE_NAME,
+        inLanguage: "zh-CN",
+      }),
+    );
+  }
 }
 ---
 
@@ -117,7 +160,15 @@ if (homeUrl && !noindex) {
     <meta name="generator" content={Astro.generator} />
     {canonicalUrl && <link rel="canonical" href={canonicalUrl} />}
     <link rel="alternate" type="application/rss+xml" title="AI 日报 · 每日摘要" href={rssUrl} />
-    {noindex && <meta name="robots" content="noindex" />}
+    {currentGroup && groupRssUrl && (
+      <link
+        rel="alternate"
+        type="application/rss+xml"
+        title={`AI 日报 · ${currentGroup.label} · RSS`}
+        href={groupRssUrl}
+      />
+    )}
+    {noindex ? <meta name="robots" content="noindex" /> : <meta name="robots" content="max-image-preview:large" />}
     <meta name="theme-color" content="#010102" media="(prefers-color-scheme: dark)" />
     <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
     {socialMeta.map((tag) =>
@@ -214,6 +265,16 @@ if (homeUrl && !noindex) {
           </a>
           <span aria-hidden class="hidden text-hairline-tertiary sm:inline">·</span>
           <a
+            href={withBase("/sources/")}
+            target="_blank"
+            rel="noopener noreferrer"
+            title="来源状态（新窗口）"
+            class="w-fit rounded-sm underline-offset-2 outline-none transition-colors hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring/50"
+          >
+            来源状态
+          </a>
+          <span aria-hidden class="hidden text-hairline-tertiary sm:inline">·</span>
+          <a
             href={GITHUB_REPO_URL}
             target="_blank"
             rel="noopener noreferrer"
@@ -243,6 +304,9 @@ if (homeUrl && !noindex) {
             </p>
             <p>
               <span class="font-medium text-foreground">归档：</span>每日摘要写入 docs/daily/，可在「每日摘要」按日期回看；所有偏好只存在本机浏览器。
+            </p>
+            <p>
+              <span class="font-medium text-foreground">订阅与来源：</span>「RSS 订阅」提供每日摘要，各分组页另有该分组的 RSS（地址为分组页路径加 rss.xml）；「来源状态」页列出各信息源的最近抓取情况。
             </p>
           </div>
         </details>

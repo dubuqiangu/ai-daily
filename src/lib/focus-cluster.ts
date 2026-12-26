@@ -1,11 +1,18 @@
 /**
  * 聚焦榜聚类：候选过滤、机构归一、URL 单元聚合、标题近重复并查集聚类。
+ * 标题聚类前先剥离尾部出版方后缀（stripPublisherSuffix），只影响分词、不改展示标题。
  * 纯函数，无 Node/DOM 依赖。
  */
 import type { FeedItem, GroupId } from "./types";
 import type { FocusPeriod } from "./focus-types";
 import { isGroupId } from "./groups";
-import { hasTitleNumberConflict, titleSimilarity, tokenizeTitle, type TitleTokens } from "./focus-tokens";
+import {
+  hasTitleNumberConflict,
+  stripPublisherSuffix,
+  titleSimilarity,
+  tokenizeTitle,
+  type TitleTokens,
+} from "./focus-tokens";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const HOUR_MS = 60 * 60 * 1000;
@@ -252,7 +259,11 @@ function isWithinMergeWindow(unitA: FocusUnit, unitB: FocusUnit): boolean {
   return sharesAny(unitA.days, unitB.days);
 }
 
-/** unit 内所有条目标题的分词结果（按标题去重）：URL 单元内任一标题与对方任一标题足够相似即可合并 */
+/**
+ * unit 内所有条目标题的分词结果（按原标题去重）：
+ * 先剥离尾部出版方后缀（stripPublisherSuffix）再分词，避免「标题 - TechCrunch」这类后缀拉低相似度；
+ * URL 单元内任一标题与对方任一标题足够相似即可合并。
+ */
 function collectUnitTitles(unit: FocusUnit): TitleTokens[] {
   const titles: TitleTokens[] = [];
   const seenTitles = new Set<string>();
@@ -260,7 +271,7 @@ function collectUnitTitles(unit: FocusUnit): TitleTokens[] {
     const title = occurrence.item.title ?? "";
     if (seenTitles.has(title)) continue;
     seenTitles.add(title);
-    titles.push(tokenizeTitle(title));
+    titles.push(tokenizeTitle(stripPublisherSuffix(title)));
   }
   return titles;
 }

@@ -1,0 +1,306 @@
+---
+import Layout from "@/components/layout/Layout.astro";
+import Header from "@/components/layout/Header.astro";
+import Sidebar from "@/components/layout/Sidebar.astro";
+import { GROUPS, feed, groupCount, sourceSite, sourcesInGroup } from "@/lib/data";
+import { formatFull } from "@/lib/format";
+import { withBase } from "@/lib/url";
+
+/** 纯静态「来源状态」页：所有数字在构建期从 feed 插值，不挂任何内容岛 */
+const generatedAtText = formatFull(feed.generatedAt);
+const totalSources = feed.sources.length;
+const enabledCount = feed.sources.filter((source) => source.enabled).length;
+const disabledCount = totalSources - enabledCount;
+const okCount = feed.sources.filter((source) => source.ok).length;
+const staleCount = feed.sources.filter((source) => !source.ok && source.stale).length;
+const failedCount = feed.sources.filter((source) => !source.ok && !source.stale).length;
+
+type SourceStatusKey = "ok" | "stale" | "failed";
+
+const STATUS_LABELS: Record<SourceStatusKey, string> = {
+  ok: "正常",
+  stale: "沿用上次",
+  failed: "失败",
+};
+
+/** 状态徽标沿用 warning 语义色：正常中性、沿用上次浅底、失败描边加重，不用刺眼的大红大绿 */
+const STATUS_CLASSES: Record<SourceStatusKey, string> = {
+  ok: "border-hairline-soft bg-surface-2 text-ink-secondary",
+  stale: "border-warning/30 bg-warning/10 text-warning",
+  failed: "border-warning/40 bg-warning/15 text-warning",
+};
+
+function statusOf(source: (typeof feed.sources)[number]): SourceStatusKey {
+  if (source.ok) return "ok";
+  return source.stale ? "stale" : "failed";
+}
+
+/** 错误只取首行（不展示堆栈）；长错误在页面上截成两行，完整首行放 title */
+function firstErrorLine(error: string): string {
+  return error.split(/\r?\n/)[0]?.trim() ?? "";
+}
+
+/** 条目数口径：沿用上次的直接标「沿用 M 条」；抓取数不同于保留数时显示「抓取 N → 保留 M 条」 */
+function countLabel(source: { stale?: boolean; fetchedCount?: number; itemCount: number }): string {
+  if (source.stale) return `沿用 ${source.itemCount} 条`;
+  if (source.fetchedCount != null && source.fetchedCount !== source.itemCount) {
+    return `抓取 ${source.fetchedCount} → 保留 ${source.itemCount} 条`;
+  }
+  return `${source.itemCount} 条`;
+}
+
+const groupSections = GROUPS.map((group) => ({
+  ...group,
+  itemCount: groupCount(group.id),
+  sources: sourcesInGroup(group.id).map((source) => ({
+    ...source,
+    site: sourceSite(source.id),
+    status: statusOf(source),
+    errorLine: source.error ? firstErrorLine(source.error) : null,
+  })),
+}));
+
+const description = `最近一次抓取时各信息源的状态：${enabledCount} 个启用来源中 ${okCount} 个正常、${staleCount} 个沿用上次、${failedCount} 个失败，按分组列出每个来源的条目数与错误说明。`;
+
+const linkPillClass =
+  "inline-flex h-10 shrink-0 items-center gap-1 rounded-lg border border-hairline bg-surface-1 px-3 text-xs text-muted-foreground outline-none transition-colors hover:border-hairline-strong hover:bg-surface-2 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 sm:h-8";
+const externalMarkClass = "text-[10px] opacity-60";
+const jumpChipClass =
+  "inline-flex min-h-8 items-center gap-1.5 rounded-full border border-hairline-soft bg-surface-1 px-2.5 text-xs text-ink-secondary outline-none transition-colors hover:border-hairline-strong hover:bg-surface-2 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 sm:min-h-7";
+const statusBadgeClass =
+  "inline-flex shrink-0 items-center rounded-full border px-1.5 py-0.5 text-[10px] leading-4 font-medium whitespace-nowrap";
+const statValueClass = "num mt-1.5 text-[22px] leading-none font-semibold tracking-[-0.03em]";
+---
+
+<Layout title="来源状态 · AI 日报" description={description} canonicalPath="/sources/">
+  <Header active="sources" />
+
+  <div class="relative z-10 mx-auto w-full max-w-7xl gap-8 px-4 lg:grid lg:grid-cols-[224px_minmax(0,1fr)]">
+    <Sidebar active="sources" showSources={false} />
+
+    {/* scroll-mt 设成一屏高：「跳到主要内容」落回页面最顶端，避开 sticky 头部与提示条 */}
+    <main id="main-content" tabindex="-1" class="min-w-0 scroll-mt-[100vh] space-y-5 py-6 outline-none lg:py-8">
+      {/* 页头：中性说明，不做营销大字号 hero */}
+      <header
+        class="reveal relative isolate overflow-hidden rounded-2xl border border-hairline bg-surface-1 px-5 py-5 shadow-[inset_0_1px_0_var(--panel-highlight)] sm:px-7 sm:py-6"
+      >
+        <div aria-hidden class="grid-bg pointer-events-none absolute inset-0 -z-10"></div>
+        <div
+          aria-hidden
+          class="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-primary/40 to-transparent"
+        >
+        </div>
+        <p class="kicker flex items-center gap-2 text-[10px]">
+          <span aria-hidden class="h-px w-4 bg-primary"></span>
+          来源状态 · Sources
+        </p>
+        <h1 class="mt-2.5 text-[26px] leading-[1.1] font-semibold sm:text-[32px]">来源状态</h1>
+        <p class="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">
+          本页反映最近一次抓取（<span class="num text-ink-secondary">{generatedAtText}</span>，UTC+8）时每个来源的状态。抓取失败的来源会沿用上一次内容并标「沿用上次」，不会自动禁用来源；可在仓库
+          <code class="rounded bg-surface-2 px-1 py-px text-[12px] text-ink-secondary">sources.yaml</code>
+          调整来源配置。定时抓取（可能延迟）。
+        </p>
+      </header>
+
+      {/* 概览统计：启用 / 正常 / 沿用上次 / 失败 / 当前条目 */}
+      <section aria-label="来源状态概览" class="panel p-4 sm:p-5">
+        <h2 class="kicker text-[10px]">概览 · 最近一次抓取</h2>
+        <dl
+          class="mt-3 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-hairline-soft bg-hairline-soft sm:grid-cols-5"
+        >
+          <div class="bg-surface-1 px-3.5 py-3">
+            <dt class="kicker text-[10px]">启用来源</dt>
+            <dd class={statValueClass}>{enabledCount}</dd>
+          </div>
+          <div class="bg-surface-1 px-3.5 py-3">
+            <dt class="kicker text-[10px]">正常</dt>
+            <dd class={statValueClass}>{okCount}</dd>
+          </div>
+          <div class="bg-surface-1 px-3.5 py-3">
+            <dt class="kicker text-[10px]">沿用上次</dt>
+            <dd class:list={[statValueClass, staleCount > 0 && "text-warning"]}>{staleCount}</dd>
+          </div>
+          <div class="bg-surface-1 px-3.5 py-3">
+            <dt class="kicker text-[10px]">失败</dt>
+            <dd class:list={[statValueClass, failedCount > 0 && "text-warning"]}>{failedCount}</dd>
+          </div>
+          <div class="col-span-2 bg-surface-1 px-3.5 py-3 sm:col-span-1">
+            <dt class="kicker text-[10px]">当前条目</dt>
+            <dd class={statValueClass}>{feed.items.length}</dd>
+          </div>
+        </dl>
+        <p class="mt-2.5 text-[11px] leading-relaxed text-muted-foreground">
+          共 <span class="num text-ink-secondary">{totalSources}</span> 个来源{
+            disabledCount > 0 && `（其中 ${disabledCount} 个未启用）`
+          }；状态与条目数按最近一次抓取（<span class="num text-ink-secondary">{generatedAtText}</span>，UTC+8）统计，抓取失败的来源沿用上一次内容，因此条目数可能不为 0。
+        </p>
+      </section>
+
+      {/* 分组跳转：页内锚点，当前页跳转 */}
+      <nav aria-label="按分组跳转" class="flex flex-wrap items-center gap-1.5">
+        {
+          GROUPS.map((group) => (
+            <a href={`#${group.id}`} class={jumpChipClass}>
+              <span
+                aria-hidden
+                class="size-1.5 shrink-0 rounded-full"
+                style={`background-color:${group.accent}`}
+              />
+              {group.label}
+              <span class="num text-[10px] text-muted-foreground">
+                {sourcesInGroup(group.id).length}
+              </span>
+            </a>
+          ))
+        }
+      </nav>
+
+      {/* 按分组列出每个来源：状态徽标、来源名（有官网时外链）、条目数、累计型标记与错误摘要 */}
+      {
+        groupSections.map((group) => (
+          <section
+            id={group.id}
+            aria-labelledby={`sources-${group.id}`}
+            class="panel scroll-mt-32 overflow-hidden lg:scroll-mt-24"
+          >
+            <div class="flex flex-wrap items-center gap-x-2.5 gap-y-2 border-b border-hairline-soft px-4 py-3 sm:px-5">
+              <span
+                aria-hidden
+                class="size-2 shrink-0 rounded-full"
+                style={`background-color:${group.accent}; box-shadow: 0 0 0 2.5px color-mix(in srgb, ${group.accent} 18%, transparent)`}
+              />
+              <h2 id={`sources-${group.id}`} class="text-[15px] font-semibold">
+                {group.label}
+              </h2>
+              <span class="num text-[11px] text-muted-foreground">
+                {group.sources.length} 个源 · {group.itemCount} 条
+              </span>
+              <div class="flex flex-wrap items-center gap-1.5 sm:ml-auto">
+                <a
+                  href={withBase(`/group/${group.id}/`)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title={`进入${group.label}分组页（新窗口）`}
+                  class={linkPillClass}
+                >
+                  进入分组页
+                  <span aria-hidden class={externalMarkClass}>
+                    ↗
+                  </span>
+                </a>
+                <a
+                  href={withBase(`/group/${group.id}/rss.xml`)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title={`${group.label} 本组 RSS（站内文件，新窗口）`}
+                  class={linkPillClass}
+                >
+                  本组 RSS
+                  <span aria-hidden class={externalMarkClass}>
+                    ↗
+                  </span>
+                </a>
+              </div>
+            </div>
+
+            {group.sources.length > 0 ? (
+              <ul class="divide-y divide-hairline-soft">
+                {group.sources.map((source) => (
+                  <li
+                    id={`source-${source.id}`}
+                    class="scroll-mt-32 px-4 py-3 sm:px-5 lg:scroll-mt-24"
+                  >
+                    <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
+                      <span class:list={[statusBadgeClass, STATUS_CLASSES[source.status]]}>
+                        {STATUS_LABELS[source.status]}
+                      </span>
+                      {source.site ? (
+                        <a
+                          href={source.site}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          title={`打开 ${source.label} 官网（新窗口）`}
+                          class="inline-flex min-w-0 items-center gap-1 rounded-sm text-sm font-medium text-foreground outline-none transition-colors hover:text-heat focus-visible:ring-2 focus-visible:ring-ring/50"
+                        >
+                          <span class="truncate">{source.label}</span>
+                          <span aria-hidden class="shrink-0 text-[10px] opacity-60">
+                            ↗
+                          </span>
+                        </a>
+                      ) : (
+                        <span class="min-w-0 truncate text-sm font-medium text-foreground">
+                          {source.label}
+                        </span>
+                      )}
+                      {source.heatMode === "cumulative" && (
+                        <span class="inline-flex shrink-0 items-center rounded-full border border-hairline-soft bg-surface-2 px-1.5 py-0.5 text-[10px] leading-4 text-muted-foreground">
+                          累计型指标 · 不计分
+                        </span>
+                      )}
+                      <span class="num ml-auto shrink-0 text-[11px] text-muted-foreground">
+                        {countLabel(source)}
+                      </span>
+                    </div>
+                    {source.errorLine && (
+                      <p
+                        class="mt-1.5 flex min-w-0 items-start gap-1.5 text-[11px] leading-relaxed text-muted-foreground"
+                        title={source.errorLine}
+                      >
+                        <span class="shrink-0 text-warning">错误</span>
+                        <span class="line-clamp-2 min-w-0 break-all">{source.errorLine}</span>
+                      </p>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p class="px-4 py-4 text-xs text-muted-foreground sm:px-5">
+                这个分组还没有配置来源。
+              </p>
+            )}
+          </section>
+        ))
+      }
+
+      {/* 页尾链接：口径、关于、首页 */}
+      <nav aria-label="相关页面" class="flex flex-wrap items-center gap-2">
+        <a
+          href={withBase("/about/#about-sources")}
+          target="_blank"
+          rel="noopener noreferrer"
+          title="数据来源与口径（新窗口）"
+          class={linkPillClass}
+        >
+          数据来源与口径
+          <span aria-hidden class={externalMarkClass}>
+            ↗
+          </span>
+        </a>
+        <a
+          href={withBase("/about/")}
+          target="_blank"
+          rel="noopener noreferrer"
+          title="关于本站（新窗口）"
+          class={linkPillClass}
+        >
+          关于本站
+          <span aria-hidden class={externalMarkClass}>
+            ↗
+          </span>
+        </a>
+        <a
+          href={withBase("/")}
+          target="_blank"
+          rel="noopener noreferrer"
+          title="返回聚焦首页（新窗口）"
+          class={linkPillClass}
+        >
+          返回聚焦首页
+          <span aria-hidden class={externalMarkClass}>
+            ↗
+          </span>
+        </a>
+      </nav>
+    </main>
+  </div>
+</Layout>

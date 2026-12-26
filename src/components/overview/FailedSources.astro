@@ -1,5 +1,6 @@
 ---
 import { GROUPS, feed, sourceSite } from "@/lib/data";
+import { withBase } from "@/lib/url";
 
 /** 抓取失败的来源列表：来源名可点官网，显示中文分组名、沿用状态与错误原因（悬停可见） */
 const failedSources = feed.sources.filter((source) => !source.ok);
@@ -58,6 +59,16 @@ const groupLabel = (groupId: string) => GROUPS.find((group) => group.id === grou
           打开信息源筛选
           <span aria-hidden>→</span>
         </button>
+        <a
+          href={withBase("/sources/")}
+          target="_blank"
+          rel="noopener noreferrer"
+          title="查看全部来源状态（新窗口）"
+          class="inline-flex min-h-8 items-center gap-0.5 rounded-md px-1 text-xs font-medium text-heat underline underline-offset-2 outline-none transition-colors hover:text-accent-hover focus-visible:ring-2 focus-visible:ring-ring/50"
+        >
+          查看全部来源状态
+          <span aria-hidden>→</span>
+        </a>
       </p>
     </section>
   )

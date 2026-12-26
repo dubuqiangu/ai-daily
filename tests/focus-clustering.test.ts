@@ -15,6 +15,7 @@ import {
   type FocusEntry,
 } from "../src/lib/focus.ts";
 import { normalizeUrl } from "../scripts/lib/url.ts";
+import { stripPublisherSuffix } from "../src/lib/focus-tokens.ts";
 import type { FeedItem } from "../src/lib/types.ts";
 
 function makeFeedItem(overrides: Partial<FeedItem> = {}): FeedItem {
@@ -127,16 +128,20 @@ test("tokenizeTitle：去 URL、ASCII 词 ≥3 且去停用词（含 launches/an
   assert.deepEqual(tokenizeTitle(""), { ascii: [], cjk: [], numbers: [] });
 });
 
-test("titleSimilarity：三路取最大、版本/数字冲突守卫（5.6 vs 5.7、2025 vs 2026、5 个 vs 6 个）、短标题走合并集路径、0.6 边界", () => {
+test("titleSimilarity：三路取最大、版本/数字冲突守卫（5.6 vs 5.7、2025 vs 2026、5 个 vs 6 个）、极短标题不参与聚类、0.6 边界", () => {
   // 中英混排 Opus：ASCII 路径 4/4 = 1
   const opusChinese = tokenizeTitle("Anthropic 发布 Claude Opus 5.6 与 Sonnet 5.6");
   const opusEnglish = tokenizeTitle("Anthropic launches Claude Opus 5.6 and Sonnet 5.6");
   assert.equal(titleSimilarity(opusChinese, opusEnglish), 1);
 
-  // 合并集路径：短标题（ascii 只有 2 个词）不走 ASCII 路径，但合并集 2/3 ≈ 0.667
+  // 极短标题门槛：任一侧总 token < 3（「Gemini Helium」只有 2 个词）不参与聚类 → 0
   const helium = tokenizeTitle("Gemini Helium");
   const heliumCn = tokenizeTitle("Gemini Helium来了！");
-  assert.equal(titleSimilarity(helium, heliumCn), 2 / 3);
+  assert.equal(titleSimilarity(helium, heliumCn), 0);
+
+  // 合并集路径：3 token 且 ascii 只有 2 个词时不走 ASCII 路径，按合并集 Jaccard 3/4 = 0.75
+  const heliumArrives = tokenizeTitle("Gemini Helium来了 arrives");
+  assert.equal(titleSimilarity(heliumCn, heliumArrives), 0.75);
 
   // 版本冲突：5.6 vs 5.7、GPT-5 vs GPT-5.1 → 0
   assert.equal(
@@ -464,7 +469,7 @@ test("buildFocusBoard：同源同事件近重复标题合并；同厂商官网 +
   assert.deepEqual(vendorMergeEntry.related, []);
 });
 
-test("buildFocusBoard：中英混排 Opus 标题合并、纯 CJK bigram 路径合并、版本冲突不合并、短标题合并", () => {
+test("buildFocusBoard：中英混排 Opus 标题合并、纯 CJK bigram 路径合并、版本冲突不合并、极短标题不合并", () => {
   // 中英混排 Opus 5.6（aihot 中文 + techpresso 英文）：ASCII 路径 4/4 合并
   const opusBoard = buildFocusBoard(
     [
@@ -555,7 +560,7 @@ test("buildFocusBoard：中英混排 Opus 标题合并、纯 CJK bigram 路径�
   assert.equal(versionBoard.clusterCount, 2);
   assert.equal(versionBoard.entries.length, 2);
 
-  // 短标题（ascii 只有 2 个词）：Gemini Helium vs Gemini Helium来了！走合并集路径 2/3 合并
+  // 极短标题（「Gemini Helium」总 token 2 < 3）：不参与聚类，与「Gemini Helium来了！」保持 2 条
   const shortTitleBoard = buildFocusBoard(
     [
       makeArchive("2026-12-20", [
@@ -580,8 +585,12 @@ test("buildFocusBoard：中英混排 Opus 标题合并、纯 CJK bigram 路径�
     ],
     "daily",
   );
-  assert.equal(shortTitleBoard.clusterCount, 1);
-  assert.equal(shortTitleBoard.entries[0].sourceCount, 2);
+  assert.equal(shortTitleBoard.clusterCount, 2);
+  assert.equal(shortTitleBoard.entries.length, 2);
+  assert.deepEqual(
+    shortTitleBoard.entries.map((entry) => entry.id).sort(),
+    ["helium-cn", "helium-en"],
+  );
 });
 
 test("buildFocusBoard：URL 单元内非 leader 标题也能命中合并（同厂商官网博客 + YouTube 同题合 1 条）", () => {
@@ -600,7 +609,7 @@ test("buildFocusBoard：URL 单元内非 leader 标题也能命中合并（同�
         }),
         makeFeedItem({
           id: "voyager-openai-blog",
-          title: "Introducing OpenAI Voyager",
+          title: "OpenAI Voyager research preview",
           url: "https://openai.com/index/voyager",
           sourceId: "openai-news",
           group: "official",
@@ -611,7 +620,7 @@ test("buildFocusBoard：URL 单元内非 leader 标题也能命中合并（同�
       makeArchive("2026-12-21", [
         makeFeedItem({
           id: "voyager-youtube",
-          title: "Introducing OpenAI Voyager",
+          title: "OpenAI Voyager research preview",
           url: "https://www.youtube.com/watch?v=k6k-l4MAPCg",
           sourceId: "yt-openai",
           group: "official",
@@ -638,7 +647,7 @@ test("buildFocusBoard：URL 单元内非 leader 标题也能命中合并（同�
   assert.deepEqual(voyagerEntry.related[0], {
     sourceId: "yt-openai",
     orgId: "openai",
-    title: "Introducing OpenAI Voyager",
+    title: "OpenAI Voyager research preview",
     url: "https://www.youtube.com/watch?v=k6k-l4MAPCg",
     group: "official",
   });
@@ -1075,5 +1084,101 @@ test("buildFocusBoard：matchedSources 经 sourceGroupById 归入 github 时不�
   assert.deepEqual(
     withGroup.entries.map((entry) => entry.id).sort(),
     ["github-matched-a", "github-matched-b"],
+  );
+});
+
+test("buildFocusBoard：标题尾部出版方后缀（- TechCrunch / | The Verge）剥离后聚为一簇", () => {
+  const titleA = "OpenAI GPT-6 agent toolkit review - TechCrunch";
+  const titleB = "OpenAI GPT-6 agent toolkit benchmark | The Verge";
+  // 不剥后缀时 Jaccard 仅 4/8 = 0.5（containment 4/6 ≈ 0.667 < 0.85）→ 不会合并
+  assert.ok(titleSimilarity(tokenizeTitle(titleA), tokenizeTitle(titleB)) < 0.6);
+  // 剥后缀后 4/6 ≈ 0.667 ≥ 0.6 → 合并
+  const strippedSimilarity = titleSimilarity(
+    tokenizeTitle(stripPublisherSuffix(titleA)),
+    tokenizeTitle(stripPublisherSuffix(titleB)),
+  );
+  assert.ok(strippedSimilarity >= 0.6);
+
+  const board = buildFocusBoard(
+    [
+      makeArchive("2026-12-20", [
+        makeFeedItem({
+          id: "suffix-techcrunch",
+          title: titleA,
+          url: "https://techcrunch.com/2026/12/20/openai-gpt-6-toolkit",
+          sourceId: "hacker-news",
+          heatScore: 50,
+          publishedAt: "2026-12-20T10:00:00.000Z",
+        }),
+        makeFeedItem({
+          id: "suffix-verge",
+          title: titleB,
+          url: "https://www.theverge.com/2026/12/20/openai-gpt-6-toolkit",
+          sourceId: "techmeme",
+          heatScore: 50,
+          publishedAt: "2026-12-20T08:00:00.000Z",
+        }),
+      ]),
+    ],
+    "daily",
+  );
+  assert.equal(board.clusterCount, 1);
+  assert.equal(board.entries.length, 1);
+  const entry = entryById(board, "suffix-techcrunch"); // 同分时 publishedAt 更新者为 leader
+  assert.equal(entry.sourceCount, 2);
+  assert.equal(entry.mergedCount, 2);
+  assert.equal(entry.focusScore, 50); // 30 热度 + 10 共现 + 10 时效
+  assert.deepEqual(entry.reasons, ["multi-source", "fresh"]);
+  assert.equal(entry.related.length, 1);
+  assert.equal(entry.related[0].title, titleB); // 展示标题保留原始后缀，不被剥离
+});
+
+test("buildFocusBoard：极短标题（总 token < 3）不参与聚类，同名不同事件不误并", () => {
+  const board = buildFocusBoard(
+    [
+      makeArchive("2026-12-20", [
+        makeFeedItem({
+          id: "short-openai-a",
+          title: "OpenAI",
+          url: "https://example.com/short-openai-a",
+          sourceId: "hacker-news",
+          heatScore: 50,
+          publishedAt: "2026-12-20T10:00:00.000Z",
+        }),
+        makeFeedItem({
+          id: "short-openai-b",
+          title: "OpenAI",
+          url: "https://example.com/short-openai-b",
+          sourceId: "techmeme",
+          heatScore: 50,
+          publishedAt: "2026-12-20T09:00:00.000Z",
+        }),
+        makeFeedItem({
+          id: "short-gemini-a",
+          title: "Gemini Helium",
+          url: "https://example.com/short-gemini-a",
+          sourceId: "aihot",
+          heatScore: 50,
+          publishedAt: "2026-12-20T10:00:00.000Z",
+        }),
+        makeFeedItem({
+          id: "short-gemini-b",
+          title: "Gemini Helium来了！",
+          url: "https://example.com/short-gemini-b",
+          sourceId: "jiqizhixin",
+          group: "cn",
+          heatScore: 50,
+          publishedAt: "2026-12-20T09:00:00.000Z",
+        }),
+      ]),
+    ],
+    "daily",
+  );
+  assert.equal(board.clusterCount, 4);
+  assert.equal(board.entries.length, 4);
+  assert.equal(board.entries.some((entry) => entry.sourceCount > 1), false);
+  assert.deepEqual(
+    board.entries.map((entry) => entry.id).sort(),
+    ["short-gemini-a", "short-gemini-b", "short-openai-a", "short-openai-b"],
   );
 });

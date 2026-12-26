@@ -215,6 +215,19 @@ const bulletDotClass = "mt-1.5 size-1 shrink-0 rounded-full bg-primary";
             90 分…），再合并排序，不跨来源比较原始热度；累计型数字（如总点击、被引次数）不参与计分；同一链接被多个来源收录时合并为一条并标「+N
             源」；抓取失败的来源沿用上一次的内容并标注「沿用」。来源名链接到各自官网，在新窗口打开。
           </p>
+          <p class="mt-2 max-w-3xl text-xs leading-relaxed text-muted-foreground">
+            最近一次抓取时每个来源的状态（正常 / 沿用上次 / 失败）、条目数与错误说明见
+            <a
+              href={withBase("/sources/")}
+              target="_blank"
+              rel="noopener noreferrer"
+              title="来源状态（新窗口）"
+              class="font-medium text-heat underline decoration-hairline-strong underline-offset-2 rounded-sm outline-none transition-colors hover:text-accent-hover focus-visible:ring-2 focus-visible:ring-ring/50"
+            >
+              来源状态页
+            </a>
+            （新窗口）。
+          </p>
         </div>
         <div class="grid gap-px border-t border-hairline-soft bg-hairline-soft sm:grid-cols-2">
           {
@@ -371,7 +384,7 @@ const bulletDotClass = "mt-1.5 size-1 shrink-0 rounded-full bg-primary";
             <p class="mt-1.5 text-xs leading-relaxed text-muted-foreground">
               周榜 / 月榜由每天的归档累计而成，归档不足时按已有天数如实标注，月度窗口需约 30
               天归档才完整；同系列活动的不同场次标题高度相似（如 Mirendil / Modal Office
-              Hours）可能被合并，标题尾部的系列名 / 来源后缀尚未剥离，过短的标题也可能漏并；聚焦榜是构建期快照，不随信息源隐藏或已读状态变化。
+              Hours）仍可能被合并，聚类前会剥离常见出版方后缀、不足 3 个词的短标题不参与合并（避免同名不同事件误并），但非白名单后缀或短标题仍可能漏并；聚焦榜是构建期快照，不随信息源隐藏或已读状态变化。
             </p>
           </li>
         </ul>

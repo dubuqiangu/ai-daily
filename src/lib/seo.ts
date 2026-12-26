@@ -212,6 +212,76 @@ export function buildArticleJsonLd(input: ArticleJsonLdInput): Record<string, un
   };
 }
 
+export interface CollectionPageItemInput {
+  name: string;
+  url: string;
+}
+
+export interface CollectionPageJsonLdInput {
+  name: string;
+  description: string;
+  /** 聚合页自身的绝对 URL */
+  url: string;
+  items: CollectionPageItemInput[];
+  /** 站点根绝对 URL（isPartOf 指回 WebSite） */
+  websiteUrl: string;
+  websiteName?: string;
+  inLanguage?: string;
+}
+
+/** ItemList 最多收录的条目数 */
+const COLLECTION_PAGE_MAX_ITEMS = 10;
+
+/** 只放行 http(s) 绝对地址；非法条目跳过 */
+function isHttpUrl(value: string): boolean {
+  try {
+    const parsed = new URL(value);
+    return parsed.protocol === "http:" || parsed.protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * 聚合页（首页 / 分组页）CollectionPage 结构化数据：
+ * mainEntity 为 ItemList，按传入顺序取前 10 条合法 http(s) 条目；没有合法条目时省略 mainEntity。
+ */
+export function buildCollectionPageJsonLd(input: CollectionPageJsonLdInput): Record<string, unknown> {
+  const jsonLd: Record<string, unknown> = {
+    "@context": "https://schema.org",
+    "@type": "CollectionPage",
+    name: input.name,
+    description: input.description,
+    url: input.url,
+    inLanguage: input.inLanguage ?? "zh-CN",
+    isPartOf: {
+      "@type": "WebSite",
+      name: input.websiteName ?? SITE_NAME,
+      url: input.websiteUrl,
+    },
+  };
+
+  const listItems: Record<string, unknown>[] = [];
+  for (const item of input.items) {
+    if (listItems.length >= COLLECTION_PAGE_MAX_ITEMS) break;
+    if (!isHttpUrl(item.url)) continue;
+    listItems.push({
+      "@type": "ListItem",
+      position: listItems.length + 1,
+      name: item.name,
+      url: item.url,
+    });
+  }
+  if (listItems.length > 0) {
+    jsonLd.mainEntity = {
+      "@type": "ItemList",
+      numberOfItems: listItems.length,
+      itemListElement: listItems,
+    };
+  }
+  return jsonLd;
+}
+
 const UNSAFE_JSON_CHARS: Record<string, string> = {
   "<": "\\u003c",
   ">": "\\u003e",

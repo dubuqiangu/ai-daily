@@ -6,6 +6,7 @@ import { SourcePanel, SOURCE_PANEL_TITLE } from "@/components/feed/SourcePanel";
 import { FeedList } from "@/components/feed/FeedList";
 import { GROUPS, feed, itemsInGroup, sourcesInGroup, groupCount } from "@/lib/data";
 import { formatFull } from "@/lib/format";
+import { withBase } from "@/lib/url";
 
 export function getStaticPaths() {
   return GROUPS.map((group) => ({ params: { group: group.id } }));
@@ -15,6 +16,11 @@ const { group } = Astro.params;
 const meta = GROUPS.find((candidate) => candidate.id === group)!;
 const items = itemsInGroup(meta.id);
 const sources = sourcesInGroup(meta.id);
+
+/** 头部站内链接：移动端 40px / 桌面 32px 触控高度，与关于页的次级操作链接同一套样式 */
+const headerLinkClass =
+  "inline-flex h-10 shrink-0 items-center gap-1.5 rounded-lg border border-hairline-soft bg-surface-2 px-3 text-xs text-ink-secondary outline-none transition-colors hover:border-hairline-strong hover:bg-surface-3 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 sm:h-8";
+const externalMarkClass = "text-[10px] opacity-60";
 ---
 
 <Layout title={`${meta.label} · AI 日报`} description={meta.description}>
@@ -43,10 +49,50 @@ const sources = sourcesInGroup(meta.id);
           <span class="num rounded-full border border-hairline-soft bg-surface-2 px-2.5 py-1 text-xs text-ink-secondary">
             <span class="font-semibold text-foreground">{groupCount(meta.id)}</span> 条
           </span>
+          <span class="num rounded-full border border-hairline-soft bg-surface-2 px-2.5 py-1 text-xs text-ink-secondary">
+            <span class="font-semibold text-foreground">{sources.length}</span> 个源
+          </span>
         </div>
         <p class="mt-2 text-sm leading-relaxed text-muted-foreground">
           {meta.description} · 抓取于 {formatFull(feed.generatedAt)}（UTC+8）
         </p>
+        <div class="mt-3 flex flex-wrap items-center gap-2">
+          <a
+            href={withBase(`/group/${meta.id}/rss.xml`)}
+            target="_blank"
+            rel="noopener noreferrer"
+            title={`${meta.label} 本组 RSS（站内文件，新窗口）`}
+            class={headerLinkClass}
+          >
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              class="size-3 text-heat"
+              aria-hidden
+            >
+              <path d="M4 11a9 9 0 0 1 9 9" />
+              <path d="M4 4a16 16 0 0 1 16 16" />
+              <circle cx="5" cy="19" r="1" />
+            </svg>
+            本组 RSS
+          </a>
+          <a
+            href={withBase(`/sources/#${meta.id}`)}
+            target="_blank"
+            rel="noopener noreferrer"
+            title={`${meta.label} 来源状态（新窗口）`}
+            class={headerLinkClass}
+          >
+            来源状态
+            <span aria-hidden class={externalMarkClass}>
+              ↗
+            </span>
+          </a>
+        </div>
       </header>
 
       {/* 移动端：信息源筛选折叠面板（只列当前组的源）；该组还没有源时不显示空面板 */}

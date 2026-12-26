@@ -65,7 +65,7 @@ filterPresets:
   # 中文源本身垂直 AI，只按时间过滤 7 天（不加关键词白名单，避免漏中文 AI 新闻）
   cn-recent:
     maxAgeDays: 7
-  # 官方博客与官方 YouTube 频道：更新频率差异大（高频源在源级用 filter 收窄，低频源放宽到 45 天）
+  # 官方博客与官方 YouTube 频道：更新频率差异大（高频源在源级用 filter 收窄，低频源放宽到 30 天）
   official-recent:
     maxAgeDays: 30
 
