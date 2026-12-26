@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { isDataStale } from "@/lib/format";
+import { formatFull, isDataStale } from "@/lib/format";
 import { useFeedRefresh } from "@/lib/refresh";
 import { cn } from "@/lib/utils";
 
@@ -10,6 +10,7 @@ interface FreshnessNoticeProps {
 /**
  * 数据过期提示：静态站抓取时间写死在构建产物里，浏览时若距抓取已超过 6 小时就提示一下。
  * 首屏按未过期渲染（与服务端一致），挂载后在客户端判断；同时提供「立即刷新」检查新版本。
+ * 提示条内的检查反馈（暂无新版本 / 失败原因 / 正在刷新）保留到下次检查或页面重载，不自动消失。
  */
 export function FreshnessNotice({ generatedAt }: FreshnessNoticeProps) {
   const [stale, setStale] = useState(false);
@@ -34,7 +35,7 @@ export function FreshnessNotice({ generatedAt }: FreshnessNoticeProps) {
       : "立即刷新";
   const feedback =
     status === "latest"
-      ? "已是最新，站点每 2 小时自动更新，稍后再来看看"
+      ? `站点暂无新版本（最近一次抓取为 ${formatFull(generatedAt)}），定时任务可能延迟，稍后再试`
       : status === "error"
         ? `检查更新失败${errorDetail ? `（${errorDetail}）` : ""}，请重试`
         : status === "updating"
@@ -62,7 +63,7 @@ export function FreshnessNotice({ generatedAt }: FreshnessNoticeProps) {
           数据可能过期：
         </span>
         <p className="min-w-0 flex-1">
-          最近一次抓取已超过 6 小时，内容可能不是最新。站点每 2 小时自动更新，可手动检查新版本。
+          最近一次抓取已超过 6 小时，内容可能不是最新。抓取由 GitHub Actions 定时触发，高峰时可能延迟或跳过；可点右侧按钮检查是否有新版本。
         </p>
         <button
           type="button"

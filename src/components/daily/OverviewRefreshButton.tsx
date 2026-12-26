@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useFeedRefresh } from "@/lib/refresh";
@@ -9,12 +10,12 @@ interface OverviewRefreshButtonProps {
 }
 
 /** 空闲时说明刷新到底做什么：纯静态站没有「重新生成」，只是检查远端是否已发布新构建 */
-const HELPER_TEXT = "站点每 2 小时自动更新，这里只检查是否已有新构建。";
+const HELPER_TEXT = "站点由 GitHub Actions 定时更新（可能延迟），这里只检查是否已有新构建。";
 
 /**
  * 总览卡内的刷新控件（客户端岛）：
  *   点击 → 检查中 → 远端 generatedAt 更新则带缓存破坏参数重载当前页；
- *   已是最新短暂提示 3 秒后回落；失败给出原因并保留「重试」。
+ *   暂无新版本短暂提示 3 秒后回落；失败给出原因并保留「重试」。
  * 顶栏 RefreshButton 已负责页面重新可见时的静默检查，这里不再开启 watchVisibility，避免重复请求 /meta.json。
  * 卡片主体是服务端直出 HTML，这个岛只负责按钮与一行状态文字。
  */
@@ -22,6 +23,17 @@ export function OverviewRefreshButton({ generatedAt }: OverviewRefreshButtonProp
   const { status, errorDetail, checkNow, reloadNow } = useFeedRefresh(generatedAt, {
     watchVisibility: false,
   });
+  const [latestVisible, setLatestVisible] = useState(false);
+
+  useEffect(() => {
+    if (status !== "latest") {
+      setLatestVisible(false);
+      return;
+    }
+    setLatestVisible(true);
+    const timer = window.setTimeout(() => setLatestVisible(false), 3000);
+    return () => window.clearTimeout(timer);
+  }, [status]);
 
   const checking = status === "checking";
   const updating = status === "updating";
@@ -39,8 +51,8 @@ export function OverviewRefreshButton({ generatedAt }: OverviewRefreshButtonProp
         : "检查站点是否已发布新构建";
 
   const statusText =
-    status === "latest"
-      ? "已是最新，当前页就是最新一期"
+    status === "latest" && latestVisible
+      ? "暂无新版本，当前页就是最新一期"
       : updating
         ? "发现新构建，正在刷新当前页…"
         : updateAvailable
@@ -78,7 +90,7 @@ export function OverviewRefreshButton({ generatedAt }: OverviewRefreshButtonProp
         disabled={busy}
         aria-busy={busy}
         aria-label={ariaLabel}
-        title="检查站点是否已发布新构建（站点每 2 小时自动更新）"
+        title="检查站点是否已发布新构建（站点由 GitHub Actions 定时更新，可能延迟）"
         className={cn(
           "h-10 min-w-10 shrink-0 self-end px-3 sm:h-8 sm:self-auto",
           isError && "border-warning/50 text-warning hover:border-warning/70",

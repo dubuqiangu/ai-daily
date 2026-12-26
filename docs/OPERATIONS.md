@@ -6,7 +6,7 @@
 
 | 工作流 | 文件 | 触发 | 权限 | 并发 | 超时 |
 |---|---|---|---|---|---|
-| `fetch` | `.github/workflows/fetch.yml` | `schedule: 0 */2 * * *`（每 2 小时）、`workflow_dispatch` | `contents: write`、`issues: write` | `group: fetch-data`，`cancel-in-progress: false`（串行、不取消进行中任务） | 15 分钟 |
+| `fetch` | `.github/workflows/fetch.yml` | `schedule: 7 */2 * * *`（每 2 小时触发、错开整点；尽力而为，可能延迟或跳过）、`workflow_dispatch` | `contents: write`、`issues: write` | `group: fetch-data`，`cancel-in-progress: false`（串行、不取消进行中任务；保留默认 `queue: single`：已有 pending 时新触发替换旧 pending，合并为一次更新） | 15 分钟 |
 | `pages` | `.github/workflows/pages.yml` | `push` 到 `main`、`workflow_dispatch`、`workflow_run`（`fetch` 完成且 `conclusion == 'success'`，限 `main`） | `contents: read`、`pages: write`、`id-token: write` | `group: pages`，`cancel-in-progress: false` | build 15 分钟 / deploy 10 分钟 |
 
 > `fetch` 使用默认 `GITHUB_TOKEN` 推送时**不会触发 `push` 事件**，因此 `pages.yml` 通过 `workflow_run` 在 `fetch` 成功后触发部署；该改动推送到 `main` 后才生效。
@@ -27,6 +27,15 @@
    - 提交信息 `chore(data): update feed <UTC 时间>`，推送到当前分支（`HEAD:${GITHUB_REF_NAME}`）。
 7. `Report failure issue`（`if: failure()`，`continue-on-error: true`）：在仓库创建或评论固定标题 `[ops] 定时抓取失败` 的 issue（已有 open 则追加评论，不重复建），正文含运行链接、触发事件、commit、失败时间（UTC）。
 8. `Close failure issue on success`（`if: success()`，`continue-on-error: true`）：若存在 open 的 `[ops] 定时抓取失败` issue，评论本次恢复链接并关闭。两个 issue 步骤都 `continue-on-error`，不影响原始成功/失败状态。
+
+## 定时触发为什么不准时
+
+- **GitHub Actions 的 `schedule` 是尽力而为语义**：高负载时任务会被延迟，负载足够高时部分排队任务会被直接丢弃；官方文档建议把 cron 错开整点（本仓库已改为 `7 */2 * * *`，即每小时第 7 分钟触发）。
+- **本仓库实测**：使用 `0 */2 * * *` 期间每天实际只跑约 4 次，间隔 4–8 小时；延迟发生在任务创建之前，与 runner 排队、`concurrency` 无关（所以改并发策略不能解决）。
+- **缓解手段**：cron 错开整点（降低碰撞概率）；保留 `workflow_dispatch`，需要立即更新时手动触发：`gh workflow run fetch.yml`（或在 Actions 页面点 **Run workflow**）；站点文案不再承诺固定间隔，只展示实际抓取时间（`data/latest.json` 的 `generatedAt`，见 [contract.md](contract.md)）。
+- **可选进阶（默认未启用）**：用外部调度（如 Cloudflare Worker Cron 或 cron-job.org）定时调 `workflow_dispatch` API；需要 fine-grained PAT（Actions: Read and write）并自行保管，不写进仓库。
+- **注意**：公开仓库 60 天无活动会被 GitHub 静默禁用 `schedule`；`fetch.yml` 的失败告警 issue 仍可帮助发现（schedule 被禁用本身不会触发失败告警，需定期看 Actions 页）。
+- 参考来源：[Events that trigger workflows · schedule](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule)、[Workflow syntax · `on.schedule`](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#on-schedule)、[Workflow syntax · `concurrency`](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#concurrency)。
 
 ## pages.yml 详解
 
@@ -70,13 +79,13 @@ node scripts/diagnose.mjs --summary   # 额外输出 GFM 健康摘要：有 GITH
 
 - **构建期元信息端点**：`src/pages/meta.json.ts` 生成静态 `/meta.json`，只返回 `{ generatedAt, itemCount, sourceCount }`（无凭据、无完整条目数据），响应头带 `Cache-Control: no-store`。
 - **头部「刷新」按钮**（`src/components/layout/RefreshButton.tsx`，React island，位于 Header 右侧、靠近抓取时间与主题切换）：桌面显示「刷新」文字，移动端收成图标（`aria-label="刷新数据"`）。点击后由 `src/lib/refresh.ts` 的状态机带时间戳和 `cache: "no-store"` 拉取 `meta.json`，与页面内 `generatedAt` 比对：
-  - 相同 → 提示「已是最新数据」；请求失败 → 明确显示失败原因（如「站点返回 503」「网络不可用」「返回内容格式异常」）并变为「重试」；
+  - 相同 → 提示「暂无新版本」（顶栏与日报卡 3 秒后回落；过期提示条内保留到下次检查）；请求失败 → 明确显示失败原因（如「站点返回 503」「网络不可用」「返回内容格式异常」）并变为「重试」；
   - 更晚 → 提示「发现新版本，正在刷新…」，带缓存破坏参数 `?r=时间戳` 重新加载当前页（保留其他查询参数与 hash）；主题、隐藏源、已读等偏好存在 `localStorage`，不受影响；
   - 检查中 / 刷新中按钮禁用并带 `aria-busy`，避免重复点击；SSR 初始态固定为 `idle`，不会出现 hydration 警告。
-- **过期提示联动**：`FreshnessNotice`（抓取超过 6 小时）除提示外提供「立即刷新」按钮（运行中带 `aria-busy`），检查结果（已是最新 / 失败原因 / 正在刷新）显示在同一提示条内，失败可重试；提示条位于 sticky 顶栏之外、随页面滚动滚走，不长期占用视口顶部。
+- **过期提示联动**：`FreshnessNotice`（抓取超过 6 小时）除提示外提供「立即刷新」按钮（运行中带 `aria-busy`），检查结果（暂无新版本 / 失败原因 / 正在刷新）显示在同一提示条内，失败可重试；提示条内检查结果为「站点暂无新版本（最近一次抓取为 …），定时任务可能延迟，稍后再试」，不自动消失（保留到下次检查或页面重载）；提示条位于 sticky 顶栏之外、随页面滚动滚走，不长期占用视口顶部。
 - **页面重新可见时静默检查**：`RefreshButton` 监听 `visibilitychange`，页面重新可见且距上次检查超过 5 分钟时静默拉取 `meta.json`；有新版本只在页面右下角弹出非侵入提示「发现新版本 / 点击刷新 / 关闭」，不强制自动刷新；静默检查失败不打扰阅读。日报页总览卡内的刷新按钮复用同一 hook 但关闭可见性监听（`watchVisibility: false`），不重复请求。
-- **真正更新数据**：`fetch.yml` 定时每 2 小时抓取并支持手动 `workflow_dispatch`；提交 `data/` 与 `docs/daily/` 后由 `pages.yml` 重新构建部署（`fetch` 成功完成也会通过 `workflow_run` 触发一次部署），刷新按钮才能看到新的 `generatedAt`。本地更新可跑 `npm run refresh`（先 `npm run fetch` 再 `npm run daily`），再 `npm run build`。
-- **更新频率与归档口径**：数据每 2 小时抓取并重算当天日报（当天归档 `data/YYYY-MM-DD.json` 与 `docs/daily/<date>.md` 被当日最新快照覆盖），历史日期以归档为准；站点文案只承诺「每 2 小时更新」（禁用词口径见 [DESIGN.md](../DESIGN.md#首屏定位srcpagesindexastrolayoutastrorssxmlts)）。
+- **真正更新数据**：`fetch.yml` 定时（cron `7 */2 * * *`，尽力而为）抓取并支持手动 `workflow_dispatch`；提交 `data/` 与 `docs/daily/` 后由 `pages.yml` 重新构建部署（`fetch` 成功完成也会通过 `workflow_run` 触发一次部署），刷新按钮才能看到新的 `generatedAt`。本地更新可跑 `npm run refresh`（先 `npm run fetch` 再 `npm run daily`），再 `npm run build`。
+- **更新频率与归档口径**：数据按定时任务抓取并重算当天日报（当天归档 `data/YYYY-MM-DD.json` 与 `docs/daily/<date>.md` 被当日最新快照覆盖），历史日期以归档为准；站点文案只写「定时更新（可能延迟）」，不承诺固定间隔，页面始终显示实际抓取时间（禁用词口径见 [DESIGN.md](../DESIGN.md#首屏定位srcpagesindexastrolayoutastrorssxmlts)）。
 
 ## 手动触发与本地验证
 
@@ -106,7 +115,7 @@ node scripts/diagnose.mjs --summary   # 额外输出 GFM 健康摘要：有 GITH
 ### 部署后冒烟检查告警
 
 - 冒烟步骤 `continue-on-error` 只告警、不改部署结论；若看到「首页 HTTP 非 200」「meta.json generatedAt 与本次构建不一致」等告警，先确认 Pages CDN 缓存（`?smoke=<run_id>` 已绕缓存，仍失败多为产物问题或部署传播延迟），再查运行日志；「首页未找到 `<link rel="canonical"`」只说明 `SITE_URL` 未注入或 SEO 产物未上线，不判失败。
-- 构建前 `data is Xh old` 告警表示 `data/latest.json` 超过 12 小时未更新，检查 `fetch` workflow 是否在跑。
+- 构建前 `data is Xh old` 告警表示 `data/latest.json` 超过 12 小时未更新，检查 `fetch` workflow 是否在跑。Actions schedule 延迟/丢弃是常见原因，可在 Actions 页手动 Run workflow 补跑（详见上文「定时触发为什么不准时」）。
 
 ### 工作流相关注意
 

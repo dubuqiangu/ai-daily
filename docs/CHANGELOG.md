@@ -1,4 +1,4 @@
-# 更新日志（第 1–17 轮）
+# 更新日志（第 1–18 轮）
 
 > 本文件保留历史迭代记录、旧数据快照、测试数量变化与改名历史。**现行规范与事实**以 [README](../README.md)、[DESIGN.md](../DESIGN.md)、[contract.md](contract.md)、[CONFIG.md](CONFIG.md)、[OPERATIONS.md](OPERATIONS.md)、[TESTING.md](TESTING.md) 为准；本文件中的数字与描述是当时口径，已过时的内容不再回改。
 
@@ -134,6 +134,15 @@
 | 旧 | 新 | 轮次 | 范围 |
 |---|---|---|---|
 | 「每日情报」（眉题） | 「AI 日报 · 每 2 小时更新」 | 第 11 轮 | 首页眉题、页脚频率口径 |
+| 「AI 日报 · 每 2 小时更新」（眉题 / 频率文案） | 「AI 日报 · 定时更新」 | 第 18 轮 | 首页眉题、页脚、Layout imageAlt、about / UsageTips / SourceCredibility / FreshnessNotice / RefreshButton / OverviewRefreshButton 等频率表述统一为「定时更新（可能延迟）」 |
 | 「厂商官方」（分组展示名） | 「官方动态」 | 第 14 轮 | 分组 label、日报标题、`SITE_DESCRIPTION` / `CHANNEL_DESCRIPTION`、`/search/` description、`/about/`、热榜说明行、README、`sources.yaml` 注释；id 仍 `official`，短 chip 仍「官方」 |
 | 「总览」（导航首项 / 面包屑 / 空态） | 「聚焦」 | 第 15 轮 | Header、404、日报面包屑、搜索页 noscript、`FeedList` 空态 |
 | 「AI 摘要」（站点可见文案） | 「AI 概要」 | 第 11 轮起禁词；2026-12-26 文档统一 | 可见文案用「AI 概要」；字段 `ENABLE_AI_SUMMARY`、`summarySource === "ai"` 保留原名 |
+
+## 第 18 轮（2026-12-26：数据新鲜度文案与定时触发可靠性）
+
+- **诚实口径**：全站更新频率文案由「每 2 小时更新 / 自动更新」改为「定时更新（可能延迟）」或「GitHub Actions 定时抓取（可能延迟）」，不承诺固定间隔；页面始终显示实际抓取时间（`generatedAt`）。涉及 `index.astro` 眉题、`Layout.astro` imageAlt / 页脚、`FreshnessNotice`、`RefreshButton`、`OverviewRefreshButton`、`SourceCredibility.astro`、`UsageTips.astro`、`about.astro`。
+- **刷新反馈准确**：`refresh.ts` 移除 `latest` 状态 3 秒自动回落（删 `LATEST_FEEDBACK_MS` / `latestTimerId`）；`latest` 保持到下次检查或页面重载，由各入口决定展示时长——`FreshnessNotice` 过期提示条内反馈「站点暂无新版本（最近一次抓取为 …），定时任务可能延迟，稍后再试」保留不自动消失；顶栏 `RefreshButton` 与日报卡 `OverviewRefreshButton` 用本地 state + `useEffect` 显示「暂无新版本」3 秒后回落。
+- **定时触发**：`fetch.yml` cron 由 `0 */2 * * *` 改为 `7 */2 * * *`（错开整点，降低碰撞概率）；注释说明 GitHub Actions `schedule` 为尽力而为（高峰时可能延迟或跳过），并说明保留默认 `queue: single` 合并排队触发是有意为之（抓取幂等）。
+- **文档**：README 顶部与部署章节增加在线站点链接 `https://dubuqiangu.github.io/ai-daily/`，自动化与已知限制改为诚实口径；`docs/OPERATIONS.md` 新增「定时触发为什么不准时」小节（实测每天约 4 次 / 间隔 4–8h、`workflow_dispatch` 手动补跑、可选外部调度与 60 天无活动禁用 schedule 的注意事项、官方文档链接），并同步刷新与过期提示说明；`DESIGN.md`、`docs/contract.md`、`docs/TESTING.md` 同步「暂无新版本」与频率口径。
+- **测试数量**：未新增测试，保持 18 文件 / 176 项。

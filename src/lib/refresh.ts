@@ -3,7 +3,8 @@
  * 构建期会额外产出 /meta.json（只有 generatedAt 等元信息）；
  * 客户端带时间戳 + cache: "no-store" 拉取，与页面里的抓取时间比较：
  *   - 远端更新 → 带缓存破坏参数刷新当前页，拿到新 HTML（偏好存在 localStorage，不受影响）
- *   - 相同     → 提示「已是最新数据」
+ *   - 相同     → 提示「暂无新版本」，由各入口决定展示时长
+ *               （过期提示条保留到下次检查；顶栏与日报卡短暂提示 3 秒）
  *   - 请求失败 → 明确报错，可重试
  *
  * 状态放在模块级 store（useSyncExternalStore）：RefreshButton 与 FreshnessNotice 两个岛共享同一份
@@ -22,8 +23,6 @@ export class FeedMetaError extends Error {}
 const SILENT_CHECK_INTERVAL_MS = 5 * 60 * 1000;
 /** 触发刷新前留一点时间让「正在刷新」提示显示出来 */
 const RELOAD_DELAY_MS = 350;
-/** 「已是最新」提示停留时间 */
-const LATEST_FEEDBACK_MS = 3000;
 
 export async function fetchFeedMeta(): Promise<FeedMeta> {
   const requestUrl = `${withBase("/meta.json")}?t=${Date.now()}`;
@@ -70,7 +69,7 @@ export interface FeedRefreshState {
   status: FeedRefreshStatus;
   /** 请求失败时的简短原因（仅 status === "error" 时有值） */
   errorDetail: string | null;
-  /** 手动检查更新：检查中 → 有新版本则刷新 / 已是最新则短暂提示 / 失败可重试 */
+  /** 手动检查更新：检查中 → 有新版本则刷新 / 暂无新版本则保持 latest 直到下次检查 / 失败可重试 */
   checkNow: () => Promise<void>;
   /** 立即刷新到新版本（用于「发现新版本」提示） */
   reloadNow: () => void;
@@ -94,7 +93,6 @@ interface FeedRefreshStoreState {
 const INITIAL_FEED_REFRESH_STATE: FeedRefreshStoreState = { status: "idle", errorDetail: null };
 let storeState: FeedRefreshStoreState = INITIAL_FEED_REFRESH_STATE;
 const listeners = new Set<() => void>();
-let latestTimerId: number | null = null;
 let reloadTimerId: number | null = null;
 let lastCheckAt = 0;
 
@@ -122,10 +120,6 @@ function getFeedRefreshServerSnapshot(): FeedRefreshStoreState {
 
 function clearRefreshTimers(): void {
   if (typeof window === "undefined") return;
-  if (latestTimerId !== null) {
-    window.clearTimeout(latestTimerId);
-    latestTimerId = null;
-  }
   if (reloadTimerId !== null) {
     window.clearTimeout(reloadTimerId);
     reloadTimerId = null;
@@ -174,12 +168,8 @@ async function checkInternal(mode: "manual" | "silent", generatedAt: string): Pr
       return;
     }
     if (mode === "manual") {
+      // 保持 latest 直到下一次检查或页面重载；各入口自行决定展示时长
       setStoreState({ status: "latest" });
-      if (latestTimerId !== null) window.clearTimeout(latestTimerId);
-      latestTimerId = window.setTimeout(() => {
-        latestTimerId = null;
-        if (storeState.status === "latest") setStoreState({ status: "idle" });
-      }, LATEST_FEEDBACK_MS);
     } else if (storeState.status !== "update-available") {
       setStoreState({ status: "idle" });
     }

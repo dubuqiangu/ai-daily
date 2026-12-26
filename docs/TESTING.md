@@ -74,5 +74,5 @@ node scripts/diagnose.mjs --summary   # 额外输出 Markdown 健康摘要（有
 - [ ] 1440 / 390 两档宽度 × 深 / 浅两套主题：无横向溢出、0 console error、0 失败请求。
 - [ ] 外链均带 `target="_blank" rel="noopener noreferrer"`、无嵌套 `<a>`、无空 `href`；站内页面链接新标签页打开、页内锚点同页跳转（见 [DESIGN.md](../DESIGN.md)）。
 - [ ] 子路径构建：`BASE_PATH=/ai-daily` + `SITE_URL` 下资源路径带前缀，canonical / og:url / JSON-LD 为绝对地址；不配置 `SITE_URL` 时不输出 localhost 或占位域名。
-- [ ] 刷新三路径：已是最新 / 发现新版本 `?r=` 重载 / 请求失败重试；信息源筛选（6 组独立折叠、恢复全部、隐藏源只影响全站热门与分组列表）；深 / 浅色切换；搜索 `?q=` / `?group=` 地址栏还原；日报上一期/下一期与回到顶部。
+- [ ] 刷新三路径：暂无新版本 / 发现新版本 `?r=` 重载 / 请求失败重试；信息源筛选（6 组独立折叠、恢复全部、隐藏源只影响全站热门与分组列表）；深 / 浅色切换；搜索 `?q=` / `?group=` 地址栏还原；日报上一期/下一期与回到顶部。
 - [ ] 可访问性：首个可聚焦元素是 skip link；DOM 首个 heading 为页面 H1；图标链接有可访问名称；`aria-busy` / `aria-current` / `role="status" aria-live="polite"` 到位；`prefers-reduced-motion: reduce` 下关闭过渡与平滑滚动。

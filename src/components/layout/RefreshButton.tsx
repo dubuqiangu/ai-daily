@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useFeedRefresh } from "@/lib/refresh";
@@ -11,7 +12,7 @@ interface RefreshButtonProps {
 /**
  * 检查更新按钮（放在 Header 右侧，靠近抓取时间与主题切换）：
  *   点击 → 检查中（spinner / 禁用）→ 有新版本则带缓存破坏参数刷新当前页；
- *   已是最新则短暂提示；失败给出原因并可重试；
+ *   暂无新版本则在顶栏短暂提示 3 秒后回落；失败给出原因并可重试；
  *   页面重新可见且距上次检查超过 5 分钟时静默检查，有新版本只提示「发现新版本，点击刷新」。
  * 移动端只显示图标（aria-label / title 提供完整名称），桌面显示「刷新」文字。
  */
@@ -19,6 +20,17 @@ export function RefreshButton({ generatedAt }: RefreshButtonProps) {
   const { status, errorDetail, checkNow, reloadNow, dismissUpdate } = useFeedRefresh(generatedAt, {
     watchVisibility: true,
   });
+  const [latestVisible, setLatestVisible] = useState(false);
+
+  useEffect(() => {
+    if (status !== "latest") {
+      setLatestVisible(false);
+      return;
+    }
+    setLatestVisible(true);
+    const timer = window.setTimeout(() => setLatestVisible(false), 3000);
+    return () => window.clearTimeout(timer);
+  }, [status]);
 
   const checking = status === "checking";
   const updating = status === "updating";
@@ -29,8 +41,8 @@ export function RefreshButton({ generatedAt }: RefreshButtonProps) {
   const ariaLabel = updating ? "正在刷新页面" : checking ? "正在检查更新" : isError ? "重试检查更新" : "刷新数据";
 
   const feedback =
-    status === "latest"
-      ? "已是最新数据"
+    status === "latest" && latestVisible
+      ? "暂无新版本"
       : updating
         ? "发现新版本，正在刷新…"
         : isError
@@ -47,7 +59,7 @@ export function RefreshButton({ generatedAt }: RefreshButtonProps) {
         disabled={busy}
         aria-busy={busy}
         aria-label={ariaLabel}
-        title={`${ariaLabel}（站点每 2 小时自动更新）`}
+        title={`${ariaLabel}（站点由 GitHub Actions 定时更新，可能延迟）`}
       >
         <RefreshCw aria-hidden className={cn("size-3.5", checking && "animate-spin")} />
         <span className="hidden sm:inline">{label}</span>

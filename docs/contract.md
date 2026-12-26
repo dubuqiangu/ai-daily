@@ -166,7 +166,7 @@
 }
 ```
 
-- 客户端带 `cache: "no-store"` 与时间戳查询参数请求 `meta.json`，与当前页面内嵌的 `generatedAt` 比较：相同 → 提示「已是最新数据」；远端更晚 → 带 `?r=时间戳` 重新加载当前页（localStorage 偏好保留）；请求失败 / 非 2xx → 明确报错并可重试，不静默。
+- 客户端带 `cache: "no-store"` 与时间戳查询参数请求 `meta.json`，与当前页面内嵌的 `generatedAt` 比较：相同 → 提示「暂无新版本」（顶栏与日报卡短暂提示 3 秒，过期提示条内保留到下次检查）；远端更晚 → 带 `?r=时间戳` 重新加载当前页（localStorage 偏好保留）；请求失败 / 非 2xx → 明确报错并可重试，不静默。
 - 纯静态站不提供「服务端重新抓取」；真正更新数据仍由 `fetch.yml`（定时 + `workflow_dispatch`）完成，本地用 `npm run refresh`。刷新交互细节见 [OPERATIONS.md](OPERATIONS.md#刷新与数据更新)。
 
 ## 构建期静态端点

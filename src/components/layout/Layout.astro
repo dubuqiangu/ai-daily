@@ -73,7 +73,7 @@ const socialMeta = buildOpenGraph({
   description,
   url: canonicalUrl,
   imageUrl: ogImageUrl,
-  imageAlt: "AI 日报：AI 与开源资讯聚合，每 2 小时更新",
+  imageAlt: "AI 日报：AI 与开源资讯聚合，定时更新",
   type,
   siteName: SITE_NAME,
 });
@@ -162,7 +162,7 @@ if (homeUrl && !noindex) {
             </span>
             <div class="leading-tight">
               <div class="text-[13px] font-semibold">AI 日报</div>
-              <div class="mt-0.5 text-[11px] text-muted-foreground">AI 与开源信息聚合 · 每 2 小时更新</div>
+              <div class="mt-0.5 text-[11px] text-muted-foreground">AI 与开源信息聚合 · 定时更新</div>
             </div>
           </div>
           <a
@@ -197,7 +197,7 @@ if (homeUrl && !noindex) {
           <span aria-hidden class="hidden text-hairline-tertiary sm:inline">·</span>
           <span class="num">抓取于 {generatedAtText}（UTC+8）</span>
           <span aria-hidden class="hidden text-hairline-tertiary sm:inline">·</span>
-          <span>GitHub Actions 每 2 小时自动更新，也可点右上角「刷新」检查新内容</span>
+          <span>GitHub Actions 定时抓取（可能延迟），也可点右上角「刷新」检查新内容</span>
           <span aria-hidden class="hidden text-hairline-tertiary sm:inline">·</span>
           <span>排名说明：每个来源内先按热度计分，再合并排序</span>
           <span aria-hidden class="hidden text-hairline-tertiary sm:inline">·</span>

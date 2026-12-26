@@ -33,7 +33,7 @@ const groupWithSourcesCount = groupsWithSources.length;
 const howItWorks = [
   {
     title: "抓取",
-    detail: `每 2 小时从 ${sourceCount} 个来源抓取一次最新条目，覆盖 GitHub 热榜、AI 新闻、官方动态、论文、Newsletter 与中文源。`,
+    detail: `定时从 ${sourceCount} 个来源抓取最新条目（GitHub Actions 尽力而为，高峰时可能延迟），覆盖 GitHub 热榜、AI 新闻、官方动态、论文、Newsletter 与中文源。`,
   },
   {
     title: "去重",
@@ -50,7 +50,7 @@ const howItWorks = [
   },
 ];
 
-const description = `关于 AI 日报：一页看完今天 AI 与开源热点。首页默认展示信息聚焦榜（今日 / 本周 / 本月），数据来自 ${sourceCount} 个来源，每 2 小时更新，同一事件合并后按综合聚焦分排序并直达原文；另有每日摘要归档、隐私说明与开源仓库。`;
+const description = `关于 AI 日报：一页看完今天 AI 与开源热点。首页默认展示信息聚焦榜（今日 / 本周 / 本月），数据来自 ${sourceCount} 个来源，定时更新，同一事件合并后按综合聚焦分排序并直达原文；另有每日摘要归档、隐私说明与开源仓库。`;
 
 const sectionHeadingClass = "flex items-center gap-2 text-[15px] font-semibold";
 const sectionNumberClass = "num text-xs font-medium text-heat";
@@ -96,7 +96,7 @@ const bulletDotClass = "mt-1.5 size-1 shrink-0 rounded-full bg-primary";
         <ul class="mt-5 flex flex-wrap items-center gap-2">
           <li class={metaPillClass}>
             <span aria-hidden class="size-1.5 rounded-full bg-primary"></span>
-            每 2 小时更新
+            定时更新
           </li>
           <li class={metaPillClass}>
             <span class="num font-medium text-foreground">{sourceCount}</span> 个来源
@@ -280,8 +280,8 @@ const bulletDotClass = "mt-1.5 size-1 shrink-0 rounded-full bg-primary";
             <li class="flex items-start gap-2">
               <span aria-hidden class={bulletDotClass}></span>
               <span>
-                <span class="font-medium text-foreground">每 2 小时自动抓取</span>
-                ，最近一次抓取：
+                <span class="font-medium text-foreground">定时自动抓取</span>
+                （GitHub Actions 尽力而为，高峰时可能延迟），最近一次抓取：
                 <span class="num text-ink-secondary">{generatedAtText}</span>
                 （UTC+8）。
               </span>

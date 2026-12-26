@@ -326,11 +326,11 @@ Linear 原版只有深色；本站保留浅色模式（`data-theme="light"`）�
 不做营销大字号 hero（沿用现有 Linear 面板语言），不新增依赖，不新增 localStorage 键，不引入第三方追踪脚本，不使用虚构订阅数 / 读者数。
 
 ### 首屏定位（`src/pages/index.astro`、`Layout.astro`、`rss.xml.ts`）
-- 眉题：`AI 日报 · 每 2 小时更新`（与页脚频率口径一致）。
+- 眉题：`AI 日报 · 定时更新`（与页脚频率口径一致，不承诺固定间隔；`index.astro` 与 `Layout.astro` 一致）。
 - H1：`今日 AI 与开源热点`（30px / 40px 字号与不换行约束不变）。
 - 副标题：`跨 {feed.sources.length} 个来源聚合的 {feed.items.length} 条内容 · 按分组看全部，点开直达原文`（数字动态插值）。
 - 首页 `<Layout title="今日 AI 与开源热点 · AI 日报">`；`Layout.astro` 默认 description 与 `SITE_DESCRIPTION` 为 `聚合 GitHub 热榜、AI 新闻、官方动态、论文、Newsletter 与中文源，按热度排序并直达原文；可订阅 RSS。`；`rss.xml.ts` 的 `CHANNEL_DESCRIPTION` 同步为同一句；`daily-description.ts` 的 `FALLBACK_DESCRIPTION` 保持不变（有测试精确断言）。
-- **禁用词仅约束站点可见文案**：实时、全网、最全、AI 摘要、每天 0 点发布。工程文档可把这类词作技术术语，但面向用户的文案与文档正向用语统一「AI 概要」（字段 `ENABLE_AI_SUMMARY` / `summarySource === "ai"` 保留原名），更新频率表述用「即时 / 客户端」或「每 2 小时更新」。不造任何订阅数 / 读者数。
+- **禁用词仅约束站点可见文案**：实时、全网、最全、AI 摘要、每天 0 点发布。工程文档可把这类词作技术术语，但面向用户的文案与文档正向用语统一「AI 概要」（字段 `ENABLE_AI_SUMMARY` / `summarySource === "ai"` 保留原名），更新频率表述用「即时 / 客户端」或「定时更新 / 定时抓取（可能延迟）」，不承诺固定间隔（页面始终显示实际抓取时间）。不造任何订阅数 / 读者数。
 
 ### 「怎么用」全宽度可见（`UsageTips.astro`、`index.astro`）
 - `UsageTips.astro` 支持 `variant?: "panel" | "list"`（默认 `panel`）。`list` 只输出 5 条提示的 `<ul>`（不输出 `<section>` 与 `<h2>`，避免与 xl 右栏出现两个同名标题）。
@@ -351,7 +351,7 @@ Linear 原版只有深色；本站保留浅色模式（`data-theme="light"`）�
 
 ### 关于本站（`src/pages/about.astro`）
 - 纯静态 Astro 页（不挂内容岛，全部内容在 SSR HTML 中，禁用 JS 也能读全；只继承 Layout / Header 固有的刷新、主题、过期提示 3 个壳层岛），`title="关于本站 · AI 日报"`，`canonicalPath="/about/"`，复用 `Layout` + `Header`（不新增顶栏导航项；不得高亮错误导航项）；沿用 `panel` / `kicker` / `.num` 面板语言，不做大字号 hero。
-- 内容（数字一律构建期动态插值）：① 定位一句「一页看完今天 AI 与开源热点」；② 怎么工作（每 2 小时抓取 {N} 个来源 → 同一链接合并去重 → 来源内按名次计分（第 1 名 100、第 2 名 90…）再合并排序 → 写入每日摘要并按日期归档）；③ 数据来源与口径（各分组及各来源列表，只列有来源的分组、分组数动态插值，来源名链到 `sources[].site`，口径同页脚「数据说明」）；④ 更新与归档（每 2 小时抓取、当天日报为当日最新快照、历史日期以归档为准、已有 {K} 期）；⑤ 隐私（无需注册 / 无账号 / 无第三方追踪脚本 / 偏好仅保存在本机浏览器；外链直接在新窗口打开原文，站内页面链接也在新标签页打开，页内锚点仍在当前页跳转）；⑥ 已知不足（Newsletter、中文源与官方动态暂无排名分；AI 概要需在仓库配置 LLM Secrets 才会出现在 CI 生成的日报里，未配置时按分组与要点确定性整理；周榜取决于已有归档天数）；⑦ 开源与反馈（GitHub 仓库、Issues、`RSS 订阅`）。
+- 内容（数字一律构建期动态插值）：① 定位一句「一页看完今天 AI 与开源热点」；② 怎么工作（定时抓取（GitHub Actions 尽力而为，可能延迟）{N} 个来源 → 同一链接合并去重 → 来源内按名次计分（第 1 名 100、第 2 名 90…）再合并排序 → 写入每日摘要并按日期归档）；③ 数据来源与口径（各分组及各来源列表，只列有来源的分组、分组数动态插值，来源名链到 `sources[].site`，口径同页脚「数据说明」）；④ 更新与归档（定时抓取（GitHub Actions 尽力而为，可能延迟）、当天日报为当日最新快照、历史日期以归档为准、已有 {K} 期）；⑤ 隐私（无需注册 / 无账号 / 无第三方追踪脚本 / 偏好仅保存在本机浏览器；外链直接在新窗口打开原文，站内页面链接也在新标签页打开，页内锚点仍在当前页跳转）；⑥ 已知不足（Newsletter、中文源与官方动态暂无排名分；AI 概要需在仓库配置 LLM Secrets 才会出现在 CI 生成的日报里，未配置时按分组与要点确定性整理；周榜取决于已有归档天数）；⑦ 开源与反馈（GitHub 仓库、Issues、`RSS 订阅`）。
 - 页脚（`Layout.astro`）底部信息行加入 `关于本站`（`withBase("/about/")`）与 `GitHub 开源仓库`（站外，`target="_blank" rel="noopener noreferrer"`）两个文字链接，RSS 订阅按钮保留。
 
 ### SEO 卫生
@@ -378,8 +378,8 @@ Linear 原版只有深色；本站保留浅色模式（`data-theme="light"`）�
 
 ### 卡内刷新（`src/components/daily/OverviewRefreshButton.tsx`，`client:load`）
 - 复用 `useFeedRefresh(generatedAt, { watchVisibility: false })`：页面重新可见的静默检查只由顶栏 `RefreshButton` 负责，卡内不重复请求 `/meta.json`。
-- 语义：静态站的「刷新」= 检查是否已发布新构建（`generatedAt` 更新才带 `?r=` 重载），不得暗示 AI 重新生成总结。`aria-label`「检查站点是否已发布新构建」，`title` 注明站点每 2 小时自动更新（与 `fetch.yml` cron `0 */2 * * *` 一致），空闲说明文案「站点每 2 小时自动更新，这里只检查是否已有新构建。」
-- 状态：空闲说明 → `checking`（禁用 + `aria-busy="true"` +「正在检查是否有新构建…」）→ `latest`（「已是最新，当前页就是最新一期」，3 秒后回落说明）→ 失败（`text-warning`，原因「网络不可用 / 站点返回 N / 返回内容格式异常 / 返回内容缺少更新时间」，保留不消失，按钮变「重试」）。`update-available`（仅顶栏静默检查可触发）显示「发现新构建，点击「刷新」即可载入」。
+- 语义：静态站的「刷新」= 检查是否已发布新构建（`generatedAt` 更新才带 `?r=` 重载），不得暗示 AI 重新生成总结。`aria-label`「检查站点是否已发布新构建」，`title` 注明「站点由 GitHub Actions 定时更新（可能延迟）」，空闲说明文案「站点由 GitHub Actions 定时更新（可能延迟），这里只检查是否已有新构建。」
+- 状态：空闲说明 → `checking`（禁用 + `aria-busy="true"` +「正在检查是否有新构建…」）→ `latest`（「暂无新版本，当前页就是最新一期」，顶栏与日报卡 3 秒后回落说明；过期提示条内保留不自动消失，文案为「站点暂无新版本（最近一次抓取为 …），定时任务可能延迟，稍后再试」）→ 失败（`text-warning`，原因「网络不可用 / 站点返回 N / 返回内容格式异常 / 返回内容缺少更新时间」，保留不消失，按钮变「重试」）。`update-available`（仅顶栏静默检查可触发）显示「发现新构建，点击「刷新」即可载入」。顶栏 `RefreshButton` 的 `latest` 反馈文案为「暂无新版本」，同样 3 秒后回落。
 - 说明与状态叠在同一格（`grid` 同行互换），行高 `min-h-5` 固定，无布局跳动；状态区 `role="status" aria-live="polite"`。
 - 触控：按钮 `h-10 min-w-10` 移动 / `sm:h-8` 桌面，`focus-visible` ring 沿用 Button。
 

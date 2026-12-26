@@ -2,6 +2,8 @@
 
 每日 AI 资讯聚合站：定时抓取 GitHub 热榜、AI 新闻、官方动态、论文、Newsletter 与中文源，归一化为统一 JSON 契约，生成人可读的每日 Markdown 日报，并以 Astro 静态站发布到 GitHub Pages。
 
+**在线站点：<https://dubuqiangu.github.io/ai-daily/>**
+
 ## 文档索引
 
 | 文档 | 内容 |
@@ -11,7 +13,7 @@
 | [docs/contract.md](docs/contract.md) | 数据契约 v2（`data/latest.json`、归档、日报 Markdown）、静态端点、首页周榜与信息聚焦规则 |
 | [docs/TESTING.md](docs/TESTING.md) | 测试命令、`tests/` 清单与验收说明 |
 | [DESIGN.md](DESIGN.md) | 前端设计规范（Linear 基底 + 翠绿强调色，深/浅两套 token、组件与交互规范） |
-| [docs/CHANGELOG.md](docs/CHANGELOG.md) | 第 1–16 轮迭代记录、历史数据快照、测试数量与改名历史 |
+| [docs/CHANGELOG.md](docs/CHANGELOG.md) | 第 1–18 轮迭代记录、历史数据快照、测试数量与改名历史 |
 | [sources.yaml](sources.yaml) | 信息源、过滤预设与每日摘要配置（唯一权威来源） |
 | [.env.example](.env.example) | 本地环境变量示例 |
 
@@ -29,7 +31,7 @@
 - **纯静态**：无数据库、无服务端；构建时读取 `data/latest.json` 与 `docs/daily/`，支持子路径部署（GitHub Pages 项目站）；访问时无法服务端重新抓取，数据更新由 GitHub Actions 或本地脚本完成
 - **静态站刷新检查**：构建期产出 `/meta.json`（仅抓取时间与计数），页面头部「刷新」按钮与过期提示可检查是否有新版本；有新版本时带缓存破坏参数重新加载当前页
 - **SEO 与订阅**：`/rss.xml`（最近 30 期日报）、`/sitemap.xml`（聚焦首页、6 个分组、`/daily/`、各期日报与 `/about/`，随日报期数增长）、`/robots.txt`、`/about/` 关于页、404 页（`noindex`）；`canonical`、Open Graph / Twitter Card（`public/og-image.png` 1200×630）、JSON-LD（WebSite + SearchAction、日报页 Article）；仅在配置 `SITE_URL` 时输出绝对 URL
-- **自动化**：GitHub Actions 每 2 小时抓取、校验、提交数据（支持 `workflow_dispatch`）；push 到 `main` 或 `fetch` 成功完成后（`workflow_run`）自动构建部署 Pages；本地可用 `npm run refresh` 一次完成抓取 + 日报（流程见 [docs/OPERATIONS.md](docs/OPERATIONS.md)）
+- **自动化**：GitHub Actions 定时抓取（cron `7 */2 * * *`，尽力而为、可能延迟或跳过）、校验、提交数据（支持 `workflow_dispatch` 手动补跑）；push 到 `main` 或 `fetch` 成功完成后（`workflow_run`）自动构建部署 Pages；本地可用 `npm run refresh` 一次完成抓取 + 日报（流程见 [docs/OPERATIONS.md](docs/OPERATIONS.md)）
 - **运维可观测**：`node scripts/diagnose.mjs --summary` 输出 GitHub Flavored Markdown 数据健康摘要；`fetch.yml` 失败自动创建/评论 `[ops] 定时抓取失败` issue、恢复后评论并关闭；`pages.yml` 部署后做带缓存破坏参数的冒烟检查（只告警，不改部署结论）
 
 ## 技术栈
@@ -159,6 +161,8 @@ sources.yaml
 
 ## 部署到 GitHub Pages
 
+在线站点：<https://dubuqiangu.github.io/ai-daily/>（本仓库 `pages.yml` 的默认部署结果；fork 或自定义域名后换成自己的地址）。
+
 ### 路径 A：新建仓库（从零部署）
 
 在 GitHub 新建空仓库，然后在本地仓库根目录执行（PowerShell 与 bash 通用）：
@@ -177,7 +181,7 @@ git push -u origin main
 1. 仓库 **Settings → Pages → Build and deployment → Source** 选择 **GitHub Actions**。
 2. 在 **Actions** 页确认 `fetch` 与 `pages` workflow 已启用；可先手动 **Run workflow**（`pages`）验证部署。
 3. 之后 `push` 到 `main`、Actions 页手动 `workflow_dispatch`，或 `fetch` workflow 成功完成（`workflow_run`）都会触发 `.github/workflows/pages.yml` 构建并部署。`pages.yml` 自动注入 `BASE_PATH=/${{ github.event.repository.name }}` 与 `SITE_URL=https://${{ github.repository_owner }}.github.io`。
-4. 定时抓取由 `.github/workflows/fetch.yml` 负责（每 2 小时 `0 */2 * * *`，也支持手动 `workflow_dispatch`）。工作流步骤、权限、提交逻辑与告警见 [docs/OPERATIONS.md](docs/OPERATIONS.md)。
+4. 定时抓取由 `.github/workflows/fetch.yml` 负责（cron `7 */2 * * *` 触发，也支持手动 `workflow_dispatch`；GitHub schedule 为尽力而为，可能延迟或跳过）。工作流步骤、权限、提交逻辑与告警见 [docs/OPERATIONS.md](docs/OPERATIONS.md)。
 
 ### 路径 B：fork 已有仓库
 
@@ -222,7 +226,7 @@ npm run build && npm run preview
 - **原始热度不可跨源比较**：只用于 `heatScore` 源内排名与 `heatLabel` 展示；累计型指标（`heatMode: cumulative`）只展示原始文案，不参与 `heatScore` 与跨源热榜。
 - **本地偏好不跨设备**：主题、隐藏源、已读状态、信息源筛选展开状态仅存于当前浏览器 `localStorage`；隐藏源与已读只立即过滤「全站热门」榜与分组页列表，聚焦榜、静态卡片与日报不受影响。
 - **静态快照不随信息源筛选变化**：聚焦榜、分组卡片、首页日报卡与日报页在构建期生成；日报页条目时间/来源回填依赖构建期的 `data/latest.json`。
-- **数据新鲜度取决于定时任务**：Actions 的 schedule 可能有延迟；需要立即更新时手动触发 `fetch` workflow。静态站抓取时间写死在构建产物里，浏览器侧超过 6 小时会看到「数据可能过期」提示（`FreshnessNotice`），右上角「刷新」按钮可检查是否有新版本；数据每 2 小时抓取并重算当天日报（当天归档与日报被当日最新快照覆盖），历史日期以归档为准；站点文案只承诺「每 2 小时更新」（禁用词口径见 [DESIGN.md](DESIGN.md#首屏定位srcpagesindexastrolayoutastrorssxmlts)）。
+- **数据新鲜度取决于定时任务**：Actions 的 schedule 可能有延迟；需要立即更新时手动触发 `fetch` workflow。静态站抓取时间写死在构建产物里，浏览器侧超过 6 小时会看到「数据可能过期」提示（`FreshnessNotice`），右上角「刷新」按钮可检查是否有新版本（结果提示「暂无新版本」或「发现新版本」）；数据按定时任务抓取并重算当天日报（当天归档与日报被当日最新快照覆盖），历史日期以归档为准；站点文案只写「定时更新（可能延迟）」，不承诺固定间隔，页面始终显示实际抓取时间（见 DESIGN.md 禁用词口径）。
 - **RSS 每期 `pubDate` 取当日 00:00**：`rssPubDate` 按东八区当天 00:00 换算为 RFC 822，不是实际抓取或发布时间。
 - **AI 概要与逐条概要取决于仓库 Secrets**：未配置 `ENABLE_AI_SUMMARY` / `LLM_*` 时，CI 生成的日报不含 `## 今日概要` 与逐条 AI 概要，站点回退为确定性整理的总览；本机 `.env` 配好后手动 `npm run daily` 才会生成并回写 `data/`（`.env` 不入库，CI 不读取）。
 - **未启用的源**：`sources.yaml` 中 `enabled: false` 的 6 个源（`newsminimalist`、`semantic-scholar`、`the-batch`、`x-openai`、`weibo-moonshot`、`bili-moonshot`）未接入抓取，开启条件见 [docs/CONFIG.md](docs/CONFIG.md#当前源状态以-sourcesyaml-为准)。
@@ -236,7 +240,7 @@ npm run build && npm run preview
 ```
 ai-daily/
 ├─ .github/workflows/
-│  ├─ fetch.yml            # 每 2 小时抓取 → 日报 → diagnose --summary → 门禁 → 提交 data/ 与 docs/daily/；失败告警 issue
+│  ├─ fetch.yml            # 定时抓取（7 */2 * * *，尽力而为）→ 日报 → diagnose --summary → 门禁 → 提交 data/ 与 docs/daily/；失败告警 issue
 │  └─ pages.yml            # push main / workflow_dispatch / fetch 成功后 workflow_run 构建部署 Pages + 冒烟检查
 ├─ scripts/
 │  ├─ fetch-all.ts         # 抓取编排：并发抓取 → 源内过滤 → 规范化/去重 → per-source cap → heatScore → 失败回填 → 写 data/
