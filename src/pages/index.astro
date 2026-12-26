@@ -101,12 +101,7 @@ const focusBoards = loadFocusBoards();
       </section>
 
       {/* 信息聚焦：首页默认先看聚焦榜（今日 8 / 本周 10 / 本月 12），下面保留今日日报、全站热门榜与按分组浏览 */}
-      <FocusBoard
-        client:load
-        boards={focusBoards}
-        sources={feed.sources}
-        nowIso={feed.generatedAt}
-      />
+      <FocusBoard client:load boards={focusBoards} sources={feed.sources} />
 
       <div class="reveal" style="--reveal-delay: 80ms">
         <DailyDigestCard />
@@ -195,7 +190,7 @@ const focusBoards = loadFocusBoards();
               client:load
               sources={feed.sources}
               collapsible={false}
-              scopeHint="隐藏后立即过滤「全站热门」榜单；分组卡片与每日摘要保持不变。"
+              scopeHint="隐藏后立即过滤「全站热门」榜单；聚焦榜、分组卡片与每日摘要保持不变。"
             />
           </div>
         </details>

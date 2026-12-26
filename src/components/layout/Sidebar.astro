@@ -15,7 +15,7 @@ const { active = "overview", showSources = true } = Astro.props;
 /** 信息源筛选的作用范围随页面变化，避免「隐藏了但卡片没变」的误解 */
 const sourceScopeHint =
   active === "overview"
-    ? "隐藏后立即过滤「全站热门」榜单；分组卡片与每日摘要保持不变。"
+    ? "隐藏后立即过滤「全站热门」榜单；聚焦榜、分组卡片与每日摘要保持不变。"
     : "隐藏后立即过滤本组列表。";
 
 const navItemClass =

@@ -20,21 +20,32 @@ const PERIOD_OPTIONS: FocusPeriodOption[] = [
 interface FocusPeriodSwitchProps {
   value: FocusPeriod;
   onChange: (next: FocusPeriod) => void;
+  /** 受控榜单面板的 id，供按钮的 aria-controls 指向 */
+  panelId?: string;
 }
 
 /**
  * 聚焦榜周期切换（今日 | 本周 | 本月）：三枚 aria-pressed 按钮组成的分段控件。
  * 外观与 TopBoard 的日榜 / 周榜切换保持一致（surface-3 + hairline-strong 描边，8px 圆角容器）；
- * 触控：移动端 40px / 桌面 32px；左右方向键可切换并移动焦点；focus-visible 沿用 2px ring。
+ * 触控：移动端 40px / 桌面 32px；左右方向键循环切换、Home / End 跳到首尾并移动焦点；focus-visible 沿用 2px ring。
  */
-export function FocusPeriodSwitch({ value, onChange }: FocusPeriodSwitchProps) {
+export function FocusPeriodSwitch({ value, onChange, panelId }: FocusPeriodSwitchProps) {
   const buttonRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
   const handleKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
-    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+    let nextIndex: number;
+    if (event.key === "ArrowLeft") {
+      nextIndex = (index - 1 + PERIOD_OPTIONS.length) % PERIOD_OPTIONS.length;
+    } else if (event.key === "ArrowRight") {
+      nextIndex = (index + 1) % PERIOD_OPTIONS.length;
+    } else if (event.key === "Home") {
+      nextIndex = 0;
+    } else if (event.key === "End") {
+      nextIndex = PERIOD_OPTIONS.length - 1;
+    } else {
+      return;
+    }
     event.preventDefault();
-    const step = event.key === "ArrowRight" ? 1 : -1;
-    const nextIndex = (index + step + PERIOD_OPTIONS.length) % PERIOD_OPTIONS.length;
     onChange(PERIOD_OPTIONS[nextIndex].value);
     buttonRefs.current[nextIndex]?.focus();
   };
@@ -56,6 +67,7 @@ export function FocusPeriodSwitch({ value, onChange }: FocusPeriodSwitchProps) {
             }}
             type="button"
             aria-pressed={active}
+            aria-controls={panelId}
             title={option.title}
             onClick={() => onChange(option.value)}
             onKeyDown={(event) => handleKeyDown(event, index)}

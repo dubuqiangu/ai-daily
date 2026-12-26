@@ -20,7 +20,7 @@
 - **静态站刷新检查**：构建期产出 `/meta.json`（仅抓取时间与计数），页面头部「刷新」按钮与过期提示可检查是否有新版本；有新版本时带缓存破坏参数重新加载当前页
 - **自动化**：GitHub Actions 每 2 小时抓取、校验、提交数据（支持 `workflow_dispatch` 手动触发）；push 到 `main` 或 `fetch` 成功完成后（`workflow_run`）自动构建部署 Pages；本地可用 `npm run refresh` 一次完成抓取 + 日报
 - **全站搜索（`/search/`）**：构建期生成静态索引 `/search-index.json`（精简字段），页面挂载后按需拉取；React 岛屿 + 分组筛选（全部 / GitHub / 新闻 / 官方 / 论文 / Newsletter / 中文），ASCII 按整词边界、中文按子串、多词 AND，标题命中排在摘要与来源之前；`?q=` / `?group=` 写入地址栏可分享与刷新还原；结果行复用 `ItemRow`（已读状态与全站一致）；无 JS 时 `<noscript>` 给出导航链接与前 10 条热门内容兜底；搜索页为内部结果页，输出 `noindex` 且不在 `sitemap.xml` 中
-- **SEO 与订阅**：`/rss.xml`（最近 30 期日报）、`/sitemap.xml`（总览、6 个分组、`/daily/`、各期日报与 `/about/`，共 11 个地址）、`/robots.txt`、`/about/` 关于页、404 页（`noindex`）；`canonical`、Open Graph / Twitter Card（`public/og-image.png` 1200×630）、JSON-LD（WebSite + SearchAction、日报页 Article）；仅在配置 `SITE_URL` 时输出绝对 URL，未配置时跳过这些标签，不输出 localhost 或占位域名
+- **SEO 与订阅**：`/rss.xml`（最近 30 期日报）、`/sitemap.xml`（首页（聚焦）、6 个分组、`/daily/`、各期日报与 `/about/`，随日报期数增长）、`/robots.txt`、`/about/` 关于页、404 页（`noindex`）；`canonical`、Open Graph / Twitter Card（`public/og-image.png` 1200×630）、JSON-LD（WebSite + SearchAction、日报页 Article）；仅在配置 `SITE_URL` 时输出绝对 URL，未配置时跳过这些标签，不输出 localhost 或占位域名
 - **运维可观测**：`node scripts/diagnose.mjs --summary` 输出 GitHub Flavored Markdown 数据健康摘要（`GITHUB_STEP_SUMMARY` 存在时追加写入 job summary，否则打印 stdout）；`fetch.yml` 失败自动创建/评论 `[ops] 定时抓取失败` issue、恢复后评论并关闭；`pages.yml` 部署后带缓存破坏参数冒烟检查首页 `canonical` 与 `/meta.json` 的 `generatedAt`（只告警，不改部署结论）
 
 ## 技术栈
@@ -59,8 +59,8 @@ ai-daily/
 │     └─ types.ts         # 契约与配置类型
 ├─ src/
 │  ├─ pages/
-│  │  ├─ index.astro          # 总览页
-│  │  ├─ 404.astro            # 404 页（noindex；返回总览 / 每日摘要 / 搜索 / 分组入口）
+│  │  ├─ index.astro          # 聚焦页 / 首页（信息聚焦 + 今日日报 + 全站热门 + 按分组浏览）
+│  │  ├─ 404.astro            # 404 页（noindex；返回聚焦 / 每日摘要 / 搜索 / 分组入口）
 │  │  ├─ about.astro          # 关于本站 /about/（纯静态信任页）
 │  │  ├─ meta.json.ts         # 构建期静态端点 /meta.json（generatedAt / itemCount / sourceCount）
 │  │  ├─ search.astro         # 全站搜索页 /search/（GlobalSearch 岛 + <noscript> 兜底）
@@ -76,6 +76,7 @@ ai-daily/
 │  │  ├─ layout/              # Layout（SEO meta / JSON-LD / 页脚 RSS）、Header、Sidebar、FreshnessNotice、RefreshButton
 │  │  ├─ search/              # GlobalSearch（索引拉取、查询与分组、URL 同步）、SearchGroupChips、SearchResults、SearchGuide、SearchEmptyState、SearchStatusPanel
 │  │  ├─ overview/            # DailyDigestCard、SnapshotStats、FailedSources、SourceCredibility、UsageTips、GroupCards、OverviewRail
+│  │  ├─ focus/               # FocusBoard（聚焦榜今日/本周/本月三档）、FocusPeriodSwitch、FocusEntryRow、focus-rules（理由文案与门槛常量）
 │  │  ├─ feed/                # TopBoard、BoardPeriodSwitch、FeedList、ItemRow、SourcePanel
 │  │  ├─ daily/               # DailyPage、DailyEntryRow、DailyHistory
 │  │  ├─ charts/HeatChart.tsx # 各来源条目数条形图（右栏紧凑版前 8，来源名可点官网）
@@ -86,7 +87,7 @@ ai-daily/
 │  │  ├─ daily-description.ts # 日报页 meta description（今日概要优先，截到 150 字）
 │  │  ├─ daily-document.ts    # 解析 docs/daily/*.md 为结构化日报（按 URL 从 latest.json 回填来源/时间等）
 │  │  ├─ daily-docs.ts        # 构建期扫描日报文件并按需加载原始 Markdown
-│  │  ├─ daily-summary.ts     # 总览页「今日日报」卡片摘要（复用 daily-document 解析后裁剪）
+│  │  ├─ daily-summary.ts     # 首页「今日日报」卡片摘要（复用 daily-document 解析后裁剪）
 │  │  ├─ format.ts            # 时间/相对时间/热度文案/HTML 实体解码/数据过期判断
 │  │  ├─ prefs.ts             # localStorage 偏好（主题、隐藏源、已读、信息源筛选展开状态）
 │  │  ├─ refresh.ts           # 刷新状态机：带时间戳拉 /meta.json 比对 generatedAt（检查 / 刷新 / 静默检查）
@@ -95,8 +96,17 @@ ai-daily/
 │  │  ├─ xml.ts               # XML 转义与东八区日期（xmlDate）
 │  │  ├─ rss.ts               # RSS 2.0 XML 构建与 RFC 822 发布时间
 │  │  ├─ sitemap.ts           # sitemap.xml 构建
+│  │  ├─ archive-files.ts     # 服务端读取 data/YYYY-MM-DD.json 归档（文件名排序、日期校验、跳过坏文件、透传 generatedAt）
 │  │  ├─ weekly-board.ts      # 首页周榜纯函数：归档日期窗口、同 URL 跨天合并、排序与每源 cap
-│  │  ├─ weekly-archives.ts   # 服务端读取 data/YYYY-MM-DD.json 归档并汇总为周榜（仅构建期）
+│  │  ├─ weekly-archives.ts   # 服务端基于 archive-files 汇总周榜（仅构建期）
+│  │  ├─ focus.ts             # 首页「信息聚焦」公共 API（桶文件，重导出以下 focus-* 模块）
+│  │  ├─ focus-types.ts       # 信息聚焦类型、窗口天数与榜单容量常量
+│  │  ├─ focus-url.ts         # 聚焦 URL 规范化（scripts/lib/url.ts normalizeUrl 的超集）
+│  │  ├─ focus-tokens.ts      # 标题分词、数字/版本冲突守卫与三路相似度
+│  │  ├─ focus-cluster.ts     # 候选过滤、机构归一、URL 单元与并查集聚类
+│  │  ├─ focus-score.ts       # 聚焦分五项、相关报道（按机构聚合）与配额选取（MIN_FOCUS_SCORE = 30）
+│  │  ├─ focus-board.ts       # 日期窗口、日界锚点（generatedAt / 东八区日界）与三张榜组装
+│  │  ├─ focus-archives.ts    # 服务端读取归档并构建三张聚焦榜（loadFocusBoards，仅构建期）
 │  │  ├─ types.ts / url.ts / utils.ts
 │  └─ styles/global.css       # 深/浅色 token（canvas / surface-1..4 / hairline / ink / accent / warning / danger）、@theme inline 暴露 Tailwind 颜色、.num / .edge-top / .scroll-thin / .scroll-side / .daily-prose / .skip-link 样式与 prefers-reduced-motion 降级
 ├─ public/
@@ -112,6 +122,9 @@ ai-daily/
 │  ├─ date.test.ts        # Asia/Shanghai 日期/时间
 │  ├─ diagnose-summary.test.ts # buildMarkdownSummary：标题、计数、表格转义/截断、无告警
 │  ├─ feed-output.test.ts # escapeXml、xmlDate、rssPubDate、buildRssXml、buildSitemapXml
+│  ├─ focus-archives.test.ts # 信息聚焦归档读取：loadFocusBoards 跳过坏归档、generatedAt 透传、readArchiveFiles 排序/校验与空目录
+│  ├─ focus-board.test.ts # 信息聚焦榜单：五类分值、日界与 generatedAt、48h 过滤、配额（≥30 / 每组 ≤3 / 同源 ≤2 / 放宽顺序）、related 聚合与截断、空窗口与非法条目
+│  ├─ focus-clustering.test.ts # 信息聚焦聚类：URL 归一与 parity、分词/相似度/数字冲突、机构归一、URL 单元与标题近重复合并、并查集传递闭包、高频 token 与两次构建确定性
 │  ├─ heat.test.ts        # heatScore 名次分、cumulative 源与跨源排序
 │  ├─ markdown.test.ts    # Markdown 转义、安全链接、摘要与今日概要标点边界裁剪、清洗
 │  ├─ search.test.ts      # tokenizeQuery、整词/CJK 匹配、相关性排序、分组筛选、buildSearchIndex
@@ -184,7 +197,7 @@ sources.yaml
 - 同源内按 `heat` 降序排名（`heat` 相同按 `publishedAt` 降序，再按 `id` 升序保证确定性），`heatScore = max(0, 100 - (r - 1) * 10)`：第 1 名 100、第 2 名 90 … 第 10 名 10、第 11 名起 0。
 - 无 `heat` 的条目 `heatScore = null`（没有热度的源全部为 `null`），前端不以 0 代替；无 `heat` 的条目不占名次。
 - 跨源排序统一只用 `heatScore` 降序 → `publishedAt` 降序 → `id`；无 `heatScore` 的排在带分数条目之后、按 `publishedAt` 降序。各源第 1 名同为 100 分，避免单源霸榜。
-- 首页周榜不引入新分数：把近 7 天归档里同 URL 每天的 `heatScore` 累加为 `totalScore`（每天各自沿用同一套源内名次分，`null` 不计不补 0），周榜条目的 `heatScore` 字段固定为 `null`，排序与展示口径见下文「总览页」周榜说明。
+- 首页周榜不引入新分数：把近 7 天归档里同 URL 每天的 `heatScore` 累加为 `totalScore`（每天各自沿用同一套源内名次分，`null` 不计不补 0），周榜条目的 `heatScore` 字段固定为 `null`，排序与展示口径见下文「聚焦页 / 首页」周榜说明。
 - 原始热度（star 增量 / points / upvotes / 累计点击 / 被引等）各源量纲不可比，仅通过 `heatLabel` 展示，不参与跨源比较。
 - `heatScore` 在去重与 per-source cap 之后计算；字段定义、归档规则与每日 MD 格式见 [docs/contract.md](docs/contract.md)。
 
@@ -220,7 +233,7 @@ sources.yaml
   - 排序：相关性（标题命中 3 分 > 摘要命中 2 分 > 来源名命中 1 分，逐词累加）降序，同分按 `heatScore` 降序 → `publishedAt` 降序 → `id` 升序；
   - 空查询按上述默认排序返回当前分组全部条目；分组筛选为 `all` / `github` / `ai-news` / `papers` / `newsletter` / `cn`（与 TopBoard 同名同序）。
 - **交互**：查询与分组经 150ms 防抖写回地址栏 `?q=` / `?group=`（刷新或分享链接可还原）；结果按 100 条一页渲染，底部「显示更多（还有 N 条）」追加；空查询时显示引导（建议词 + 前 10 条热门预览）；无结果空态按是否筛选分组提供「清空搜索 / 查看全部分组」；结果行复用 `ItemRow`，来源官网外链与已读状态与全站一致；搜索范围覆盖全部条目，不受信息源隐藏设置影响。
-- **无 JS 兜底**：`<noscript>` 隐藏搜索岛，服务端直出总览 / 6 个分组 / 每日摘要导航与前 10 条热门内容链接。
+- **无 JS 兜底**：`<noscript>` 隐藏搜索岛，服务端直出聚焦（首页）/ 6 个分组 / 每日摘要导航与前 10 条热门内容链接。
 
 ## SEO、订阅与站点发现
 
@@ -230,10 +243,10 @@ sources.yaml
   - JSON-LD：全站 `WebSite`（含 `SearchAction`，目标 `/search/?q={search_term_string}`），日报页额外输出 `Article`（`datePublished`、`publisher`、`isPartOf` 指回 `WebSite`）；序列化时转义 `<`、`>`、`&` 与行分隔符，避免标题中的 `</script>` 逃逸；
   - **仅配置 `SITE_URL` 时输出**：本地默认构建 `Astro.site` 为空，canonical / `og:url` / `og:image` / JSON-LD 整体跳过，绝不输出 localhost 或占位域名。
 - **RSS（`/rss.xml`）**：`src/pages/rss.xml.ts` 取最近 30 期 `docs/daily/*.md`，每期一条 `<item>`（链接与 `guid isPermaLink="true"` 都指向 `/daily/YYYY-MM-DD/`，`pubDate` 按东八区当天 00:00 换算为 RFC 822）；描述优先「今日概要」，否则「统计行：标题（来源：X）；…」，截到约 300 字；标题 / 链接 / 描述经 XML 转义；`CHANNEL_DESCRIPTION` 统一为 `聚合 GitHub 热榜、AI 新闻、官方动态、论文、Newsletter 与中文源，按热度排序并直达原文；可订阅 RSS。`；有 `SITE_URL` 时输出绝对地址，否则退回站内相对路径。
-- **sitemap（`/sitemap.xml`）**：总览、6 个分组、`/daily/`、各期日报与 `/about/`（共 11 个地址）；已移除 `/search/`（内部搜索结果页输出 `noindex`）；`lastmod` 取东八区日期（`xmlDate`），无有效时间则省略；无 `SITE_URL` 时退回相对路径（仍是合法 XML，构建不失败）。
+- **sitemap（`/sitemap.xml`）**：首页、6 个分组、`/daily/`、各期日报与 `/about/`（共 11 个地址）；已移除 `/search/`（内部搜索结果页输出 `noindex`）；`lastmod` 取东八区日期（`xmlDate`），无有效时间则省略；无 `SITE_URL` 时退回相对路径（仍是合法 XML，构建不失败）。
 - **robots（`/robots.txt`）**：`User-agent: *` + `Allow: /`；有 `SITE_URL` 时追加 `Sitemap: <绝对地址>/sitemap.xml`。
-- **404 页（`404.astro`）**：标题「没有找到这个页面」，提供「返回总览 / 查看每日摘要 / 全站搜索」与 6 个分组入口；`noindex`，不输出 canonical 与 JSON-LD。
-- **关于本站（`/about/`）**：`src/pages/about.astro` 纯静态信任页（不挂内容岛，全部内容在 SSR HTML 中，禁用 JS 也能读全；只继承 Layout / Header 固有的 3 个壳层岛：刷新、主题、过期提示），标题「关于本站 · AI 日报」、canonical 路径 `/about/`；内容涵盖定位「一页看完今天 AI 与开源热点」、怎么工作（每 2 小时抓取 N 个来源 → 同一链接合并去重 → 来源内按名次计分再合并排序 → 写入每日摘要并按日期归档）、数据来源与口径（6 个分组及各来源官网外链）、更新与归档（当天日报为当日最新快照、历史日期以归档为准、已有 K 期）、隐私（无需注册 / 无账号 / 无第三方追踪脚本 / 偏好仅存本机）、已知不足（Newsletter 与中文源暂无排名分、AI 概要需在仓库配置 LLM Secrets 才会出现在 CI 日报里、周榜取决于已有归档天数）、GitHub 仓库与 RSS；数字在构建期动态插值，不新增顶栏导航项。
+- **404 页（`404.astro`）**：标题「没有找到这个页面」，提供「返回聚焦 / 查看每日摘要 / 全站搜索」与 6 个分组入口；`noindex`，不输出 canonical 与 JSON-LD。
+- **关于本站（`/about/`）**：`src/pages/about.astro` 纯静态信任页（不挂内容岛，全部内容在 SSR HTML 中，禁用 JS 也能读全；只继承 Layout / Header 固有的 3 个壳层岛：刷新、主题、过期提示），标题「关于本站 · AI 日报」、canonical 路径 `/about/`；内容涵盖定位「一页看完今天 AI 与开源热点」、怎么工作（每 2 小时抓取 N 个来源 → 同一链接合并去重 → 来源内按名次计分再合并排序 → 写入每日摘要并按日期归档）、信息聚焦（首页默认先展示聚焦榜：今日 8 / 本周 10 / 本月 12 条，聚焦分 ≥ 30 才入选、达标不足不补；同一事件只留 1 条；聚焦分构成 热度 0–60 / 共现 0–30 / 持续 0–20 / 首发 0–10 / 时效 0–10；配额每组 ≤ 3、同源 ≤ 2；三档窗口与归档不足如实标注；构建期快照不随隐藏源或已读变化）、数据来源与口径（6 个分组及各来源官网外链）、更新与归档（当天日报为当日最新快照、历史日期以归档为准、已有 K 期）、隐私（无需注册 / 无账号 / 无第三方追踪脚本 / 偏好仅存本机）、已知不足（Newsletter、中文源与官方动态暂无排名分、AI 概要需在仓库配置 LLM Secrets 才会出现在 CI 日报里、周榜取决于归档天数、聚焦榜的边界：周/月榜随归档天数累积、归档不足按已有天数标注，同系列不同场次标题可能被合并，过短标题可能漏并，聚焦榜为构建期快照）、GitHub 仓库与 RSS；数字在构建期动态插值，不新增顶栏导航项。
 - **页脚链接**（`Layout.astro`）：全站页脚信息条末尾保留「RSS 订阅」链接（站内 `/rss.xml`），并新增「关于本站」（站内 `/about/`）与「GitHub 开源仓库」（`https://github.com/dubuqiangu/ai-daily`，`target="_blank" rel="noopener noreferrer"`）两个文字链接；**唯一站外链接是 GitHub 仓库**。`Layout` 的 `<head>` 同时输出 `<link rel="alternate" type="application/rss+xml">`。
 
 ## 信息源管理
@@ -241,9 +254,9 @@ sources.yaml
 ### 增 / 删 / 隐藏源
 
 - **增删或下线抓取**：只改 `sources.yaml`。`enabled: false` 的源抓取时跳过、也不会出现在站点数据里；删除条目则完全移除。
-- **来源官网外链**：`sources.yaml` 与 `data/latest.json` 的 `sources[]` 都含必填 `site`（来源官网/榜单页，不是 feed 端点；`scripts/lib/config.ts` 校验必须是合法 http/https URL）。前端所有展示来源名的位置都从 `sources[].site` 渲染外链（`target="_blank" rel="noopener noreferrer"`），并用 `isSafeExternalUrl` 守卫，缺失或非法时回退纯文本：信息源筛选面板、条目行（标题是主链接，来源名是独立官网链接，互不嵌套 `<a>`）、全站热门榜、日报条目行、今日日报卡片、失败来源卡、来源条目数图表（Y 轴来源名与 Tooltip）、总览页右栏「数据概况」的最热条目来源名；日报 Markdown 回退渲染的站外链接由 `astro.config.mjs` 的 `rehypeDailyExternalLinks` 插件统一补 `target/rel`。
-- **仅隐藏（不重新抓取）**：站点侧栏的「信息源筛选」面板（`SourcePanel`，标题固定为 `SOURCE_PANEL_TITLE = "信息源筛选"`；桌面侧栏默认收起、点击标题展开并记住选择，移动端收进原生 `<details>` 折叠区）可对单个源开关显隐，偏好保存在当前浏览器的 `localStorage`（`aidaily:*` 键），只影响本机，不跨设备、不影响抓取与他人；收起态显示「N 个源 · 全部显示 / 已隐藏 M」并提供「恢复全部」。展开后 6 个分组（GitHub 热榜 / AI 新闻 / 官方动态 / 论文 / Newsletter / 中文源）各自可独立展开/收起（`aria-expanded` / `aria-controls`，标题显示组内源数量，默认展开，切换源开关保持展开态）；作用域提示写明只立即过滤热门榜单与列表，分组卡片与每日摘要为静态快照；展开状态记在本机 `aidaily:source-panel-open`。
-- **信息源筛选作用范围**：只联动 **React 实时列表**——总览页的「全站热门 Top 10」（`TopBoard`，日榜与周榜共用同一份隐藏源与分组筛选）与分组页的列表（`FeedList`）；**分组卡片（`GroupCards`）、首页「今日日报」卡（`DailyDigestCard`）与日报页是构建期静态快照，不受信息源筛选影响**；日报页不渲染信息源筛选（`Sidebar` 的 `showSources={false}`）。侧栏/面板中的 `scopeHint` 会随页面说明这一范围，避免"隐藏了但卡片没变"的误解。
+- **来源官网外链**：`sources.yaml` 与 `data/latest.json` 的 `sources[]` 都含必填 `site`（来源官网/榜单页，不是 feed 端点；`scripts/lib/config.ts` 校验必须是合法 http/https URL）。前端所有展示来源名的位置都从 `sources[].site` 渲染外链（`target="_blank" rel="noopener noreferrer"`），并用 `isSafeExternalUrl` 守卫，缺失或非法时回退纯文本：信息源筛选面板、条目行（标题是主链接，来源名是独立官网链接，互不嵌套 `<a>`）、全站热门榜、日报条目行、今日日报卡片、失败来源卡、来源条目数图表（Y 轴来源名与 Tooltip）、聚焦榜条目来源名、首页右栏「数据概况」的最热条目来源名；日报 Markdown 回退渲染的站外链接由 `astro.config.mjs` 的 `rehypeDailyExternalLinks` 插件统一补 `target/rel`。
+- **仅隐藏（不重新抓取）**：站点侧栏的「信息源筛选」面板（`SourcePanel`，标题固定为 `SOURCE_PANEL_TITLE = "信息源筛选"`；桌面侧栏默认收起、点击标题展开并记住选择，移动端收进原生 `<details>` 折叠区）可对单个源开关显隐，偏好保存在当前浏览器的 `localStorage`（`aidaily:*` 键），只影响本机，不跨设备、不影响抓取与他人；收起态显示「N 个源 · 全部显示 / 已隐藏 M」并提供「恢复全部」。展开后 6 个分组（GitHub 热榜 / AI 新闻 / 官方动态 / 论文 / Newsletter / 中文源）各自可独立展开/收起（`aria-expanded` / `aria-controls`，标题显示组内源数量，默认展开，切换源开关保持展开态）；作用域提示写明隐藏源与已读只立即过滤「全站热门」榜单与分组页列表，聚焦榜、分组卡片与每日摘要为构建期静态快照；展开状态记在本机 `aidaily:source-panel-open`。
+- **信息源筛选作用范围**：隐藏源与已读状态只立即作用于 **React 实时列表**——首页的「全站热门 Top 10」（`TopBoard`，日榜与周榜共用同一份隐藏源与分组筛选）与分组页的列表（`FeedList`）；**首页「信息聚焦」榜（`FocusBoard`）、分组卡片（`GroupCards`）、首页「今日日报」卡（`DailyDigestCard`）与日报页均为构建期快照，不随隐藏源或已读状态变化**（聚焦榜条目行也不显示已读态）；日报页不渲染信息源筛选（`Sidebar` 的 `showSources={false}`）。侧栏/面板中的 `scopeHint` 会随页面说明这一范围，避免"隐藏了但卡片没变"的误解。
 - 新增源前建议先本地 `npm run fetch` 确认端点与解析结果；`sources.yaml` 加载时会做结构校验（含 `site` 必填且为合法 http(s) URL），配置写错会直接非零退出并列出问题。
 
 ### 新增 RSS / Atom / RSSHub 源（零代码）
@@ -467,20 +480,20 @@ npm run daily
 
 ## 前端界面与交互
 
-- **总览页**：首屏定位为 H1 `今日 AI 与开源热点`、眉题 `AI 日报 · 每 2 小时更新`、副标题 `跨 N 个来源聚合的 M 条内容 · 按分组看全部，点开直达原文`（数字动态插值，`<title>今日 AI 与开源热点 · AI 日报</title>`）；`Layout` 默认 description / `SITE_DESCRIPTION` / RSS `CHANNEL_DESCRIPTION` 统一为 `聚合 GitHub 热榜、AI 新闻、官方动态、论文、Newsletter 与中文源，按热度排序并直达原文；可订阅 RSS。`。内容流：顶部「今日日报」卡 → **「全站热门 Top 10」**（`TopBoard`）→「按分组浏览」6 张入口卡。Top 榜标题区新增「日榜 | 周榜」分段切换（`BoardPeriodSwitch`，两枚 `aria-pressed` 按钮组成的分段控件，默认日榜；左右方向键可切换并移动焦点，移动端 40px / 桌面 32px，悬停提示各榜排序口径）：
+- **聚焦页 / 首页**：首屏定位为 H1 `今日 AI 与开源热点`、眉题 `AI 日报 · 每 2 小时更新`、副标题 `跨 N 个来源聚合的 M 条内容 · 按分组看全部，点开直达原文`（数字动态插值，`<title>今日 AI 与开源热点 · AI 日报</title>`）；`Layout` 默认 description / `SITE_DESCRIPTION` / RSS `CHANNEL_DESCRIPTION` 统一为 `聚合 GitHub 热榜、AI 新闻、官方动态、论文、Newsletter 与中文源，按热度排序并直达原文；可订阅 RSS。`。内容流：顶部 masthead（日期与本期数字）→ **「信息聚焦」**（`FocusBoard`，默认今日，见下）→「今日日报」卡 → **「全站热门 Top 10」**（`TopBoard`）→「按分组浏览」6 张入口卡 → `<xl` 折叠区（怎么用 / 数据说明与来源统计 / 信息源筛选）。Top 榜标题区新增「日榜 | 周榜」分段切换（`BoardPeriodSwitch`，两枚 `aria-pressed` 按钮组成的分段控件，默认日榜；左右方向键可切换并移动焦点，移动端 40px / 桌面 32px，悬停提示各榜排序口径）：
   - **日榜**：行为与文案不变——标题带「按热度」徽标，候选范围没有 `heatScore` 时额外显示「按最新」徽标并退化为按发布时间排序；标题下方**常显一行说明**（每条内容先在自己来源内按热度排名计分——第 1 名 100 分、第 2 名 90 分…——再按分数从高到低排；右侧徽章是各来源自己的原始热度，不同来源的数字不能直接比较；累计型数字不参与计分；末尾补全计分范围「Newsletter 与中文源暂未提供排名分，不进入按热度榜；把分组切到这两组时会改为按发布时间排列。」）；条目底部热度条宽度直接取 `heatScore`（0-100，无分值不画）。
   - **周榜数据**：来自 `data/YYYY-MM-DD.json` 近 7 天归档，构建期由 `src/pages/index.astro` 调用 `loadWeeklyBoard()`（`src/lib/weekly-archives.ts`，仅服务端）读取文件名匹配 `^\d{4}-\d{2}-\d{2}\.json$` 的归档，经纯函数 `buildWeeklyBoard()`（`src/lib/weekly-board.ts`）汇总后作为 `weekly` prop 传入；不新增抓取协议或 data 文件，目录缺失 / 坏 JSON / 非法日期文件跳过而不中断构建。以最新归档日期为锚点取闭区间 `[anchorDate - 6 天, anchorDate]` 的实际归档（缺失日期跳过，`days` 升序）；同 URL 跨天合并为一条，`daysOn` 为出现过的归档天数（按日期去重），每天沿用同一套源内名次分累加为 `totalScore`（仅数值 `heatScore` 累加，`null` 不计也不当 0；`scoredDays` 为有数值分的天数，`bestScore` 为单日最高分）；代表字段（标题、来源、原始热度文案、摘要、发布时间等）取窗口内最后一次出现；排序 tie-break 为「有计分天优先 → `totalScore` 降序 → `daysOn` 降序 → `bestScore` 降序（`null` 最后）→ `publishedAt` 降序（无时间最后）→ `id` 升序」，从未计分条目仍保留在候选池、排在计分条目之后按发布时间倒序；再按代表 `sourceId` 每源取周榜排序前 12 条构成候选池并全局排序，页面渲染前 10。
   - **周榜展示**：条目元信息行显示「上榜 N 天」小标（悬停说明归档中出现天数），右侧主徽章为「累计 N 分」（悬停说明累计分、计分天数与每日计分规则）或「未计分」；原始热度徽章改为次要样式排在主徽章下方（悬停说明与周榜累计分无关、不同来源不可直接比较）；列表表头右侧为「累计分」；条目底部热度条宽度为 `totalScore / 周榜候选池最高累计分`（分母固定为整张候选池，不随分组 / 隐藏源变化，切筛选时条长不跳；未计分不画条）。
   - **周榜说明与空态**：说明行在「近 7 天」胶囊后切换为周榜口径（同一条内容每天在来源内按排名计分、多天出现累加、按累计分排序、上榜天数、原始热度与累计分不可直接比较、累计型不计分、细条为累计分相对最高累计分的比例；末尾追加「Newsletter 与中文源暂未提供排名分，不计入累计分。」）；归档天数不足 7 天时胶囊如实标为「近 7 天 · 已有 N 天」，满 7 天只写「近 7 天」，标题徽标为「周榜 · 近 N 天」（无归档为「周榜」）；当前范围有内容但全部未计分时显示「按最新」徽标（悬停说明已按发布时间排列）。两种空态：无任何可用归档时显示「还没有可用的归档，周榜暂时为空」与说明及「查看日榜」按钮；当前分组 / 隐藏源范围内无内容时显示遮眼图标空态（隐藏源时提供「恢复全部」）。
   - **联动**：日榜与周榜共用同一份分组 chips（全部 / GitHub / 新闻 / 官方 / 论文 / Newsletter / 中文）、信息源隐藏筛选与未读标记，切换周期时保留分组与隐藏源筛选。分组卡片（`GroupCards`）常显「查看全部 N 条 →」，无热度组显示「按最新」。
-  - **聚焦数据（信息聚焦）**：纯函数 `src/lib/focus.ts`（`buildFocusBoard` / `buildFocusBoards`）与构建期读取器 `src/lib/focus-archives.ts`（`loadFocusBoards`，读取 `data/YYYY-MM-DD.json`，坏 JSON / 非法日期 / 缺目录跳过不抛错）。窗口按周期取闭区间 1 / 7 / 30 天（daily / weekly / monthly，`FOCUS_WINDOW_DAYS`），daily 只取最新归档日并过滤 `official` / `newsletter` / `cn` 中发布超过 48h 或无 `publishedAt` 的条目（`github` / `ai-news` / `papers` 全收）；同规范化 URL 跨天跨源合并为 unit（来源含 `matchedSources`，official 组按厂商归一机构：官网 / YouTube / X / 微博 / B 站算 1 家）；标题近重复按三路取最大相似度 ≥ 0.6 并查集合并（URL 单元内任一条目标题命中即可）：ASCII 词 ∪ CJK bigram 合并集 Jaccard、ASCII 词路径（各 ≥ 3 词且交集 ≥ 2）、CJK bigram 路径（各 ≥ 3 且交集 ≥ 3）；双方数字 / 版本 token（如 5.6 vs 5.7）均非空且无交集时直接判不相似；允许同来源、同厂商（官网 + YouTube）合并，仅排除 `github` 组、发布时间相差 > 3 天（缺时间要求归档日有交集）；聚焦分 0–130 = 热度 `(最高 heatScore ?? 0) × 0.6`（0–60）+ 共现 `(sourceCount - 1) × 10` 封顶 30 + 持续（weekly/monthly 按计分天数或上榜天数，每天 4 分封顶 20）+ 首发（official leader 且簇内含非 official 条目 10 分）+ 时效（daily/weekly：24h 内或无 `publishedAt` 10 分，之后每超 24h 减 3 分，monthly 恒 0）；入选理由固定顺序 `multi-source` / `top-of-source` / `persistent` / `official-first` / `fresh`；配额先每组保底 1 条，再按「每组 ≤ 3、同 sourceId ≤ 2」补满 `FOCUS_BOARD_SIZE`（daily 8 / weekly 10 / monthly 12），未满依次放宽组上限与 sourceId 上限，最终按聚焦分降序 → `publishedAt` 降序（null 最后）→ `id` 升序。
+  - **聚焦数据（信息聚焦）**：纯函数 `src/lib/focus.ts`（桶文件，重导出 `focus-types` / `focus-url` / `focus-tokens` / `focus-cluster` / `focus-score` / `focus-board`；公共 API `buildFocusBoard` / `buildFocusBoards` / `selectFocusArchiveDates`）与构建期读取器 `src/lib/focus-archives.ts`（`loadFocusBoards`，经 `src/lib/archive-files.ts` 读取 `data/YYYY-MM-DD.json` 并透传顶层 `generatedAt`，坏 JSON / 非法日期 / 缺目录跳过不抛错）。窗口按周期取闭区间 1 / 7 / 30 天（daily / weekly / monthly，`FOCUS_WINDOW_DAYS`），锚点取最新合法归档日期；**日界**以锚点归档的 `generatedAt`（仅接受可解析 ISO 字符串）为基准，缺失或非法时回退东八区当日 23:59:59.999；daily 只取最新归档日，`official` / `newsletter` / `cn` 需 `publishedAt` 可解析、不晚于日界且距日界 ≤ 48h，`github` / `ai-news` / `papers` 全收（无时间也收）；weekly / monthly 收窗口内全部合法条目（非空 `sourceId`、字符串 `title`、非空 `url`）；`anchorDate` 合法但窗口内无归档时返回空榜（`anchorDate: ""`、`days: []`）。同规范化 URL 跨天跨源合并为 unit（来源含 `matchedSources`；`normalizeFocusUrl` 是 `scripts/lib/url.ts` `normalizeUrl` 的超集，另做 searchParams 排序、去 hash、YouTube 归一，有 parity 测试锁定）；official 组按厂商归一机构（官网 / YouTube / X / 微博 / B 站算 1 家）；标题近重复按三路取最大相似度 ≥ 0.6 并查集合并（URL 单元内任一条目标题命中即可）：ASCII 词 ∪ CJK bigram 合并集 Jaccard、ASCII 词路径（各 ≥ 3 词且交集 ≥ 2）、CJK bigram 路径（各 ≥ 3 且交集 ≥ 3）；双方数字 / 版本 token（如 5.6 vs 5.7）均非空且无交集时直接判不相似；允许同来源、同厂商（官网 + YouTube）合并，仅排除 `github` 组、发布时间相差 > 3 天（缺时间要求归档日有交集）；聚类只对文档频率不超过 `max(MIN_TOKEN_DOCUMENT_FREQUENCY, floor(unit 数 × TOKEN_DOCUMENT_FREQUENCY_RATIO))`（即 max(400, 0.25 × unit 数)）的 token 展开 posting 配对，避免高频词拖慢聚类又不漏掉小规模归档的常见词；按 posting 插入顺序遍历并查集（先 `findRoot` 再 `canMergeUnits` 再 `union`）。聚焦分 0–130 = 热度 `(最高 heatScore ?? 0) × 0.6`（0–60）+ 共现 `(sourceCount - 1) × 10` 封顶 30 + 持续（weekly/monthly 按**有排名分的在榜天数** `scoredDays`，每多 1 天 +4，封顶 20；日榜恒 0）+ 首发（簇内含官方动态与非官方分组来源时 10 分，按簇判定）+ 时效（daily/weekly：以归档 `generatedAt` 为基准，24h 内 10 分，之后每超 24h 减 3 分（`ceil`），未注明 / 不可解析 / 晚于日界不计分，月榜恒 0）；入选理由固定顺序 `multi-source` / `top-of-source` / `persistent` / `official-first` / `fresh`（`persistent` 仅 `period !== "daily"` 且 `scoredDays >= 2`；`fresh` 仅真实时间戳且时效满 10 分）；相关报道 `related` 按机构聚合（`orgId`，有该机构其他 unit 时取 `compareRelatedUnits` 最优 unit 并带 `title` / `url` / `group`，否则仅同链接以 `null` 占位；有标题/链接在前、仅同链接在后按 `sourceId` 升序，最多 8 条，`relatedTotal = sourceCount - 1` 不截断）；配额**不设每组保底**，只收聚焦分 ≥ `MIN_FOCUS_SCORE`（30）的条目，Pass 2 按「每组 ≤ 3、同 `sourceId` ≤ 2」补满 `FOCUS_BOARD_SIZE`（daily 8 / weekly 10 / monthly 12），未满依次 Pass 3a 放宽组上限（仍守同源 ≤ 2）、Pass 3b 放宽 `sourceId` 上限，达标不足时不补低分条目，最终按聚焦分降序 → `publishedAt` 降序（null 最后）→ `id` 升序。
 - **左栏「信息源筛选」（`SourcePanel`，标题固定 `SOURCE_PANEL_TITLE = "信息源筛选"`）**：桌面侧栏默认收起，标题按钮（`aria-expanded` / `aria-controls`，支持 Enter/Space）显示「信息源筛选」+ 摘要「N 个源 · 全部显示 / 已隐藏 M」+ 旋转箭头；有隐藏项时收起态头部也提供「恢复全部」。展开后显示 `scopeHint` 作用范围说明与按组分布的源列表（状态点、沿用徽章、警告图标、条目数、Switch）；**6 个分组各自可独立展开/收起**（标题按钮带 `aria-expanded` / `aria-controls` 与组内源数量，默认展开，切换源开关保持展开态）。来源名在 `site` 合法时是官网外链（新窗口，带 ↗ 图标），否则纯文本。展开状态记忆在本机 `aidaily:source-panel-open`（`useSyncExternalStore`，SSR 安全地默认收起）；监听 `aidaily:open-source-panel` 事件后打开并滚动定位到面板（仅当前可见实例响应）。
 - **右栏（xl 及以上，`OverviewRail`）**：数据概况（`SnapshotStats`：本期条目、正常来源、最热条目（标题与来源官网外链）、抓取于时间）→ 失败源（`FailedSources`，仅当有失败源时出现；标题「这些来源这次没抓到新内容」，源名可点官网，stale 显示「沿用上次」，底部提供按钮「打开信息源筛选 →」打开并定位面板）→ 数据说明（`SourceCredibility`：4 条摘要 + `<details>`「展开完整说明 / 收起完整说明」：计分、排序、原始热度与累计型、过滤与截断、归档）→ 怎么用（`UsageTips`：5 条提示，含右上角「刷新」）→ 各来源条目数图表（`HeatChart`，`各来源条目数 · 前 8`，Y 轴来源名与 Tooltip 可点官网，失败/沿用条灰化）。小于 xl 时顶部显示紧凑快照条，「数据说明」「怎么用」与「信息源筛选」收进折叠区：`UsageTips` 支持 `variant="panel" | "list"`（默认 `panel`），`<xl` 首页折叠区新增 `<details>`「怎么用」，内为 `<UsageTips variant="list" />`，任意宽度只出现一份且 5 条文案不变。
 - **条目行（`ItemRow`）**：来源色点与名称（`sourceSite` 合法时为官网外链，带 ↗ 图标与新窗口 `title`，否则纯文本）、`+N 源`（悬停显示同时收录的来源）、相对时间（悬停显示完整 UTC+8 时间）或「未注明时间」小标、热度徽章（悬停说明：无 `heatScore` 时为"该来源没有排名分数（如累计型指标），只展示原始热度"，有分时为"该来源自己的原始热度指标，不同来源不可直接比较"）、标题末尾外链 ↗ 图标、AI 摘要标签（`summarySource === "ai"` 时显示 `AI` 小标）、已读条目淡化。
 - **分组页**：完整列表支持「热度优先 / 最新优先」排序（无任何 `heatScore` 时热度项禁用并说明原因「本组来源暂未提供热度数据，无法按热度排序」，列表上方也提示已按发布时间排列）、全部/未读筛选、标题/摘要搜索（搜索框 `aria-label="搜索标题或摘要"`）、信息源筛选联动；搜索 / 「只看未读」/ 隐藏来源生效时，列表上方以 `role="status" aria-live="polite"` 实时显示「显示 N / 共 M 条 · 搜索「x」/ 只看未读 / 已隐藏 K 个来源」，搜索或未读生效时提供「清空筛选」；无结果空态按原因给「清空搜索 / 查看全部条目 / 恢复全部来源」按钮（隐藏源时另有「恢复全部」文字按钮）；条目数 >120 时 SSR 先直出前 24 条，水合后切虚拟滚动（Newsletter 173 条仍走虚拟列表）。
 - **全站页脚**：信息条（源数量、抓取于时间（UTC+8）、GitHub Actions 每 2 小时自动更新且可点右上角「刷新」检查、排名说明「每个来源内先按热度计分，再合并排序」、偏好仅存本地、「关于本站」→ 站内 `/about/`、「GitHub 开源仓库」→ 站外仓库、「RSS 订阅」→ 站内 `/rss.xml`）+ 可展开的「数据说明」（热度与排名、去重、过滤、归档）；**唯一站外链接是 GitHub 仓库**（`target="_blank" rel="noopener noreferrer"`）。
 - **全站搜索页（`/search/`）**：见上文「全站搜索（`/search/`）」；页面沿用 Layout / Header / Sidebar（`showSources={false}`，不渲染信息源筛选），结果行样式与已读状态与全站一致。
-- **移动端**：sticky 区域只含 56px 顶栏 + 横向滚动分组导航（共 ≈105px，过期提示条在其外随页面滚走）；顶栏按钮统一为 40×40 触控目标（搜索图标、`RefreshButton`、`ThemeToggle` 均为 40×40，`sm:` 起收回 32px；桌面顶栏保留「每日摘要」文字入口），分段选择器 / 排序与筛选控件高 40px（桌面 32px）；分组导航为横向滚动条（分组胶囊当前项 `surface-3` 底、其余 `surface-2` hover，高度 40px，含「搜索」项），加载/缩放时自动把当前所在项滚动到可视区中间；首页日报卡精简为 2 条要点；<xl 首页折叠区包含「怎么用」（`<details>` + `UsageTips variant="list"`）；总览页与分组页的「信息源筛选」收进原生 `<details>` 折叠面板（标题「信息源筛选（N 个源）」，内部 `collapsible={false}`，不重复标题与箭头，显示「已隐藏 N 个源」+ 恢复全部 + 作用域提示；日报页与搜索页不渲染信息源筛选）；条目行与来源名外链在移动端同样可用。
+- **移动端**：sticky 区域只含 56px 顶栏 + 横向滚动分组导航（共 ≈105px，过期提示条在其外随页面滚走）；顶栏按钮统一为 40×40 触控目标（搜索图标、`RefreshButton`、`ThemeToggle` 均为 40×40，`sm:` 起收回 32px；桌面顶栏保留「每日摘要」文字入口），分段选择器 / 排序与筛选控件高 40px（桌面 32px）；分组导航为横向滚动条（分组胶囊当前项 `surface-3` 底、其余 `surface-2` hover，高度 40px，含「搜索」项），加载/缩放时自动把当前所在项滚动到可视区中间；首页日报卡精简为 2 条要点；<xl 首页折叠区包含「怎么用」（`<details>` + `UsageTips variant="list"`）；聚焦页 / 首页与分组页的「信息源筛选」收进原生 `<details>` 折叠面板（标题「信息源筛选（N 个源）」，内部 `collapsible={false}`，不重复标题与箭头，显示「已隐藏 N 个源」+ 恢复全部 + 作用域提示；日报页与搜索页不渲染信息源筛选）；条目行与来源名外链在移动端同样可用。
 - **主题与滚动**：默认深色（`#010102` canvas），浅色按 DESIGN.md 的 inverse 表面阶梯反转（`#ffffff` canvas + `surface-1..4` 灰阶），两套 token 均由 `src/styles/global.css` 定义，浅色下对比度按 WCAG AA 校验；主题切换持久化到 `localStorage`（`aidaily:theme`）并在首屏前由内联脚本恢复，避免闪烁。每页首位是「跳到主要内容」skip link（`.skip-link`，聚焦显示、目标 `#main-content`）；`prefers-reduced-motion: reduce` 下关闭过渡/动画并把平滑滚动改为 `auto`；按钮、链接、开关与折叠标题均带 `focus-visible` 焦点环；侧栏与右栏使用细滚动条（`.scroll-side`，列表区 `.scroll-thin`），侧栏底部不再有渐隐遮罩（第 5 轮已移除，层次由发丝边框承担）。
 - **偏好存储**：主题、隐藏源、已读状态、信息源筛选展开状态仅保存在当前浏览器 `localStorage`（`aidaily:*`），隐私模式下退回内存兜底。
 
@@ -557,14 +570,14 @@ npm run preview     # 检查资源路径是否带 /ai-daily/ 前缀
 
 ```powershell
 npm run typecheck    # tsc --noEmit
-npm run test         # node:test 单元测试（tests/*.test.ts，12 个文件共 120 项）
+npm run test         # node:test 单元测试（tests/*.test.ts，15 个文件共 158 项）
 npm run build        # Astro 构建（验证数据契约与前端兼容）
 npm run diagnose     # 数据健康诊断（默认始终退出 0，打印 WARN）
 node scripts/diagnose.mjs --summary   # 额外输出 Markdown 健康摘要（有 GITHUB_STEP_SUMMARY 时追加写入）
 npm run diagnose:strict   # 有 WARN 时退出码 1
 ```
 
-- 当前 12 个测试文件共 **120 项**（2026-12-20 口径；第 7 轮新增 5 个文件 37 项，第 9 轮 `markdown.test.ts` 新增 7 项 `clampOverviewAtSentenceBoundary` 用例并新增 `daily-overview.test.ts` 19 项，第 10 轮新增 `weekly-board.test.ts` 16 项，第 11 轮产品/文案调整未新增测试文件）：
+- 当前 15 个测试文件共 **158 项**（2026-12-26 口径；第 7 轮新增 5 个文件 37 项，第 9 轮 `markdown.test.ts` 新增 7 项 `clampOverviewAtSentenceBoundary` 用例并新增 `daily-overview.test.ts` 19 项，第 10 轮新增 `weekly-board.test.ts` 16 项，第 11 轮产品/文案调整未新增测试文件，第 15 轮信息聚焦新增 `focus.test.ts` 23 项，第 16 轮按审查修订：`src/lib/focus.ts` 拆为桶文件 + `focus-*` 子模块，旧 `focus.test.ts` 拆入 `focus-clustering.test.ts` 18 项 / `focus-board.test.ts` 16 项 / `focus-archives.test.ts` 4 项，并按 A1–A8 新规则重写/补齐断言）：
   - `date.test.ts`（4 项）：Asia/Shanghai 跨日界与时间格式化；
   - `heat.test.ts`（7 项）：源内名次分、并列按时间、无 `heat` 为 `null` 不占名次、分源排名、跨源排序，以及 **`heatMode: cumulative` 源 `heatScore=null` 仍保留 `heat/heatLabel`**、**累计源条目在跨源排序中按发布时间参与**；
   - `markdown.test.ts`（15 项）：Markdown 转义、含括号 URL 包裹、非 http(s) 链接只输出纯文本、`toSafeHttpUrl`、`truncateChars`、**`truncateAtBoundary` 标点边界截断（约 150 字）**、**截断后转义仍不超长且不产出脚本**、摘要清洗；以及 **`clampOverviewAtSentenceBoundary` 今日概要裁剪**（未超长原样返回、首尾空白与换行/多空格清洗、空串/纯空白、超长裁到最后一个句末标点且无 `…`、无句末标点时逗号收束补「。」、无任何标点保留整段、句末标点后的右引号保留且不中途截断）；
@@ -576,7 +589,10 @@ npm run diagnose:strict   # 有 WARN 时退出码 1
   - `diagnose-summary.test.ts`（4 项，第 7 轮新增）：`buildMarkdownSummary` 标题/总览计数/源状态表/分组表；表格 `|` 与换行转义、超长 error 截断 120 字；warnings 为空显示「无告警」、非空逐条输出并压平换行；缺失 `generatedAt` / 每日 MD / 0 条目不出现 `NaN`（同时验证 import 不触发主流程）；
   - `daily-description.test.ts`（3 项，第 7 轮新增）：`buildDailyDescription` 无文档默认描述；今日概要优先（解码实体、压空白、截到 150 字）；无概要时回退条目统计 → 统计行 → 默认描述；
   - `daily-overview.test.ts`（19 项，第 9 轮新增）：`sanitizeOverviewText`（空白压缩、已有句末标点保留、结尾 `…`/`...` 退到最近完整分句并补句号、仅省略号返回空串）；`resolveDailyOverview`（`overview` 优先并清洗、缺失/空白/仅省略号回退 `generated`、`unknown`/`null` 文档/无数据返回 `null`）；`generateDailyOverview`（仅规模、仅分组、完整文档的规模/分布/要点句及「」标注、无来源名、只用已有字段、无省略号且每句以「。」结尾）；`buildDailyGroupBreakdown`（count>0 过滤、条数降序与同数稳定、`sharePercent` 四舍五入、`totalCount` 优先、`href`/label/accent 回退）；`DAILY_OVERVIEW_GENERATED_NOTE` 非空；
-  - `weekly-board.test.ts`（16 项，第 10 轮新增）：`selectWeeklyArchiveDates`（闭区间 7 天含 anchor-6 排 anchor-7、升序去重、跳过非法与不存在的日期、自定义 `windowDays`）；`compareWeeklyEntries`（计分优先、`totalScore`/`daysOn`/`bestScore`/`publishedAt` 降序与 `id` 升序、`null` 时间与分数最后、未计分仅按发布时间与 id）；`buildWeeklyBoard`（空归档、窗口筛选与 `anchorDate`/`days`、同 URL 跨天合并（`daysOn` 按日期去重、`null` 不计分、`totalScore`/`scoredDays`/`bestScore`）、代表字段取最后一次出现且周榜 `heatScore` 恒为 `null`、空白 URL 跳过、重复日期以后出现者为准、未计分条目的排序与保留、单源 cap 12 后再全局排序、`options` 覆盖 `windowDays`/`perSourceCap`）；`loadWeeklyBoard`（临时目录中只读合法归档并跳过坏 JSON / 非法文件名 / 非法日期 / 非数组 `items`、目录不存在或为空返回空周榜）。
+  - `weekly-board.test.ts`（16 项，第 10 轮新增）：`selectWeeklyArchiveDates`（闭区间 7 天含 anchor-6 排 anchor-7、升序去重、跳过非法与不存在的日期、自定义 `windowDays`）；`compareWeeklyEntries`（计分优先、`totalScore`/`daysOn`/`bestScore`/`publishedAt` 降序与 `id` 升序、`null` 时间与分数最后、未计分仅按发布时间与 id）；`buildWeeklyBoard`（空归档、窗口筛选与 `anchorDate`/`days`、同 URL 跨天合并（`daysOn` 按日期去重、`null` 不计分、`totalScore`/`scoredDays`/`bestScore`）、代表字段取最后一次出现且周榜 `heatScore` 恒为 `null`、空白 URL 跳过、重复日期以后出现者为准、未计分条目的排序与保留、单源 cap 12 后再全局排序、`options` 覆盖 `windowDays`/`perSourceCap`）；`loadWeeklyBoard`（临时目录中只读合法归档并跳过坏 JSON / 非法文件名 / 非法日期 / 非数组 `items`、目录不存在或为空返回空周榜）；
+  - `focus-clustering.test.ts`（18 项，第 15 轮新增、第 16 轮补测）：`normalizeFocusUrl`（host 小写、去 www/跟踪参数/末尾斜杠/hash、YouTube 归一为 video id、arXiv 去版本号）与 `scripts/lib/url.ts` `normalizeUrl` 的 parity；`tokenizeTitle`（去 URL、ASCII 词 ≥3 去停用词、纯数字不算 ASCII、CJK bigram、数字单独收集）；`titleSimilarity`（三路取最大、版本/数字冲突守卫 5.6 vs 5.7 / 2025 vs 2026 / 5 个 vs 6 个、短标题、0.6 边界）；`sourceOrgId`（official 按厂商归一，其余回退 `sourceId`）；`selectFocusArchiveDates`（闭区间、升序去重）；同 URL 跨源合并与 `matchedSources` 计入来源/机构、leader 取最高 `heatScore`、`related` 按 org 聚合；Jaccard 0.6 合并 / 0.4 不合并与阈值覆盖；同源同事件与同厂商官网 + YouTube 合并；中英混排、纯 CJK、版本冲突、短标题、URL 单元非 leader 标题命中、github 不合并；跨机构合并 leader 优先非 YouTube；并查集传递闭包；数字冲突 2025 vs 2026、5 个 vs 6 个不合并；> 3 天时间邻近不合并；高频 token（> 200 篇 unit 共享）仍参与合并；同输入两次构建 `deepEqual`（确定性）；
+  - `focus-board.test.ts`（16 项，第 15 轮新增、第 16 轮补测）：五类分值精确构造（github 无时间 60 分仅 `top-of-source`、共现 68、持续分只按 `scoredDays`、首发 30、月榜 30、72h 衰减 34）；A2 daily 过滤 `official` / `newsletter` / `cn` 的未来时间戳与 48h 上界（`github` / `ai-news` / `papers` 保留，未来时间戳的 github 时效 0）；A2 时效边界（24h 10 分、超 24h 7 分、超 48h 4 分、超时 0 分、未来 0 分、无时间 0 分、月榜恒 0）与 `fresh` 条件；A1 `generatedAt` 锚点与缺失/非法回退东八区日界（含 daily 48h 边界与仅锚点归档生效）；A4 首发分按簇内分组判定（leader 非官方也可得、全 official 不得）；A5 `related` 按 org 聚合（同厂商多 unit 取最优）、仅同链接 `null` 占位与 `sourceId` 稳定选取、排序（有标题在前）与截断 8 条但 `relatedTotal` 不截断；weekly 7 天 / monthly 30 天窗口与 anchor 选择、非法 anchor 或窗口内无归档返回空榜；空归档与常量口径；A6 无每组保底、`MIN_FOCUS_SCORE = 30` 边界（30 入选 / 29.4 排除）、达标不足不补、`boardSize: 0`；A6 Pass 2 每组 ≤3；同 `sourceId` 上限 2（Pass 3b 才放宽）；Pass 3a 放宽组上限（仍守同源 ≤2）后再 Pass 3b；最终排序（`focusScore` → `publishedAt` null 最后 → `id`）；A8 非法条目（`sourceId` / `title` / `url` / `group`）被过滤；
+  - `focus-archives.test.ts`（4 项，第 15 轮新增、第 16 轮补测）：`loadFocusBoards` 只读合法归档并跳过坏 JSON / 非法文件名 / 非法日期 / 非数组 `items`（新分值口径 load-1 70 / load-2 30）；透传顶层 `generatedAt` 作为日界锚点（晚于锚点的 official 不入选）、缺失或非法（非 ISO）回退东八区日界、带时区偏移的 ISO 同样透传；`readArchiveFiles` 按文件名升序读取、跳过非法文件与非对象条目、`generatedAt` 仅接受可解析 ISO 字符串、目录不存在返回空数组；目录不存在或为空时返回三个空榜。
 - `fetch.yml` 在提交前依次跑 `typecheck` / `test` / `build`（用本轮新数据），任一失败则不提交，保证仓库数据与前端始终可构建。
 - `diagnose` 输出：总条目、源数量与状态（ok / stale / fail）、源 `itemCount` 合计（归属贡献数，可大于条目数）、无 URL 与非 http(s) URL 计数、`heat` 为 null 计数、数据日期对应的每日 MD 是否存在、逐源明细（`itemCount` / `contributed` / `primary` / `withHeat` / `withHeatScore` 等）、group stats、各 host 分布 top 15、源域名直链统计（RSS 发布方链向自家域名属正常，只有聚合站 Techmeme/AIHOT/Trendshift 自链才报 WARN）、摘要来源与跨源合并条目统计；加 `--summary` 额外输出「## ai-daily 数据健康摘要」Markdown（源状态表 / 分组表 / 告警；表格单元格转义 `|` 与换行，error 截断 120 字），写入 `GITHUB_STEP_SUMMARY` 或 stdout。
 
@@ -587,8 +603,8 @@ npm run diagnose:strict   # 有 WARN 时退出码 1
 - **JSON API 非正式契约**：Hacker News（Algolia）、HelloGitHub、HF Daily Papers、alphaXiv、AIHOT 等接口字段变化时需更新对应 adapter。
 - **公共 RSSHub 403**：`rsshub.app` 对 Actions IP 常返回 403，依赖 RSSHub 的源需自建实例并配置 `RSSHUB_BASE_URL`。
 - **原始热度不可跨源比较**：只用于 `heatScore` 源内排名与 `heatLabel` 展示；累计型指标（`heatMode: cumulative`，如 HelloGitHub 累计点击、Semantic Scholar 被引）只展示原始文案，不参与 `heatScore`、跨源榜与每日要点排序。
-- **本地偏好不跨设备**：主题、隐藏源、已读状态、信息源筛选展开状态仅存于当前浏览器 `localStorage`；信息源筛选只联动 React 实时列表，静态卡片与日报不受影响。
-- **静态快照不随信息源筛选变化**：分组卡片、首页日报卡与日报页在构建期生成，不会因本地隐藏源而改变；日报页条目时间/来源回填依赖构建期的 `data/latest.json`。
+- **本地偏好不跨设备**：主题、隐藏源、已读状态、信息源筛选展开状态仅存于当前浏览器 `localStorage`；隐藏源与已读只立即过滤「全站热门」榜与分组页列表，聚焦榜、静态卡片与日报不受影响。
+- **静态快照不随信息源筛选变化**：聚焦榜、分组卡片、首页日报卡与日报页在构建期生成，不会因本地隐藏源或已读状态而改变；日报页条目时间/来源回填依赖构建期的 `data/latest.json`。
 - **数据新鲜度取决于定时任务**：仓库 Actions 的 schedule 可能有延迟；需要立即更新时手动触发 `fetch` workflow。静态站抓取时间写死在构建产物里，浏览器侧超过 6 小时会看到「数据可能过期」提示（`FreshnessNotice`，提供「立即刷新」），右上角「刷新」按钮可随时检查是否有新版本（有则带 `?r=时间戳` 重载当前页），但真正重新抓取仍只能靠 Actions / 本地脚本。数据每 2 小时抓取并重算当天日报（当天归档 `data/YYYY-MM-DD.json` 与 `docs/daily/<date>.md` 被当日最新快照覆盖），历史日期以归档为准；站点文案只承诺「每 2 小时更新」，不承诺「每天 0 点发布」。
 - **RSS 每期 `pubDate` 取当日 00:00**：`rssPubDate` 按东八区当天 00:00 换算为 RFC 822（有单测锁定语义，本轮不改），不是实际抓取或发布时间；且当天日报会被当日最新快照覆盖，日期对应内容以归档为准。
 - **AI 概要与逐条摘要取决于仓库 Secrets**：仓库未配置 `ENABLE_AI_SUMMARY` / `LLM_*` 时，CI 生成的日报不含 `## 今日概要` 与逐条 AI 摘要（`data/latest.json` 中 `summarySource === "ai"` 为 0 条），站点回退为按分组与要点确定性整理的摘要；本机 `.env` 配好后手动 `npm run daily` 才会生成 AI 内容并回写 `data/`（`.env` 不入库，CI 不读取）。

@@ -4,7 +4,7 @@ import Header from "@/components/layout/Header.astro";
 import { GROUPS } from "@/lib/data";
 import { withBase } from "@/lib/url";
 
-const description = "这个地址可能已经变更、被移除，或者链接里有一个拼写错误。可以从总览、每日摘要、全站搜索或各分组继续浏览 AI 日报。";
+const description = "这个地址可能已经变更、被移除，或者链接里有一个拼写错误。可以从聚焦、每日摘要、全站搜索或各分组继续浏览 AI 日报。";
 
 const primaryActionClass =
   "inline-flex h-10 items-center justify-center gap-1.5 rounded-lg border border-transparent bg-primary px-4 text-sm font-medium text-primary-foreground shadow-[inset_0_1px_0_rgba(255,255,255,0.18)] outline-none transition-all duration-150 hover:bg-accent-hover active:translate-y-px active:bg-accent-pressed focus-visible:ring-2 focus-visible:ring-ring/50 sm:h-9";
@@ -41,8 +41,8 @@ const groupLinkClass =
       <p class="mt-4 max-w-xl text-sm leading-relaxed text-muted-foreground">{description}</p>
 
       <nav aria-label="从这里继续" class="mt-6 flex flex-wrap items-center gap-2">
-        <a href={withBase("/")} target="_blank" rel="noopener noreferrer" title="返回总览（新窗口）" class={primaryActionClass}>
-          返回总览
+        <a href={withBase("/")} target="_blank" rel="noopener noreferrer" title="返回聚焦（新窗口）" class={primaryActionClass}>
+          返回聚焦
           <span aria-hidden>→</span>
         </a>
         <a href={withBase("/daily/")} target="_blank" rel="noopener noreferrer" title="查看每日摘要（新窗口）" class={secondaryActionClass}>查看每日摘要</a>

@@ -26,7 +26,7 @@ interface SourcePanelProps {
 /** 全站统一的面板名称：桌面侧栏、移动端 <details> 标题共用同一份文案 */
 export const SOURCE_PANEL_TITLE = "信息源筛选";
 
-const DEFAULT_SCOPE_HINT = "隐藏后立即过滤热门榜单与列表；分组卡片与每日摘要保持不变。";
+const DEFAULT_SCOPE_HINT = "隐藏后立即过滤「全站热门」榜单；聚焦榜、分组卡片与每日摘要保持不变。";
 
 /** 某来源的状态说明（悬停提示）：失败原因 / 沿用上轮 / 正常抓到 */
 function sourceStatusTitle(source: SourceInfo): string {

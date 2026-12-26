@@ -71,16 +71,16 @@ export function FeedList({ items, sources, nowIso, virtualized = true }: FeedLis
         </span>
         <p>这个分组还没有条目</p>
         <p className="mt-1 max-w-sm text-xs leading-relaxed">
-          下一轮抓取完成后，这里会显示该分组的最新内容；也可以先回到总览看看其他分组。
+          下一轮抓取完成后，这里会显示该分组的最新内容；也可以先回到聚焦首页看看其他分组。
         </p>
         <a
           href={withBase("/")}
           target="_blank"
           rel="noopener noreferrer"
-          title="回到总览（新窗口）"
+          title="回到聚焦（新窗口）"
           className="mt-4 inline-flex h-10 items-center gap-1 rounded-lg border border-hairline bg-surface-1 px-3 text-xs text-foreground outline-none transition-colors hover:border-hairline-strong hover:bg-surface-2 focus-visible:ring-2 focus-visible:ring-ring/50 sm:h-8"
         >
-          回到总览
+          回到聚焦
         </a>
       </div>
     );

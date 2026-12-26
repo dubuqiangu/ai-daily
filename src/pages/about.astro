@@ -50,7 +50,7 @@ const howItWorks = [
   },
 ];
 
-const description = `关于 AI 日报：一页看完今天 AI 与开源热点。数据来自 ${sourceCount} 个来源，每 2 小时更新，按来源内名次计分排序并直达原文；另有每日摘要归档、隐私说明与开源仓库。`;
+const description = `关于 AI 日报：一页看完今天 AI 与开源热点。首页默认展示信息聚焦榜（今日 / 本周 / 本月），数据来自 ${sourceCount} 个来源，每 2 小时更新，同一事件合并后按综合聚焦分排序并直达原文；另有每日摘要归档、隐私说明与开源仓库。`;
 
 const sectionHeadingClass = "flex items-center gap-2 text-[15px] font-semibold";
 const sectionNumberClass = "num text-xs font-medium text-heat";
@@ -72,7 +72,7 @@ const bulletDotClass = "mt-1.5 size-1 shrink-0 rounded-full bg-primary";
 
     {/* scroll-mt 设成一屏高：「跳到主要内容」落回页面最顶端，避开 sticky 头部与提示条 */}
     <main id="main-content" tabindex="-1" class="min-w-0 scroll-mt-[100vh] space-y-5 py-6 outline-none lg:py-8">
-      {/* ① 定位：一句话说清本站是什么，不做营销大字号 hero */}
+      {/* 定位：一句话说清本站是什么，不做营销大字号 hero */}
       <header
         class="reveal relative isolate overflow-hidden rounded-2xl border border-hairline bg-surface-1 px-5 py-6 shadow-[inset_0_1px_0_var(--panel-highlight)] sm:px-7 sm:py-7"
       >
@@ -111,7 +111,7 @@ const bulletDotClass = "mt-1.5 size-1 shrink-0 rounded-full bg-primary";
         </ul>
       </header>
 
-      {/* ② 怎么工作：四步流水线 */}
+      {/* 怎么工作：四步流水线 */}
       <section aria-labelledby="about-how" class="panel overflow-hidden">
         <div class="px-4 pt-4 pb-3 sm:px-5 sm:pt-5">
           <h2 id="about-how" class={sectionHeadingClass}>
@@ -139,7 +139,7 @@ const bulletDotClass = "mt-1.5 size-1 shrink-0 rounded-full bg-primary";
         </ol>
       </section>
 
-      {/* ③ 信息聚焦：首页默认先看聚焦榜，同一事件只留 1 条 */}
+      {/* 信息聚焦：首页默认先看聚焦榜，同一事件只留 1 条 */}
       <section aria-labelledby="about-focus" class="panel overflow-hidden">
         <div class="px-4 pt-4 pb-4 sm:px-5 sm:pt-5">
           <h2 id="about-focus" class={sectionHeadingClass}>
@@ -147,8 +147,10 @@ const bulletDotClass = "mt-1.5 size-1 shrink-0 rounded-full bg-primary";
             信息聚焦
           </h2>
           <p class="mt-2 max-w-3xl text-xs leading-relaxed text-muted-foreground">
-            首页默认先展示聚焦榜：今日 8 条、本周 10 条、本月 12 条。同一事件只留 1
-            条——同一链接，或标题高度相似的多篇报道会合并（标题近重复阈值 0.6；同厂商官网与视频、同一来源跨天近重复标题也会合并，版本号冲突或 GitHub 仓库不合并）；再由热度分、共现分、持续分、首发分与时效分综合排序，并保证每组都有代表。聚焦榜不是原始热度榜，条目上不显示聚焦分数字；全站热门榜仍在首页下方。
+            首页默认先展示聚焦榜：今日最多 8 条、本周最多 10 条、本月最多 12 条；只有聚焦分 ≥ 30
+            的条目才会入选，达标不足时榜单会如实少于 8 / 10 / 12 条，不补低分条目。同一事件只留
+            1 条——同一链接，或标题高度相似的多篇报道会合并（标题近重复阈值 0.6；同厂商官网与视频、同一来源跨天近重复标题也会合并，版本号冲突或 GitHub
+            仓库不合并）；再由热度分、共现分、持续分、首发分与时效分综合排序。聚焦榜不是原始热度榜，条目上不显示聚焦分数字；全站热门榜仍在首页下方。
           </p>
         </div>
         <div class="grid gap-px border-t border-hairline-soft bg-hairline-soft sm:grid-cols-2">
@@ -161,18 +163,18 @@ const bulletDotClass = "mt-1.5 size-1 shrink-0 rounded-full bg-primary";
               </li>
               <li>
                 <span class="font-medium text-foreground">共现分 0–30</span>：每多 1 家独立来源 / 机构
-                +10（同一厂商官网与视频算 1 家），上限 30。
+                +10（同一厂商官网与视频算 1 家；同链接跨源收录也计入），上限 30。
               </li>
               <li>
-                <span class="font-medium text-foreground">持续分 0–20</span>：周榜 / 月榜多天在榜时每多 1 天
-                +4，上限 20；日榜不计。
+                <span class="font-medium text-foreground">持续分 0–20</span>：周榜 / 月榜按在榜且拿到源内名次分的天数，每多
+                1 天 +4，上限 20；日榜不计。
               </li>
               <li>
-                <span class="font-medium text-foreground">首发分 0–10</span>：官方动态一手发布、且被其他分组的来源报道。
+                <span class="font-medium text-foreground">首发分 0–10</span>：簇内含官方动态来源、且被其他分组的来源报道。
               </li>
               <li>
-                <span class="font-medium text-foreground">时效分 0–10</span>：24 小时内（或未注明发布时间）满分，每多 1
-                天 −3；月榜不计。
+                <span class="font-medium text-foreground">时效分 0–10</span>：以归档生成时间为基准，24
+                小时内满分，每多 1 天 −3；未注明发布时间或晚于数据截至时间不计分；月榜不计。
               </li>
             </ul>
           </div>
@@ -180,11 +182,12 @@ const bulletDotClass = "mt-1.5 size-1 shrink-0 rounded-full bg-primary";
             <h3 class="text-sm font-semibold">入选与窗口</h3>
             <ul class="mt-2.5 space-y-1.5 text-xs leading-relaxed text-muted-foreground">
               <li>
-                <span class="font-medium text-foreground">配额</span>：每组保底 1 条、上限 3 条，同一来源最多 2 条。
+                <span class="font-medium text-foreground">配额</span>：每组最多 3 条、同一来源最多 2 条（不足时依次放宽）；只入选聚焦分 ≥ 30
+                的条目，达标不足时榜单会少于 8 / 10 / 12 条，不补低分条目。
               </li>
               <li>
                 <span class="font-medium text-foreground">三档窗口</span>：今日看最新一期归档，本周看近 7
-                天归档，本月看近 30 天滚动窗口。
+                天归档，本月看近 30 天滚动窗口；日界按东八区日历日（即归档日戳），缺失日期跳过。
               </li>
               <li>
                 <span class="font-medium text-foreground">归档不足时</span>：按已有天数如实标注（如「近 30 天 · 已有 12
@@ -198,7 +201,7 @@ const bulletDotClass = "mt-1.5 size-1 shrink-0 rounded-full bg-primary";
         </div>
       </section>
 
-      {/* ④ 数据来源与口径：有来源的分组 + 来源官网链接 */}
+      {/* 数据来源与口径：有来源的分组 + 来源官网链接 */}
       <section aria-labelledby="about-sources" class="panel overflow-hidden">
         <div class="px-4 pt-4 pb-4 sm:px-5 sm:pt-5">
           <h2 id="about-sources" class={sectionHeadingClass}>
@@ -266,7 +269,7 @@ const bulletDotClass = "mt-1.5 size-1 shrink-0 rounded-full bg-primary";
         </div>
       </section>
 
-      {/* ⑤ 更新与归档 + ⑥ 隐私：两栏短卡片 */}
+      {/* 更新与归档 + 隐私：两栏短卡片 */}
       <div class="grid gap-4 sm:grid-cols-2">
         <section aria-labelledby="about-update" class="panel p-4 sm:p-5">
           <h2 id="about-update" class={sectionHeadingClass}>
@@ -335,7 +338,7 @@ const bulletDotClass = "mt-1.5 size-1 shrink-0 rounded-full bg-primary";
         </section>
       </div>
 
-      {/* ⑦ 已知不足：如实说明边界 */}
+      {/* 已知不足：如实说明边界 */}
       <section aria-labelledby="about-limits" class="panel p-4 sm:p-5">
         <h2 id="about-limits" class={sectionHeadingClass}>
           <span aria-hidden class={sectionNumberClass}>06</span>
@@ -364,16 +367,17 @@ const bulletDotClass = "mt-1.5 size-1 shrink-0 rounded-full bg-primary";
             </p>
           </li>
           <li class="panel-inset p-3.5">
-            <h3 class="text-xs font-semibold text-foreground">聚焦榜的周 / 月榜随归档天数累积</h3>
+            <h3 class="text-xs font-semibold text-foreground">聚焦榜的边界</h3>
             <p class="mt-1.5 text-xs leading-relaxed text-muted-foreground">
-              周榜 / 月榜由每天的归档累计而成，归档不足时按已有天数如实标注；月度窗口需约 30
-              天归档才完整。
+              周榜 / 月榜由每天的归档累计而成，归档不足时按已有天数如实标注，月度窗口需约 30
+              天归档才完整；同系列活动的不同场次标题高度相似（如 Mirendil / Modal Office
+              Hours）可能被合并，标题尾部的系列名 / 来源后缀尚未剥离，过短的标题也可能漏并；聚焦榜是构建期快照，不随信息源隐藏或已读状态变化。
             </p>
           </li>
         </ul>
       </section>
 
-      {/* ⑧ 开源与反馈 */}
+      {/* 开源与反馈 */}
       <section aria-labelledby="about-open-source" class="panel p-4 sm:p-5">
         <h2 id="about-open-source" class={sectionHeadingClass}>
           <span aria-hidden class={sectionNumberClass}>07</span>
